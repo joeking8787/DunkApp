@@ -170,7 +170,7 @@
 
   /* 6 · demos and guides resolve, nothing throws */
   {
-    const ids = [], thrown = [], noGuide = [], leak = [];
+    const ids = [], thrown = [], noGuide = [], leak = [], noArt = [];
     for (const m of DEMO_MATCH) for (const id of m[1]) if (!DEMO_MAP[id]) ids.push(id);
     const NEW = ["Approach Footwork", "Plant & Stick", "Approach Jump & Reach", "Ball Gather", "Slow Eccentric Step-Down", "Split-Stance Plant Iso", "Heavy Slow Calf Raise", "Jump-and-Reach Test"];
     for (const [tn, set] of Object.entries(TRACKS))
@@ -185,11 +185,14 @@
                 asProfile(p, { pain: { [s.key]: { v: 1 } } });
                 const i = D.exInfo(s.key, e), g = D.guideOf(i);
                 if (!g.length) noGuide.push(id + " " + e.n);
+                const sp = e.sp;
+                if (!sp || !(sp.sheet >= 1 && sp.sheet <= 4) || !(sp.col >= 0 && sp.col <= 2) || !(sp.row >= 0 && sp.row <= 2)) noArt.push(id + " " + e.n);
               } catch (err) { thrown.push(id + " " + err.message); }
             }
     t("every DEMO_MATCH id exists in DEMO_MAP", ids);
     t("exInfo + guideOf never throw (all sessions × profiles × allowances)", thrown);
     t("every drill and variant (Phase 1 + 2) has a 1-rep guide", noGuide);
+    t("every drill and variant has a sprite cell on sheets 1–4 (spec 05 §6.4)", [...new Set(noArt.map((x) => x.replace(/^.*@\S+ /, "")))]);
   }
 
   /* 7 · contact counts */

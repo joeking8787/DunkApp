@@ -1264,6 +1264,12 @@ textarea {
 .ex-sprite[data-s="2"] {
   background-image: url("img/sheet_2.jpeg");
 }
+.ex-sprite[data-s="3"] {
+  background-image: url("img/sheet_3.jpeg");
+}
+.ex-sprite[data-s="4"] {
+  background-image: url("img/sheet_4.jpeg");
+}
 /* Player */
 body.is-player #main {
   padding-bottom: calc(96px + env(safe-area-inset-bottom));
