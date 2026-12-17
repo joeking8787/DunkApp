@@ -38,6 +38,8 @@
   const QL = ["absorb", "bounce", "engine", "core"];
   const isB1 = (s) => s.phase === "Phase 1" && s.week <= 4;
   const b1 = (set) => set.sessions.filter(isB1);
+  const isP1 = (s) => s.phase === "Phase 1";
+  const p1 = (set) => set.sessions.filter(isP1);
   const fresh = (patch) => D.setState(Object.assign(D.defState(), patch || {}));
   const asProfile = (p, extra) => fresh(Object.assign({ settings: { profile: p } }, extra || {}));
   // the exercise as it runs for a profile under a ceiling; pf stripped so exInfo doesn't re-apply it
@@ -58,11 +60,13 @@
         for (const e of s.ex) {
           chk(tn + " " + s.key + ":" + e.o, e.q);
           for (const p in e.pf || {}) chk(tn + " " + s.key + ":" + e.o + " pf." + p, e.pf[p].q);
+          if (e.mx) chk(tn + " " + s.key + ":" + e.o + " mx", e.mx.q);
+          for (const p in e.pf || {}) if (e.pf[p].mx) chk(tn + " " + s.key + ":" + e.o + " pf." + p + ".mx", e.pf[p].mx.q);
         }
     for (const k in PRE_MAP) chk("PRE_MAP." + k, PRE_MAP[k].q);
     for (const k in BW_MAP) chk("BW_MAP." + k, BW_MAP[k].q);
     chk("MAXJ", MAXJ.q);
-    t("every cue < 60 chars (base, pf, PRE_MAP, BW_MAP, MAXJ)", probs);
+    t("every cue < 60 chars (base, pf, mx, PRE_MAP, BW_MAP, MAXJ)", probs);
   }
 
   /* 2 · pain gate on every jump drill, in every profile / allowance variant */
@@ -72,14 +76,14 @@
     const growth = { heights: [{ d: iso(d0 - 30 * 864e5), cm: 160 }, { d: iso(d0 - 7 * 864e5), cm: 161 }] };
     let checked = 0;
     for (const [tn, set] of Object.entries(TRACKS))
-      for (const s of b1(set))
+      for (const s of p1(set))
         for (const ex of s.ex)
           for (const p of PROFILES)
             for (const ceil of CEILS) {
               const e = eff(s.key, ex, p, ceil), id = tn + " " + s.key + ":" + ex.o + " " + p + "@" + ceil;
               if (!e) continue;
               const jumpy = (e.cat === "plyo" || e.cat === "jump") && e.o !== "0P"; // footwork is a walk/jog-through, c 0 by spec
-              if ((jumpy || e.test || e.ball) && !(e.c > 0)) notJump.push(id + " " + e.n);
+              if ((jumpy || e.test || (e.ball && e.o !== "0P")) && !(e.c > 0)) notJump.push(id + " " + e.n);
               if (!(e.c > 0)) continue;
               checked++;
               asProfile(p);
@@ -108,7 +112,7 @@
       for (const s of set.sessions)
         for (const ex of s.ex) {
           const id = tn + " " + s.key + ":" + ex.o;
-          if (isB1(s) && !ex.lc) missing.push(id);
+          if (isP1(s) && !ex.lc) missing.push(id);
           for (const p of PROFILES) {
             const m = Object.assign({}, ex, (ex.pf || {})[p] || {});
             if (m.lc !== undefined && !ok(m.lc)) bad.push(id + " " + p + " lc=" + m.lc);
@@ -123,7 +127,7 @@
           }
         }
     t("every lc is ISO | PRIMER | MOD | FULL", bad);
-    t("every Block 1 exercise has an lc", missing);
+    t("every Phase 1 exercise has an lc", missing);
     t("every pre/iso id exists in PRE_MAP", refs);
     t("every variant sits below its move (iso variants are ISO)", order);
   }
@@ -152,7 +156,7 @@
       if (!b || b.key !== s.key) return keys.push(s.key + " vs " + (b && b.key));
       const oa = s.ex.map((e) => e.o).join(" "), ob = b.ex.map((e) => e.o).join(" ");
       if (oa !== ob) codes.push(s.key + ": " + oa + " / " + ob);
-      if (isB1(s)) {
+      if (isP1(s)) {
         if (strip(Object.assign({}, s, { ex: 0 }), ["eq"]) !== strip(Object.assign({}, b, { ex: 0 }), ["eq"])) fields.push(s.key + " session fields");
         s.ex.forEach((e, j) => {
           if (b.ex[j] && strip(e, ["n", "l", "q", "sp"]) !== strip(b.ex[j], ["n", "l", "q", "sp"])) fields.push(s.key + ":" + e.o);
@@ -161,7 +165,7 @@
     });
     t("DATA and DATA_BASIC have the same session keys", keys);
     t("DATA and DATA_BASIC have the same o-codes per session", codes);
-    t("Block 1 tracks differ only in equipment fields (n, l, q, sp, eq)", fields);
+    t("Phase 1 tracks differ only in equipment fields (n, l, q, sp, eq)", fields);
   }
 
   /* 6 · demos and guides resolve, nothing throws */
@@ -180,14 +184,14 @@
                 if (!e) continue;
                 asProfile(p, { pain: { [s.key]: { v: 1 } } });
                 const i = D.exInfo(s.key, e), g = D.guideOf(i);
-                if (isB1(s) && !g.length) noGuide.push(id + " " + e.n);
-                if (!isB1(s)) for (const x of D.demoIds(i)) if (NEW.includes(x)) leak.push(id + " " + e.n + " → " + x);
+                if (isP1(s) && !g.length) noGuide.push(id + " " + e.n);
+                if (!isP1(s)) for (const x of D.demoIds(i)) if (NEW.includes(x)) leak.push(id + " " + e.n + " → " + x);
               } catch (err) { thrown.push(id + " " + err.message); }
             }
     t("every DEMO_MATCH id exists in DEMO_MAP", ids);
     t("exInfo + guideOf never throw (all sessions × profiles × allowances)", thrown);
-    t("every Block 1 drill and variant has a 1-rep guide", noGuide);
-    t("new Block 1 demo rows don't capture Block 2 / Phase 2 names", leak);
+    t("every Phase 1 drill and variant has a 1-rep guide", noGuide);
+    t("new Phase 1 demo rows don't capture Phase 2 names", leak);
   }
 
   /* 7 · contact counts */
@@ -195,16 +199,16 @@
     const pc = [], cap = [], weeks = [];
     for (const [tn, set] of Object.entries(TRACKS)) {
       const wk = {};
-      for (const s of b1(set)) {
+      for (const s of p1(set)) {
         const sum = s.ex.reduce((a, e) => a + e.s * e.c, 0);
         if (s.pc !== sum) pc.push(tn + " " + s.key + " pc " + s.pc + " ≠ " + sum);
         wk[s.week] = (wk[s.week] || 0) + sum;
       }
-      for (const w in wk) if (wk[w] > 110) cap.push(tn + " Wk " + w + ": " + wk[w]);
+      for (const w in wk) if (wk[w] > (w <= 4 ? 110 : 120)) cap.push(tn + " Wk " + w + ": " + wk[w]);
       if (tn === "DATA") for (const w in wk) weeks.push("Wk " + w + " " + wk[w]);
     }
     t("pc = Σ sets × contacts (youth base)", pc);
-    t("youth weekly contacts ≤ 110 (spec 02 §4.2)", cap);
+    t("youth weekly contacts ≤ 110 Block 1 / ≤ 120 Block 2 (spec 02 §4.2, 03 §4.2)", cap);
     info("youth contacts/week: " + weeks.join(" · "));
   }
 
@@ -212,11 +216,15 @@
   {
     const probs = [];
     for (const [tn, set] of Object.entries(TRACKS))
-      for (const s of b1(set)) {
+      for (const s of p1(set)) {
         const sid = tn + " " + s.key;
         if (!s.title || !s.theme) probs.push(sid + " title/theme");
         if (!s.stageCap || ![s.stageCap.youth, s.stageCap.adult].every((n) => n >= 1 && n <= 5)) probs.push(sid + " stageCap");
-        if (s.stageCap && s.stageCap.youth > 3) probs.push(sid + " youth stage > 3 in Block 1");
+        if (s.stageCap && s.stageCap.youth > (s.week <= 4 ? 3 : s.week <= 6 ? 4 : 5)) probs.push(sid + " youth stage cap too high");
+        for (const p of PROFILES) {
+          const sl = s.ex.reduce((a, e) => { const m = Object.assign({}, e, (e.pf || {})[p] || {}); return a + (m.sl || 0) * m.s; }, 0);
+          if (p === "youth" && sl > 40) probs.push(sid + " youth single-leg contacts " + sl + " > 40");
+        }
         for (const ex of s.ex)
           for (const p of PROFILES) {
             const m = Object.assign({}, ex, (ex.pf || {})[p] || {}), id = sid + ":" + ex.o + " " + p;
@@ -225,9 +233,29 @@
             if (m.test && m.lc !== "FULL") probs.push(id + " test not FULL");
             if (m.sl != null && !(m.sl >= 0 && m.sl <= m.c)) probs.push(id + " sl");
             if (String(m.c) !== String(m.c | 0)) probs.push(id + " c");
+            if (m.max && (s.week < 7 || !m.mx || m.mx.lc !== "FULL")) probs.push(id + " max only Wk 7+ with a FULL mx");
+            if (m.max && m.test) probs.push(id + " max and test");
           }
       }
-    t("Block 1 fields valid (title, theme, stageCap, ql, mp, test=FULL, sl ≤ c)", probs);
+    t("Phase 1 fields valid (title, theme, stageCap, ql, mp, test=FULL, sl ≤ c, max Wk 7+, youth SL ≤ 40)", probs);
+  }
+
+  /* 9 · Block 2 shape (spec 03 §3–§4) */
+  {
+    const probs = [], has = (set, k, o, p) => {
+      const s = set.sessions.find((x) => x.key === k), e = s && s.ex.find((x) => x.o === o);
+      return e && Object.assign({}, e, (e.pf || {})[p] || {});
+    };
+    for (const [tn, set] of Object.entries(TRACKS)) {
+      for (let w = 5; w <= 8; w++) {
+        if (!(has(set, "P1-W" + w + "-Mon", "1G", "youth") || {}).gate) probs.push(tn + " Wk " + w + " Plant & Go tap");
+        if (w >= 7 && !(has(set, "P1-W" + w + "-Wed", "2T", "youth") || {}).max) probs.push(tn + " Wk " + w + " youth Max Touch");
+      }
+      if (!(has(set, "P1-W8-Fri", "1B", "youth") || {}).test) probs.push(tn + " youth Wk 8 retest (Fri)");
+      if (!(has(set, "P1-W8-Wed", "2T", "adult") || {}).test) probs.push(tn + " adult Wk 8 retest (Wed)");
+      if ((has(set, "P1-W8-Fri", "1B", "adult") || {}).test) probs.push(tn + " adult Fri not a test");
+    }
+    t("Block 2: Plant & Go tap, Max Touch Wk 7–8, Wk 8 retest per profile", probs);
   }
 
   fresh();
