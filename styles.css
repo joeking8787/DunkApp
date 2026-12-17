@@ -1135,6 +1135,27 @@ textarea {
   font-size: 13px;
   color: #94a3b8;
 }
+/* scheduling engine (spec 02 §6.10): why the session is lighter, game days */
+.today-why {
+  margin: 6px 0 2px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--hoop);
+}
+.note-game {
+  border-radius: 12px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  background: rgb(var(--hoop-rgb) / 0.12);
+  border: 1px solid rgb(var(--hoop-rgb) / 0.5);
+}
+.gd-game {
+  border-style: dashed;
+  border-color: rgb(var(--hoop-rgb) / 0.6);
+  color: var(--hoop);
+  font-size: 11px;
+}
 .cks {
   margin: 10px 0 6px;
   flex: 1;

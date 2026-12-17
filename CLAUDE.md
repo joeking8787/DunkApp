@@ -127,7 +127,7 @@ DunkApp/                 ← repo root = what GitHub Pages serves
   `touch` logs best touch · `test` renders the test form · `wk` week overrides · `alt` odd/even-week alternation (Phase 2) · `gate`.
 - **Session fields:** `title` (day job), `theme` (week name), `stageCap`.
 - **State (inside the existing JSON):** `settings.profile` (`youth`|`adult`, default youth), `settings.games` / `gameDates` / `noGame`,
-  `settings.practices` / `practiceDates` / `noPractice`, `stage`, `clean`, `tests`, `touches`, `overrideLog`, pain `loc`
+  `settings.practices` / `practiceDates` / `noPractice`, `stage`, `clean`, `ran` (engine ceiling a session started at), `tests`, `touches`, `overrideLog`, pain `loc`
   (Knee bump · Heel · Achilles · Other).
 - **Remove** the old max hook (`week >= 7 && ex.o === "2A"`); `MAXJ` becomes copy text only.
 - **No migration:** the app is unreleased, so program data can be rewritten freely within §5.

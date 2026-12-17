@@ -385,6 +385,18 @@ For each unfinished session in program order:
 16. **A raise applies from the next session** (later drills in the same session keep the old stage). One raise per session:exercise; ✗ after ✓ undoes it, so a mis-tap can't speed anyone up.
 17. **✓ that doesn't qualify** (not Green, deload, below `MOD` day, or at the week cap) is still logged in `S.clean`, and the card says why the stage holds.
 
+### Build decisions for §6.9 step 5 (17 Dec 2026)
+18. **Ideal class** comes from the session title (`IDEAL` in data.js: Brake `FULL`, Approach / Link It `MOD`, Micro A `FULL`, Micro B `PRIMER`); a session whose exercises include a test (after the profile override) aims for `FULL`.
+19. **Earliest legal day also respects the slot day**: each place in program order keeps its weekday as a floor (max(today, previous + 2 days, slot day)), so a week without games stays Mon / Wed / Fri instead of drifting to every 2nd day. A swapped session takes the earlier slot.
+20. **Swap rule**: the reverse order wins only if it gives more sessions at their ideal, or as many with higher ceilings in total.
+21. **Density cap**: an over-cap session drops to `PRIMER` (it is not rolled to the next week); the look-ahead may then pick a later day that fits.
+22. **A session keeps the ceiling it started at** (`S.ran`, stamped at the first logged set, cleared if every set is undone), so it never rescales half-way, and a finished session reviews as it ran. If it is continued on a later day, today's allowance still caps it. Sessions finished before the engine count as `FULL`.
+23. **Starting early** (before the planned day) runs at today's allowance, with a toast. Begin is refused on a game day; a session pinned on a game day shows "Move day" instead.
+24. **Minutes when scaled**: the warm-up (6 min youth / 9 adult) is kept and the rest scales with the estimated work + rest time of the moves that remain (adult Primer ≈ 15 min).
+25. **Game days UI**: one sheet (weekly chips + the next 3 weeks; tap a date for a one-off game or a bye) opened from Home "Game on…" and Settings. One-offs and byes older than 14 days are pruned. Profile and game days are shared by both gear tracks. The "Who's training?" choice is in Welcome and Settings.
+26. **Growth deload** caps jump drills (`c > 0`) at `MOD` inside `effEx`; the −35 % contacts still apply.
+27. **Deferred to step 6 (Test view)**: moving a test to the next week when that week has no `FULL` day (§6.10 E) and the "Test moved" note. Until then the test session aims for a `FULL` day, and on a lower day the test drill is skipped.
+
 ---
 
 ## 8. Evidence notes and limits

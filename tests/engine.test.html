@@ -156,13 +156,133 @@
   t("tap shown on full Plant & Stick", pj.tap === true);
   t("no tap on scaled (primer) Plant & Stick", D.exInfo(W2, Object.assign({}, PRE_MAP.plant_jog, { o: "1P", gate: "stick", scaled: "pre" })).tap === false);
 
+  /* ---- §6.10 Dynamic Scheduling Engine ---- */
+  const MON = "2027-01-04"; // a Monday
+  const eng = (settings, patch) =>
+    fresh(Object.assign({ started: true, phase: "Phase 1", week: 2, weekStart: MON,
+      settings: Object.assign({ autoRest: true, profile: "adult", games: [], gameDates: [], noGame: [] }, settings) }, patch || {}));
+  const plan = (t) => { const m = {}; D.rollPlan(t || MON).forEach((r) => (m[r.sid] = r)); return m; };
+  const at = (m, sid) => m[sid] ? m[sid].eff + " " + m[sid].cap : "missing";
+
+  // B. allowance
+  eng({ games: ["Sat"] });
+  t("allowance: game day NONE", D.allowance("2027-01-09").lc === "NONE");
+  t("allowance: G+1 ISO", D.allowance("2027-01-10").lc === "ISO");
+  t("allowance: G−1 PRIMER", D.allowance("2027-01-08").lc === "PRIMER" && D.allowance("2027-01-08").why === "Game tomorrow");
+  t("allowance: G−2 MOD", D.allowance("2027-01-07").lc === "MOD");
+  t("allowance: G+2 and ≥3 before → FULL", D.allowance("2027-01-11").lc === "FULL" && D.allowance("2027-01-06").lc === "FULL");
+  eng({ games: ["Sat"], gameDates: ["2027-01-06"], noGame: ["2027-01-09"] });
+  t("one-off game counts, bye cancels weekly game", D.isGame("2027-01-06") && !D.isGame("2027-01-09") && D.isGame("2027-01-16"));
+  t("gameSet lists games in range", JSON.stringify(D.gameSet(MON, "2027-01-17")) === '["2027-01-06","2027-01-16"]', D.gameSet(MON, "2027-01-17"));
+  t("most restrictive wins (G+1 and G−1 → ISO)", (eng({ games: ["Tue", "Thu"] }), D.allowance("2027-01-06").lc === "ISO"));
+  eng({ games: ["Sat"] });
+  D.toggleGame("2027-01-09");
+  t("toggle weekly game date → bye", !D.isGame("2027-01-09") && D.getState().settings.noGame.includes("2027-01-09"));
+  D.toggleGame("2027-01-09");
+  t("toggle bye again → game back", D.isGame("2027-01-09") && !D.getState().settings.noGame.length);
+  D.toggleGame("2027-01-07");
+  t("toggle free date → one-off game", D.isGame("2027-01-07") && D.getState().settings.gameDates.includes("2027-01-07"));
+  D.toggleGame("2027-01-07");
+  t("toggle one-off again → removed", !D.isGame("2027-01-07") && !D.getState().settings.gameDates.length);
+
+  // C2 ideal class
+  eng({}, { week: 1 });
+  t("ideal: Brake FULL, Approach MOD", D.idealOf("P1-W2-Mon") === "FULL" && D.idealOf("P1-W2-Wed") === "MOD" && D.idealOf("P1-W2-Fri") === "MOD");
+  t("ideal: adult test on Wk 1 Wed → FULL", D.idealOf("P1-W1-Wed") === "FULL" && D.idealOf("P1-W1-Fri") === "MOD");
+  eng({ profile: "youth" });
+  t("ideal: youth test on Wk 1 Fri → FULL", D.idealOf("P1-W1-Fri") === "FULL" && D.idealOf("P1-W1-Wed") === "MOD");
+  t("ideal: Micro A FULL, Micro B PRIMER", D.idealOf("P2-W1-Micro_A") === "FULL" && D.idealOf("P2-W1-Micro_B") === "PRIMER");
+
+  // F. the four example weeks (adult, Wk 2 = no tests)
+  eng({ games: ["Sat"] });
+  let m = plan();
+  t("Sat: Mon FULL · Wed FULL · Fri PRIMER",
+    at(m, "P1-W2-Mon") === "2027-01-04 FULL" && at(m, "P1-W2-Wed") === "2027-01-06 FULL" && at(m, "P1-W2-Fri") === "2027-01-08 PRIMER",
+    [at(m, "P1-W2-Mon"), at(m, "P1-W2-Wed"), at(m, "P1-W2-Fri")]);
+  t("Sat: scaled session says why", m["P1-W2-Fri"].why === "Game tomorrow" && m["P1-W2-Mon"].why === "");
+  eng({ games: ["Wed", "Sat"] });
+  m = plan();
+  t("Wed+Sat: Approach swapped onto Mon MOD",  at(m, "P1-W2-Wed") === "2027-01-04 MOD", at(m, "P1-W2-Wed"));
+  t("Wed+Sat: Brake on Fri PRIMER (Thu is G+1)", at(m, "P1-W2-Mon") === "2027-01-08 PRIMER", at(m, "P1-W2-Mon"));
+  t("Wed+Sat: Link It rolls to next Mon MOD", at(m, "P1-W2-Fri") === "2027-01-11 MOD", at(m, "P1-W2-Fri"));
+  eng({ games: ["Tue", "Thu", "Sat"] });
+  m = plan();
+  t("Tue+Thu+Sat: Mon PRIMER · Wed ISO · Fri ISO",
+    at(m, "P1-W2-Mon") === "2027-01-04 PRIMER" && at(m, "P1-W2-Wed") === "2027-01-06 ISO" && at(m, "P1-W2-Fri") === "2027-01-08 ISO",
+    [at(m, "P1-W2-Mon"), at(m, "P1-W2-Wed"), at(m, "P1-W2-Fri")]);
+  eng({});
+  m = plan();
+  t("No games: Mon/Wed/Fri FULL",
+    at(m, "P1-W2-Mon") === "2027-01-04 FULL" && at(m, "P1-W2-Wed") === "2027-01-06 FULL" && at(m, "P1-W2-Fri") === "2027-01-08 FULL");
+  t("No games: next week keeps the Mon/Wed/Fri skeleton", at(m, "P1-W3-Mon") === "2027-01-11 FULL" && at(m, "P1-W3-Fri") === "2027-01-15 FULL");
+  t("never placed on a game day", (eng({ games: ["Mon", "Wed", "Fri"] }), D.rollPlan(MON).every((r) => !D.isGame(r.eff))));
+  t("≥ 2 days between placed sessions", (() => { const r = D.rollPlan(MON).map((x) => x.eff).sort(); return r.every((d, i) => !i || (new Date(d) - new Date(r[i - 1])) / 864e5 >= 2); })());
+
+  // C5 pinned session
+  eng({ games: ["Sat"] }, { overrides: { "P1-W2-Wed": "Fri" } });
+  m = plan();
+  t("pin stays on its day, scaled to PRIMER and flagged", at(m, "P1-W2-Wed") === "2027-01-08 PRIMER" && m["P1-W2-Wed"].low === true && m["P1-W2-Wed"].pin);
+  t("pin: others keep 2 days clear of it", at(m, "P1-W2-Mon") === "2027-01-04 FULL" && at(m, "P1-W2-Fri") === "2027-01-11 FULL", [at(m, "P1-W2-Mon"), at(m, "P1-W2-Fri")]);
+  eng({ games: ["Fri"] }, { overrides: { "P1-W2-Wed": "Fri" } });
+  m = plan();
+  t("pin on a game day → NONE + warning flag", m["P1-W2-Wed"].cap === "NONE" && m["P1-W2-Wed"].low);
+
+  // C4 density cap
+  eng({ gameDates: ["2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01"] });
+  t("weekDensity counts games in the busiest window", D.weekDensity(MON, []) === 4 && D.weekDensity("2027-01-05", []) === 3);
+  m = plan();
+  t("density: Mon over the cap → Brake moves to Tue FULL", at(m, "P1-W2-Mon") === "2027-01-05 FULL", at(m, "P1-W2-Mon"));
+  eng({ gameDates: ["2027-01-05", "2027-01-07", "2027-01-11"], games: [] }, { week: 2 });
+  t("density: done hard sessions count", D.weekDensity("2027-01-09", ["2027-01-08"]) === 4);
+
+  // D. scaling a session
+  eng({ games: ["Sat"] });
+  const wFri = DATA.sessions.find((s) => s.key === "P1-W2-Fri");
+  const full = D.scaleSession("P1-W2-Fri", wFri, "FULL"), pri = D.scaleSession("P1-W2-Fri", wFri, "PRIMER"), iso1 = D.scaleSession("P1-W2-Fri", wFri, "ISO");
+  t("FULL day: not scaled, profile minutes", !full.scaled && full.mins === 25 && full.ex.length === wFri.ex.length, full.mins);
+  t("PRIMER day: scaled, fewer minutes", pri.scaled && pri.mins < 25 && pri.mins >= 11, pri.mins);
+  t("ISO day: skipped moves drop out", iso1.ex.length < wFri.ex.length && iso1.ex.every((x) => D.effEx("P1-W2-Fri", x, "ISO")), iso1.ex.length);
+  t("NONE: nothing left", D.scaleSession("P1-W2-Fri", wFri, "NONE").ex.length === 0);
+  t("runDef uses the placed ceiling", D.ceilOf("P1-W2-Fri") === D.rollPlan().find((r) => r.sid === "P1-W2-Fri").cap);
+
+  // S.ran: started sessions keep their ceiling, never above today's allowance
+  const liso = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const td = liso(new Date()), tmD = new Date();
+  tmD.setDate(tmD.getDate() + 1);
+  const tm = liso(tmD);
+  eng({}, { ran: { "P1-W2-Mon": { c: "MOD", d: td } } });
+  t("started today → keeps its ceiling", D.ceilOf("P1-W2-Mon") === "MOD");
+  eng({ gameDates: [tm] }, { ran: { "P1-W2-Mon": { c: "FULL", d: "2020-01-01" } } });
+  t("started earlier, game tomorrow → capped at PRIMER", D.ceilOf("P1-W2-Mon") === "PRIMER");
+  eng({}, { done: { "P1-W2-Mon": "2027-01-04" }, ran: { "P1-W2-Mon": { c: "PRIMER", d: "2027-01-04" } } });
+  t("done session reviews at the ceiling it ran", D.ceilOf("P1-W2-Mon") === "PRIMER");
+  eng({}, { done: { "P1-W1-Mon": "2027-01-04" } });
+  t("done before the engine → FULL", D.ceilOf("P1-W1-Mon") === "FULL");
+  eng({}, { sets: { "P1-W2-Mon": { "0P": [1] } } });
+  D.stampRun("P1-W2-Mon");
+  t("first set stamps the ceiling", !!D.getState().ran["P1-W2-Mon"] && D.getState().ran["P1-W2-Mon"].d === td);
+  D.getState().sets["P1-W2-Mon"]["0P"] = [0];
+  D.stampRun("P1-W2-Mon");
+  t("undoing every set clears the stamp", !D.getState().ran["P1-W2-Mon"]);
+  n = D.normalize({ v: 1, ran: { a: { c: "MOD", d: "2027-01-04" }, b: { c: "MAX", d: "2027-01-04" }, c: "x" } });
+  t("normalize keeps valid ran entries only", JSON.stringify(Object.keys(n.ran)) === '["a"]');
+
+  // B. growth deload caps jump drills at MOD; safety rules unchanged on scaled drills
+  const pst = DATA.sessions.find((s) => s.key === "P1-W2-Mon").ex.find((e) => e.o === "1P");
+  fresh({ heights: [{ d: iso(new Date(d0 - 30 * 864e5)), cm: 160 }, { d: iso(back), cm: 161 }] });
+  t("deload: Plant & Stick FULL → primer on a FULL day", D.effEx("P1-W2-Mon", pst, "FULL").scaled === "pre");
+  fresh();
+  const pj2 = D.exInfo("P1-W2-Mon", Object.assign({}, pst, { lc: "PRIMER" }));
+  t("no pain logged → jump drill still gated", pj2.lock === "gate");
+  t("no deload: Plant & Stick FULL unchanged", D.effEx("P1-W2-Mon", pst, "FULL") === pst);
+
   /* ---- regression: today's data is unchanged ---- */
   fresh();
   let same = true, bad = null;
   for (const set of [DATA, DATA_BASIC])
     for (const s of set.sessions)
-      for (const e of s.ex) if (D.effEx(s.key, e) !== e) { same = false; bad = s.key + ":" + e.o; }
-  t("every DATA / DATA_BASIC exercise passes through untouched", same, bad);
+      for (const e of s.ex) if (D.effEx(s.key, e, "FULL") !== e) { same = false; bad = s.key + ":" + e.o; }
+  t("FULL day: every DATA / DATA_BASIC exercise passes through untouched", same, bad);
 
   document.getElementById("sum").textContent = (fail ? "✗ " : "✓ ") + pass + " passed, " + fail + " failed";
   document.getElementById("sum").className = fail ? "bad" : "ok";

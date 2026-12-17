@@ -13,7 +13,7 @@
                     lc ISO|PRIMER|MOD|FULL, pre / iso (PRE_MAP id; null = skip), pf {adult: {...}} profile
                     override (base = youth), spd uses speed stage, ball, test (jump-and-reach form),
                     gate "stick" = speed-stage progression tap after the last set (spec 02 §4.1).
-   PRE_MAP: scaled variants used when the day's allowance is below lc.
+   PRE_MAP: scaled variants used when the day's allowance is below lc. IDEAL: engine target class per session title.
    BW_MAP / BW_MATCH: bodyweight swaps for equipment moves (see bottom of file).
    Check with tests/data.test.html after any change here.
    Never rename session keys (P1-W1-Mon ... P2-Micro_B): saved progress is keyed on them.
@@ -1296,6 +1296,13 @@ const PRE_MAP = {
   split_iso: { n: "Split-Stance Plant Iso", s: 2, t: "20", u: "sec", per: "side", c: 0, l: "BW", tp: "Iso", cat: "iso", ql: "absorb", mp: [3, 4], q: "Front foot ahead, hips low, push both feet down.", lc: "ISO", spd: false },
   calf_hold: { n: "Bent-Knee Single-Leg Calf Isometric", s: 2, t: "30", u: "sec", per: "leg", c: 0, l: "BW", tp: "Iso", cat: "iso", q: "Heel off the step edge, knee soft, hold still.", lc: "ISO", sp: { sheet: 1, col: 2, row: 1 } },
 };
+
+/* Scheduling engine: the load class each session aims for (spec 02 §6.10 C2, spec 04 §3), by session
+   title. A session whose exercises (after the profile override) include a test aims for FULL.
+   Titles not listed aim for MOD. */
+const IDEAL = { "Brake Day": "FULL", "Approach Day": "MOD", "Link It": "MOD", "Micro A · Strength": "FULL", "Micro B · Priming": "PRIMER" };
+/* Day allowance labels for the engine (why text + version name). */
+const ALLOW_TXT = { NONE: "Game day", ISO: "Holds", PRIMER: "Primer", MOD: "Moderate", FULL: "Full" };
 
 /* Demo videos (YouTube) + 1-rep guides, and exercise-name -> demo id matching */
 const DEMO_MAP = {
