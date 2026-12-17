@@ -583,6 +583,16 @@
   let pv2 = html(V.viewPlayer);
   t("Player renders one primary button, no rest pills", !/^THROW/.test(pv2) && (pv2.match(/class="bar-p/g) || []).length === 1 && !/data-act="timer"/.test(pv2) && !/plprev/.test(pv2), pv2.slice(0, 200));
   t("Player: clock + progress bar, no ring when ready", /id="plClock"/.test(pv2) && /class="pseg/.test(pv2) && !/id="ring"/.test(pv2));
+  t("Player: video slot always on top, no Demo pill (spec 05 §3.7)", /id="pv"/.test(pv2) && /youtube-nocookie\.com\/embed\//.test(pv2) && !/data-act="demo"/.test(pv2) && pv2.indexOf('id="pv"') < pv2.indexOf('id="plBody"'));
+  D.ui.pl = { sid: M, idx: ix("0P"), fin: false };
+  pv2 = html(V.viewPlayer);
+  t("Demo autoplays muted + loops; Demo | Explainer switch", /autoplay=1&mute=1&loop=1/.test(pv2) && /data-act="plvid"/.test(pv2) && />Explainer</.test(pv2));
+  D.ui.pl.vk = 1;
+  pv2 = html(V.viewPlayer);
+  t("Explainer selected → no autoplay", /youtube-nocookie/.test(pv2) && !/autoplay=1/.test(pv2) && /pv-tab pv-tab-on">Explainer/.test(pv2));
+  D.ui.pl.idx = ix("1P");
+  pv2 = html(V.viewPlayer);
+  t("new exercise → Demo selected again", /pv-tab pv-tab-on">Demo/.test(pv2));
   D.ui.pl.paused = true;
   t("Player paused → Resume overlay", /data-act="plresume"/.test(html(V.viewPlayer)));
   D.ui.pl = null;

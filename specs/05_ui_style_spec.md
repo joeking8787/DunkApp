@@ -221,6 +221,29 @@ the best-touch input, superset logic, prescribed rests, saved sets and session I
 3. Vibrate, 3-2-1 ticks, wake lock. 4. Settings clean-up, CLAUDE.md §7 + ARCHITECTURE.md, `sw.js` VERSION, tests
    (engine: a set done starts the prescribed rest; supersets skip rest; Red/gate/test locks keep their primary labels).
 
+### 3.7 Video-first Player (18 Dec 2026) · **Requested by the owner, implemented 18 Dec 2026**
+
+**Why.** Teenagers do not learn a movement from a name and a 1-rep guide; they copy what they see. The demo video becomes part of the
+Player instead of a pill that opens a sheet.
+
+**Layout (top to bottom), replacing §3.6.2 items 2–4:**
+1. Header (unchanged): `‹` exit · session title · position · workout clock.
+2. Progress bar (unchanged).
+3. **Video slot, always visible:** 16:9, full width, radius 12, the exercise's demo embedded from `youtube-nocookie.com`.
+   - When the exercise has an explainer, a segmented switch `DEMO | EXPLAINER` sits right under the video. Demo is selected on every new exercise.
+   - The **Demo** starts muted and loops (`autoplay=1&mute=1&loop=1&playlist=<id>&playsinline=1`) so the movement shows without a tap;
+     the athlete can unmute. The **Explainer** never autoplays (it talks).
+   - **Offline:** the slot shows the exercise art (sprite cell or letter badge) with "Video needs internet · Guide works offline" and a Guide button.
+   - **No video for this exercise** (`u` empty): the slot shows the exercise art at the same size.
+   - The video is **not reloaded** by anything that happens on the same exercise (set done, hold, rest, pause, typing kg): the Player updates
+     the parts around it. Changing exercise, switching Demo/Explainer, or going on/offline loads the slot again.
+4. Exercise block: quality eyebrow · name · up to two chips (no thumb: the video shows the move).
+5. Hero (target 64px, or the countdown ring at 150px), set dots, checks, kg input.
+6. Cue · pills `BW · Guide` (the Demo pill goes: the video is already on screen; the Guide sheet keeps its Demo buttons for a larger view).
+7. Primary button (fixed, unchanged).
+
+The page may scroll below the video at 390×844; the primary button stays fixed, so the athlete never needs to scroll to act.
+
 ### 3.3 Program Map
 Title "The road to the rim". Header stats: `WEEK n OF 8`, sessions done `8 OF 24`, finish date. Four quality meters with a one-line on-court meaning.
 Block groups (Block 1 · Block 2 · Phase 2), each with week rows: number badge (gold tick when done, gold ring for the current week, ash when locked) · theme ·

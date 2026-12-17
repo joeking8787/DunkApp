@@ -148,7 +148,8 @@ DunkApp/                 ← repo root = what GitHub Pages serves
 - **Program Map** (replaces the old Progress tab; nav = `Home · Program · Settings`): sessions done, four quality meters,
   all weeks with themes and unlock milestones, dunk gap and best touch; week detail sheet with "what changes / on court"; in season,
   game ●, practice ◐ and session ★ icons.
-- **Player (spec 05 §3.6):** one exercise per screen; **one primary button** that names the next action (`Set done` · `Start hold` · `Stop` ·
+- **Player (spec 05 §3.6–3.7):** one exercise per screen; **demo video always on screen** under the header (Demo autoplays muted and loops,
+  `Demo | Explainer` switch when an explainer exists, offline → exercise art + Guide); **one primary button** that names the next action (`Set done` · `Start hold` · `Stop` ·
   `Skip rest` · `Next exercise` · `Finish workout`; locks keep their own labels); workout clock + pause in the header, segmented progress bar
   (tap or swipe to move); big target as the hero, a countdown ring only while holding or resting; rest is automatic and prescribed
   (Skip / +15s only, no rest picker); "On court" line and Skip exercise live in the Guide sheet; progression tap after Plant & Stick / Plant & Go;

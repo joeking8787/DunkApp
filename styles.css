@@ -2714,3 +2714,83 @@ body {
   font-weight: 800;
   color: var(--bone);
 }
+
+/* Video-first Player (spec 05 §3.7) */
+.pv {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pv-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid var(--trim);
+  background: var(--glass-2);
+}
+.pv-tab {
+  min-height: 40px;
+  border-radius: 9px;
+  font-family: var(--font-head);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ash);
+}
+.pv-tab-on {
+  background: var(--gold);
+  color: var(--ink);
+}
+.pv-art {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--trim);
+  background: var(--ink);
+}
+.pv-msg {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--ash);
+}
+.pv-msg b {
+  color: var(--bone);
+  font-size: 14px;
+}
+.pl-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pl2 .pl-title {
+  font-size: 24px;
+}
+.pl2 .hero-v {
+  font-size: 64px;
+}
+.pl2 .ring-btn {
+  width: 150px;
+  height: 150px;
+  min-height: 150px;
+}
+.pl2 .ring-btn svg {
+  width: 150px;
+  height: 150px;
+}
+.pl2 .ring-txt {
+  font-size: 38px;
+}
+.pl2 .ring-sub {
+  bottom: 38px;
+}

@@ -1495,6 +1495,12 @@
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && playing()) wakeOn();
   });
+  // Going on/offline swaps the Player's video slot between the embed and the offline card.
+  ["online", "offline"].forEach((e) =>
+    window.addEventListener(e, () => {
+      if (ui.view === "player") render(true);
+    }),
+  );
   // Closing the app mid-workout banks the clock; coming back from the page cache restarts it.
   window.addEventListener("pagehide", () => {
     if (playing()) clockStop();
@@ -1885,8 +1891,27 @@
           low += `<label class="kgrow"><input data-act="kg" data-sid="${sid}" data-o="${esc(ex.o)}" data-k="${k}" type="text" inputmode="decimal" autocomplete="off" placeholder="${esc(S.lastKg[ex.n] || ex.l)}" value="${esc(kgs[k] || "")}" class="kgin"><span class="text-sm text-ash">kg lifted</span></label>`;
       }
     }
-    const vid = ids.findIndex((id) => DEMO_MAP[id].u); // guide-only drills (no URL yet) get no Demo pill
-    const pills = `${vid >= 0 ? `<button data-act="demo" data-k="${vid}" class="pbtn">${ic("play", 14)} Demo</button>` : ""}${canBw ? `<button data-act="bw" class="pbtn${ex.bwd ? " pbtn-on" : ""}">BW</button>` : ""}<button data-act="guide" class="pbtn">${ic("info", 14)} Guide</button>`;
+    // Video slot (spec 05 §3.7): always on screen under the header. Demo autoplays muted + loops; the Explainer never autoplays.
+    if (pl.vkAt !== pl.idx) {
+      pl.vk = 0;
+      pl.vkAt = pl.idx;
+    }
+    const vids = ids.filter((id) => DEMO_MAP[id].u),
+      vk = Math.max(0, Math.min(pl.vk | 0, vids.length - 1)),
+      vidId = vids[vk] || "",
+      yid = vidId ? ytId(DEMO_MAP[vidId].u) : null,
+      online = navigator.onLine !== false,
+      vkey = [sid, pl.idx, vidId, online ? 1 : 0].join("|");
+    let slot;
+    if (yid && online)
+      slot = `<div class="yt-wrap"><iframe src="https://www.youtube-nocookie.com/embed/${yid}?rel=0&playsinline=1&modestbranding=1${isExpl(vidId) ? "" : `&autoplay=1&mute=1&loop=1&playlist=${yid}`}" title="${esc(shortN(i.name))} ${isExpl(vidId) ? "explainer" : "demo"}" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe></div>`;
+    else
+      slot = `<div class="pv-art">${thumb(ex, 1)}${yid ? `<div class="pv-msg"><b>Video needs internet</b><span>The Guide works offline.</span><button data-act="guide" class="pbtn">${ic("info", 14)} Guide</button></div>` : ""}</div>`;
+    const tabs =
+      vids.length > 1
+        ? `<div class="pv-tabs" role="tablist">${vids.map((x, j) => `<button data-act="plvid" data-k="${j}" role="tab" aria-selected="${j === vk}" class="pv-tab${j === vk ? " pv-tab-on" : ""}">${isExpl(x) ? "Explainer" : "Demo"}</button>`).join("")}</div>`
+        : "";
+    const pills = `${canBw ? `<button data-act="bw" class="pbtn${ex.bwd ? " pbtn-on" : ""}">BW</button>` : ""}<button data-act="guide" class="pbtn">${ic("info", 14)} Guide</button>`;
     const prog = def.ex
       .map((e, j) => {
         const ij = exInfo(sid, e),
@@ -1897,7 +1922,7 @@
     const pause = pl.paused
       ? `<div class="pl-pause" role="dialog" aria-label="Paused"><div class="eyebrow">Paused</div><div class="pl-pause-t tnum">${fmtDur(clockMs(sid))}</div><p class="text-sm text-ash">Timers are stopped. Your sets are saved.</p><button data-act="plresume" class="cta">Resume</button><button data-act="plback" class="lnk">End workout</button></div>`
       : "";
-    return `<div class="pl pl2"><div class="pl-top"><button data-act="plback" class="pl-back" aria-label="Exit workout">${ic("back", 24)}</button><div class="pl-ctx eyebrow">${esc(title)} · ${pl.idx + 1}/${N}</div><button data-act="plpause" class="pl-clock tnum" aria-label="Pause workout">${ic("pause", 14)}<span id="plClock">${fmtDur(clockMs(sid))}</span></button></div><div class="pl-prog">${prog}</div><div class="pl-ex" id="plEx">${thumb(ex)}<div class="pl-exb">${qk ? `<div class="pl-q">${ic(qk, 14)}<span>${esc(QUAL[qk].n)}</span></div>` : ""}<h1 class="pl-title">${esc(shortN(i.name))}</h1>${chips.length ? `<div class="pl-chips">${chips.slice(0, 2).join("")}</div>` : ""}</div></div>${hero}${low}<p class="pl-cue">${esc(i.cue)}</p><div class="pl-pills">${pills}</div></div><div class="pl-bar pl-bar1 dock-b"><button data-act="${act.act}" class="bar-p${act.off ? " bar-off" : ""}"${act.off ? " disabled" : ""}>${esc(act.t)}</button></div>${pause}`;
+    return `<div class="pl pl2"><div id="plTop"><div class="pl-top"><button data-act="plback" class="pl-back" aria-label="Exit workout">${ic("back", 24)}</button><div class="pl-ctx eyebrow">${esc(title)} · ${pl.idx + 1}/${N}</div><button data-act="plpause" class="pl-clock tnum" aria-label="Pause workout">${ic("pause", 14)}<span id="plClock">${fmtDur(clockMs(sid))}</span></button></div><div class="pl-prog">${prog}</div></div><div id="pv" class="pv" data-k="${esc(vkey)}">${slot}${tabs}</div><div id="plBody" class="pl-body"><div class="pl-ex" id="plEx"><div class="pl-exb">${qk ? `<div class="pl-q">${ic(qk, 14)}<span>${esc(QUAL[qk].n)}</span></div>` : ""}<h1 class="pl-title">${esc(shortN(i.name))}</h1>${chips.length ? `<div class="pl-chips">${chips.slice(0, 2).join("")}</div>` : ""}</div></div>${hero}${low}<p class="pl-cue">${esc(i.cue)}</p><div class="pl-pills">${pills}</div></div></div><div id="plBar" class="pl-bar pl-bar1 dock-b"><button data-act="${act.act}" class="bar-p${act.off ? " bar-off" : ""}"${act.off ? " disabled" : ""}>${esc(act.t)}</button></div><div id="plPause">${pause}</div>`;
   }
 
   function weekDoneHTML() {
@@ -2399,7 +2424,7 @@
     updateMeta();
     const v = ui.view;
     document.body.classList.toggle("is-player", v === "player");
-    $("#main").innerHTML =
+    const html =
       v === "player"
         ? viewPlayer()
         : v === "plan"
@@ -2409,6 +2434,23 @@
             : v === "settings"
               ? viewSettings()
               : viewHome();
+    // Player: keep the video playing when only the parts around it change (spec 05 §3.7).
+    let kept = false;
+    const pv = v === "player" && $("#pv");
+    if (pv) {
+      const tp = document.createElement("template");
+      tp.innerHTML = html;
+      const nv = tp.content.querySelector("#pv");
+      if (nv && nv.dataset.k === pv.dataset.k) {
+        ["plTop", "plBody", "plBar", "plPause"].forEach((id) => {
+          const o = $("#" + id),
+            n = tp.content.querySelector("#" + id);
+          if (o && n) o.replaceWith(n);
+        });
+        kept = true;
+      }
+    }
+    if (!kept) $("#main").innerHTML = html;
     drawNav();
     drawTimer();
     if (ui.sheet && ui.sheet.type !== "demo" && !$("#sheet").classList.contains("hidden"))
@@ -2679,6 +2721,10 @@
         break;
       case "plend":
         toFinish();
+        break;
+      case "plvid":
+        ui.pl.vk = +d.k;
+        render(true);
         break;
       case "plgo":
         if (T.mode !== "rest") stopTimer();
