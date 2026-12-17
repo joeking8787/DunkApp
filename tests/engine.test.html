@@ -527,6 +527,31 @@
   t("seeding keeps the athlete's own games", D.getState().settings.games.join() === "Thu" && D.getState().settings.practices.join() === "Wed,Fri");
   t("normalize: practices + overrideLog", (() => { const n = D.normalize({ settings: { practices: ["Wed", "x"], practiceDates: ["bad"] }, overrideLog: [{ d: "2027-01-01", sid: "x" }, 5] }); return n.settings.practices.join() === "Wed" && !n.settings.practiceDates.length && n.overrideLog.length === 1; })());
 
+
+  // views render in season (no throw; key copy present)
+  const V = D.views, html = (f) => { try { return f(); } catch (e) { return "THROW " + e.message; } };
+  p2({}, { started: true, weekStart: addD(td, -((new Date(td + "T12:00").getDay() + 6) % 7)) });
+  let hv = html(V.viewHome), pv = html(V.viewPlan), sv = html(V.viewSettings), gv = html(V.viewProgress);
+  t("P2 Home / Plan / Settings / Progress render", ![hv, pv, sv, gv].some((x) => /^THROW/.test(x)), [hv, pv, sv, gv].filter((x) => /^THROW/.test(x)));
+  t("P2 Home header: Season week", /Season week 1/.test(hv));
+  t("P2 Plan: season map with icons", /Season week 1/.test(pv) && /● game/.test(pv));
+  t("Settings: History + practices", /History · overrides/.test(sv) && /Practice Wed · Fri/.test(sv));
+  D.ui.sheet = { type: "games", kind: "practice" };
+  t("games sheet practices mode", /Practices every week/.test(html(V.gamesSheet)));
+  D.ui.sheet = null;
+  p2({ games: ["Tue", "Thu", "Sat"], practices: ["Mon", "Wed", "Fri"] }, { started: true, weekStart: addD(td, -((new Date(td + "T12:00").getDay() + 6) % 7)) });
+  hv = html(V.viewHome);
+  t("holds week: Home shows the Holds card", /Full week · holds only/.test(hv) && /P2-W1-Holds/.test(hv), hv.slice(0, 200));
+  // Today card override + Holds player data
+  p2({ games: [], gameDates: [addD(td, 2)], practices: [] }, { started: true, weekStart: addD(td, -((new Date(td + "T12:00").getDay() + 6) % 7)) });
+  hv = html(V.viewHome);
+  t("scaled session today offers 'Do full session anyway'", /Do full session anyway/.test(hv), hv.slice(0, 300));
+  t("override sheet asks once", /Load warning/.test(html(() => V.overrideSheet(D.rollPlan()[0].sid))));
+  t("Holds runtime session resolves (4 ISO holds)", D.runDef("P2-W3-Holds").ex.length === 4 && D.runDef("P2-W3-Holds").ex.every((e) => e.lc === "ISO" && !e.c));
+  fresh({ started: true });
+  sv = html(V.viewSettings);
+  t("Phase 1 Settings offers switch to in-season", /switch to in-season now/.test(sv));
+
   /* ---- regression: today's data is unchanged ---- */
   fresh();
   let same = true, bad = null;

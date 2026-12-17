@@ -1,7 +1,7 @@
 # 04 · Phase 2 Upgrade Spec: In-Season "Keep the Bounce"
 **Program:** Dunk Plan · Phase 2 (in-season, repeating weekly)
 **Builds on:** `01` (mechanics) · `02` (profiles, Dynamic Scheduling Engine §6.10) · `03` (speed stages 4–5, Plant & Go, gated Max Touch, `touches`)
-**Status:** Approved 17 Dec 2026 (see §7). No app code changed.
+**Status:** Approved 17 Dec 2026 (see §7). Implemented 17 Dec 2026 (§6.5 steps 1–6; build decisions in §7.4).
 **Date:** 17 Dec 2026
 
 ---
@@ -207,6 +207,16 @@ checks:   [ { d:"2027-04-02", wk:4, reach:230, standTouch:262, appTouch:279 } ] 
 3. **Overloaded weeks:** offer the 8-min Holds routine. Athletes may override any load-management warning; every override is logged (§4.4). Safety gates are not overridable.
 
 ---
+
+### 7.4 Build decisions (17 Dec 2026, implementation)
+- **Micro A never goes on a practice day** (only a pre-practice primer fits there). A week with no non-practice, non-rest day at `PRIMER`+ is a **full week**: Micro A/B are flagged "Full week: holds only", Home shows the Holds card, and the week counts as finished when it ends.
+- **Ankle Pogo** carries `lc: FULL` with no variant, so it runs only on `FULL` days as §3 says (the table's `MOD` would have kept it on `MOD` days).
+- **Micro A item 2 has no primer variant:** on a `PRIMER`/`ISO`-capped Micro A it drops out (holds + footwork, §4.2 step 3). Plant & Go → `go_submax` (MOD) → `split_iso`.
+- **Max-week cycle:** a past Max week whose Micro A logged neither a max set, a `FULL` ceiling nor a monthly check moves the next Max week to the following week. Future weeks assume the normal cycle.
+- **Monthly check** = Micro A item 2 swapped for `MONTHLY_EX` (o `TM`) on a `FULL` day from season week 4, every 4 weeks; stored in `tests[]` with `kind:"monthly"` and `wk` = season week. Optional height field when a height is due.
+- **Override:** `S.force[sid] = {d}` lifts the ceiling to `FULL` for today only; `S.ran` stamps the engine's raw ceiling, so Max Touch and tests still read the real day. Not offered on game days or when the session is already `FULL`.
+- **Adult double-header G+2 = MOD** is an engine-wide rule (all phases). With the default Sat + Sun games, adults therefore run Micro A at `MOD` and never reach Max Touch in those weeks (the doc 03 "2+ games in the week" rule already blocks it); Max weeks apply in weeks with ≤ 1 game.
+- Defaults (games Sat + Sun, practices Wed + Fri) are seeded once on entering Phase 2, only into empty lists.
 
 ## 8. Evidence notes and limits
 - Phase 2 keeps the qualities that best separated high jumpers in **Liu & Zaferiou (2025)** (adult, correlational, two-foot running jumps). The maintenance doses here are a coaching judgement, not values from that study.

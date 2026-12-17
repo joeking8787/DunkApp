@@ -1478,17 +1478,24 @@
         const dt = addDays(S.weekStart, k),
           done = items.some((i) => S.done[i.sid] === dt),
           plan = roll.some((i) => i.eff === dt),
-          game = isGame(dt);
-        return `<div class="gd-col"><span class="gd ${done ? "gd-done" : plan ? "gd-plan" : game ? "gd-game" : ""} ${dt === t ? "gd-today" : ""}">${done ? "✓" : !plan && game ? "G" : ""}</span><span class="gd-l">${l}</span></div>`;
+          game = isGame(dt),
+          prac = !game && isPractice(dt);
+        return `<div class="gd-col"><span class="gd ${done ? "gd-done" : plan ? "gd-plan" : game ? "gd-game" : prac ? "gd-prac" : ""} ${dt === t ? "gd-today" : ""}">${done ? "✓" : !plan && game ? "G" : !plan && prac ? "P" : ""}</span><span class="gd-l">${l}</span></div>`;
       })
       .join("");
-    return `<section class="goal"><div class="goal-h"><b>Weekly goal</b><span class="tnum">${n}/${items.length}</span></div><div class="goal-row">${dots}</div></section>`;
+    const js = S.phase === "Phase 2" ? jumpSummary() : null,
+      head =
+        S.phase === "Phase 2"
+          ? "Season week " + S.week + (js ? " · best " + js.best + " cm · gap " + gapTxt(js.best) : "")
+          : "Weekly goal";
+    return `<section class="goal"><div class="goal-h"><b>${esc(head)}</b><span class="tnum">${n}/${items.length}</span></div><div class="goal-row">${dots}</div></section>`;
   }
   function viewHome() {
     const items = curItems(),
       it = homeSession();
     const top = `<div class="top"><div class="who"><span class="nm">🏀 ${esc(P.name || "Athlete")}</span><button data-act="tab" data-v="settings" class="trk">${esc(TRACKSHORT[P.track])}</button></div>${it ? painPill(it.sid) : ""}</div>`;
     if (!it) return `<div class="home">${top}${goalStrip(items)}${weekDoneHTML()}</div>`;
+    if (it.holds && !S.done[it.sid]) return `<div class="home">${top}${goalStrip(items)}${holdsCard(it)}</div>`;
     const sid = it.sid,
       def = runDef(sid),
       st = stats(sid, def),
@@ -1516,7 +1523,7 @@
         ? ""
         : gday
           ? "Game day · no session here. Move it."
-          : [def.sc.moved ? "Week " + defOf(def.sc.moved).week + " test moved here" : "", scaleWhy(it, def.sc)]
+          : [def.sc.moved ? "Week " + defOf(def.sc.moved).week + " test moved here" : "", forced(sid) ? "Full session (your override)" : scaleWhy(it, def.sc)]
               .filter(Boolean)
               .join(" · "),
       btn = done ? "Review" : st.done > 0 ? "Resume" : "Begin Workout",
@@ -1526,11 +1533,36 @@
       banners += `<div class="note-amber">Growth deload · jumps −35% until ${fmt(dl.end)}</div>`;
     if (rollPlan().some((x) => x.warn)) banners += `<div class="note-yellow">⚠️ ${ADVISORY}</div>`;
     if (isGame(t)) banners += `<div class="note-game">Game day today · no training. Play well!</div>`;
+    else if (isPractice(t)) banners += `<div class="note-game">Practice today · only a primer, before practice.</div>`;
+    if (def.monthly && !done) banners += `<div class="note-game">Monthly check today${heightDue() ? " · log your height too" : ""}</div>`;
+    // Override (spec 04 §4.4): only a load-management scale-down, never a game day or a safety rule.
+    const canForce = !done && !gday && def.sc.scaled && !forced(sid) && dt <= t && ceilOf(sid, true, true) !== "FULL",
+      extra =
+        (canForce ? `<button data-act="force" data-sid="${sid}" class="lnk">Do full session anyway</button>` : "") +
+        (!done && S.phase === "Phase 2" && def.sc.ceil === "ISO" ? `<button data-act="begin" data-sid="${holdsSid(S.week)}" class="lnk">8-min Holds routine</button>` : "");
     const back =
       ui.focus && ui.focus === sid && (!nextItem() || nextItem().sid !== sid)
         ? `<button data-act="unfocus" class="lnk">← Next up</button>`
         : "";
-    return `<div class="home">${top}${goalStrip(items)}${banners}<section class="today"><div class="today-h"><div class="min-w-0"><div class="today-t">${esc(sessTitle(it))}</div><div class="today-s">${esc(when)}${S.overrides[sid] ? " · moved" : !done && it.base && it.eff > it.base ? (it.eff > t ? " · spaced for rest" : " · rolled forward") : ""}</div></div>${chip(def.mins + " min", "bg-hoop/20 text-hoop")}</div>${why ? `<div class="today-why">${esc(why)}</div>` : ""}<ul class="cks">${rows}</ul>${spd ? `<div class="gear">Approach speed · ${esc(stageTxt(spd))}</div>` : ""}<div class="gear">🎒 ${esc(def.eq)}</div>${gday ? `<button data-act="move" data-sid="${sid}" class="cta">Move day</button>` : `<button data-act="begin" data-sid="${sid}" class="cta">${btn}</button>`}<div class="links">${back}<button data-act="tab" data-v="plan" class="lnk">📅 Plan &amp; move day</button><button data-act="games" class="lnk">🏀 Game on…</button></div></section></div>`;
+    return `<div class="home">${top}${goalStrip(items)}${banners}<section class="today"><div class="today-h"><div class="min-w-0"><div class="today-t">${esc(sessTitle(it))}</div><div class="today-s">${esc(when)}${S.overrides[sid] ? " · moved" : !done && it.base && it.eff > it.base ? (it.eff > t ? " · spaced for rest" : " · rolled forward") : ""}</div></div>${chip(def.mins + " min", "bg-hoop/20 text-hoop")}</div>${why ? `<div class="today-why">${esc(why)}</div>` : ""}<ul class="cks">${rows}</ul>${spd ? `<div class="gear">Approach speed · ${esc(stageTxt(spd))}</div>` : ""}<div class="gear">🎒 ${esc(def.eq)}</div>${gday ? `<button data-act="move" data-sid="${sid}" class="cta">Move day</button>` : `<button data-act="begin" data-sid="${sid}" class="cta">${btn}</button>`}<div class="links">${extra}${back}<button data-act="tab" data-v="plan" class="lnk">📅 Plan &amp; move day</button><button data-act="games" class="lnk">🏀 Games &amp; practices</button></div></section></div>`;
+  }
+
+  // Full week (spec 04 §4.2 step 5): no day fits Micro A, so the week runs as the 8-min Holds routine.
+  function holdsCard(it) {
+    const hs = holdsSid(it.week),
+      done = !!S.done[hs],
+      rows = HOLDS.ex.map((ex) => `<li class="ck">${thumb(ex)}<span class="ck-g">${esc(ex.g)}</span><span class="ck-n">${esc(shortN(ex.n))}</span><span class="ck-t tnum">${ex.s}×${ex.t}s${perTxt(ex)}</span></li>`).join("");
+    return `<section class="today"><div class="today-h"><div class="min-w-0"><div class="today-t">Full week · holds only</div><div class="today-s">Season week ${it.week} · games and practices fill every day</div></div>${chip(HOLDS.mins + " min", "bg-hoop/20 text-hoop")}</div><div class="today-why">${done ? "Holds done ✓ · rest up for the games" : "Keep the tendons loaded without adding jumps"}</div><ul class="cks">${rows}</ul><button data-act="begin" data-sid="${hs}" class="cta">${done ? "Review" : "Begin Holds"}</button><div class="links"><button data-act="move" data-sid="${it.sid}" class="lnk">Move Micro A anyway</button><button data-act="games" class="lnk">🏀 Games &amp; practices</button></div></section>`;
+  }
+  const heightDue = () => {
+    const h = S.heights.slice().sort((a, b) => (a.d < b.d ? -1 : 1)).pop();
+    return !h || diffDays(h.d, today()) >= 30;
+  };
+  function overrideSheet(sid) {
+    const p = rollPlan().find((x) => x.sid === sid),
+      c = ceilOf(sid, true, true),
+      why = (p && p.eff === today() && p.why) || allowance(today()).why || "Lighter day";
+    return `<div class="flex items-center justify-between mb-2"><h2 class="text-lg font-extrabold">Load warning</h2><button data-act="close" class="px-3 text-slate-400" aria-label="Close">✕</button></div><p class="text-sm text-slate-300">${esc(why)}: the engine set today to the <b>${esc(ALLOW_TXT[c])}</b> version. Continue with the full session?</p><p class="text-xs text-slate-400 mt-2">This is logged. Pain checks, the growth deload, tests and Max Touch gates still apply.</p><div class="grid grid-cols-2 gap-2 mt-3"><button data-act="close" class="rounded-xl border border-line font-semibold" style="min-height:48px">Cancel</button><button data-act="forcego" data-sid="${sid}" class="rounded-xl bg-hoop text-ink font-bold" style="min-height:48px">Continue</button></div>`;
   }
 
   /* ---------- PLAYER (one exercise per screen) ---------- */
@@ -1626,7 +1658,7 @@
     }
     const f = (id, l, v, sub) =>
       `<label class="tst-f"><span>${l}<i>${sub}</i></span><input id="${id}" type="number" inputmode="decimal" step="0.5" min="100" max="400" placeholder="cm" value="${v == null ? "" : esc(v)}" class="kgin"></label>`;
-    return `<div class="tst"><b>${prof() === "youth" ? "This is a check, not a contest." : "Best of 3, rest fully between."}</b>${f("tReach", "Standing reach", prev ? prev.reach : null, "flat feet, arm up")}${f("tStand", "Standing touch", null, "best of 3")}${f("tApp", "Approach touch", null, "best of 3, your stage")}</div>`;
+    return `<div class="tst"><b>${prof() === "youth" ? "This is a check, not a contest." : "Best of 3, rest fully between."}</b>${f("tReach", "Standing reach", prev ? prev.reach : null, "flat feet, arm up")}${f("tStand", "Standing touch", null, "best of 3")}${f("tApp", "Approach touch", null, "best of 3, your stage")}${ex.monthly && heightDue() ? `<label class="tst-f"><span>Height<i>optional · shoes off</i></span><input id="tHeight" type="number" inputmode="decimal" step="0.1" min="100" max="230" placeholder="cm" class="kgin"></label>` : ""}</div>`;
   }
   const gapTxt = (touch) => (DUNK_CM - touch <= 0 ? "reached!" : Math.round((DUNK_CM - touch) * 10) / 10 + " cm");
   function viewPlayer() {
@@ -1720,12 +1752,35 @@
         cur = p1 && S.week === w;
       return `<span class="rw${full ? " rw-done" : ""}${cur ? " rw-cur" : ""}">${full ? "✓" : w}${w >= 7 ? '<i class="rw-max">⚡</i>' : ""}</span>`;
     }).join("");
+    if (fi.p2) return seasonMapHTML();
     const fin = fi.p2
-      ? `<div class="road-fin"><span>In-season</span><b>Week ${S.week} · keep 2 short sessions</b></div>`
+      ? ""
       : fi.complete
         ? `<div class="road-fin"><span>Phase 1 finished</span><b>${fi.date ? fmt(fi.date) : "🎉"} 🎉</b></div>`
         : `<div class="road-fin"><span>Projected finish</span><b>${fmt(fi.date)}</b><em>${fi.left} session${fi.left === 1 ? "" : "s"} left · about ${fi.weeks} wk${fi.weeks === 1 ? "" : "s"}</em></div>`;
     return `<section class="road"><div class="road-h"><b>Roadmap</b><span>${esc(weekLabel())}</span></div><div class="road-blocks"><span>Block 1 · build</span><span>Block 2 · jump ⚡ = max test</span></div><div class="road-grid">${wk}</div>${fin}<div class="road-p2">Then Phase 2 in-season: Micro A + Micro B, 13 min each, every week.</div></section>`;
+  }
+  // In-season map (spec 04 §6.4.5): this week and the next 2, game ● / practice ◐ / session ★ per day,
+  // ⚠ where an override was logged; header = season week · best touch · dunk gap.
+  function seasonMapHTML() {
+    const js = jumpSummary(),
+      roll = rollPlan(),
+      t = today(),
+      ov = new Set(S.overrideLog.map((x) => x.d));
+    const wkRow = (k) => {
+      const mon = addDays(S.weekStart, 7 * k),
+        w = S.week + k,
+        mx = isMaxWeek(w),
+        mo = w >= 4 && w % 4 === 0;
+      const cells = DAYS.map((dn, j) => {
+        const d = addDays(mon, j),
+          sess = Object.keys(S.done).some((x) => S.done[x] === d) || roll.some((r) => r.eff === d && !r.holds),
+          ic = (isGame(d) ? "●" : "") + (isPractice(d) ? "◐" : "") + (sess ? "★" : "") + (ov.has(d) ? "⚠" : "");
+        return `<span class="sm-d${d === t ? " sm-today" : ""}"><i>${dn[0]}</i><b>${ic || "·"}</b></span>`;
+      }).join("");
+      return `<div class="sm-w"><div class="sm-h"><b>Week ${w}</b><span>${mx ? "Max week" : "Sub-max week"}${mo ? " · monthly check" : ""}</span></div><div class="sm-g">${cells}</div></div>`;
+    };
+    return `<section class="road"><div class="road-h"><b>Season week ${S.week}</b><span>${js ? "Best " + js.best + " cm · gap " + gapTxt(js.best) : "No touch logged yet"}</span></div>${[0, 1, 2].map(wkRow).join("")}<div class="road-p2">● game · ◐ practice · ★ session · ⚠ override. Micro A keeps the engine, Micro B primes before practice.</div></section>`;
   }
   function viewPlan() {
     const roll = rollPlan(),
@@ -1770,12 +1825,10 @@
       const dt = dateOfOff(off),
         dn = DAYS[off % 7],
         its = items.filter((i) => i.off === off);
-      // Games come from the engine settings; Phase 2 practices still from the schedule (spec 04 adds them).
-      const cal = (isGame(dt) ? [{ ty: "Game", m: 0, n: "No session today" }] : []).concat(
-        off < 7
-          ? activeData().schedule.filter((s) => s.p === S.phase && s.d === dn && s.ty === "Practice")
-          : [],
-      );
+      // Games and practices come from the engine settings (spec 04 §4.1).
+      const cal = (isGame(dt) ? [{ ty: "Game", m: 0, n: "No session today" }] : [])
+        .concat(!isGame(dt) && isPractice(dt) ? [{ ty: "Practice", m: 0, n: "Primer only, before practice" }] : [])
+        .concat(S.overrideLog.some((x) => x.d === dt) ? [{ ty: "⚠ Override", m: 0, n: "Full session by choice" }] : []);
       let inner = its.map(card).join("");
       cal.forEach((c) => {
         inner += `<div class="text-xs text-slate-400 px-1"><b class="text-slate-200">${esc(c.ty)}${c.m ? " · " + c.m + "m" : ""}</b>${c.ty === "Rest" ? "" : " — " + esc(c.n)}</div>`;
@@ -1832,7 +1885,7 @@
     h += `<div class="mt-2 divide-y divide-line">${S.tests
       .slice()
       .sort((a, b) => (a.d < b.d ? 1 : -1))
-      .map((x) => `<div class="py-1 text-sm">${fmt(x.d)} · Wk ${x.wk} · reach ${x.reach} · stand ${r1(x.standTouch - x.reach)} · approach <b>${r1(x.appTouch - x.reach)}</b> cm</div>`)
+      .map((x) => `<div class="py-1 text-sm">${fmt(x.d)} · ${x.kind ? "Season wk" : "Wk"} ${x.wk} · reach ${x.reach} · stand ${r1(x.standTouch - x.reach)} · approach <b>${r1(x.appTouch - x.reach)}</b> cm</div>`)
       .join("")}</div></section>`;
     return h;
   }
@@ -1888,8 +1941,18 @@
       sum =
         (st.games.length ? "Every " + st.games.join(" · ") : "No weekly games") +
         (one ? " · " + one + " one-off" : "") +
-        (bye ? " · " + bye + " bye" + (bye > 1 ? "s" : "") : "");
-    return `<section class="rounded-2xl bg-panel border border-line p-3 mb-3"><h2 class="font-bold mb-2">Who's training?</h2><div class="grid grid-cols-2 gap-2">${profBtn("setprof", "youth", prof() === "youth", "≈13, still growing")}${profBtn("setprof", "adult", prof() === "adult", "Plays weekly games")}</div><h2 class="font-bold mt-3 mb-1">Game days</h2><p class="text-sm text-slate-300 mb-2">${esc(sum)}</p><button data-act="games" class="w-full rounded-xl bg-panel2 border border-line font-semibold" style="min-height:44px">Edit game days</button></section>`;
+        (bye ? " · " + bye + " bye" + (bye > 1 ? "s" : "") : ""),
+      psum = st.practices.length ? "Practice " + st.practices.join(" · ") : "No weekly practices";
+    return `<section class="rounded-2xl bg-panel border border-line p-3 mb-3"><h2 class="font-bold mb-2">Who's training?</h2><div class="grid grid-cols-2 gap-2">${profBtn("setprof", "youth", prof() === "youth", "≈13, still growing")}${profBtn("setprof", "adult", prof() === "adult", "Plays weekly games")}</div><h2 class="font-bold mt-3 mb-1">Games &amp; practices</h2><p class="text-sm text-slate-300">${esc(sum)}</p><p class="text-sm text-slate-300 mb-2">${esc(psum)}</p><button data-act="games" class="w-full rounded-xl bg-panel2 border border-line font-semibold" style="min-height:44px">Edit games &amp; practices</button>${S.phase === "Phase 1" ? `<button data-act="season" class="mt-2 w-full rounded-xl bg-panel2 border border-line font-semibold" style="min-height:44px">Season started early → switch to in-season now</button>` : ""}</section>`;
+  }
+  // Settings → History (spec 04 §4.4): every logged override, newest first.
+  function historyCard() {
+    const L = S.overrideLog.slice().reverse();
+    const row = (x) => {
+      const d = defOf(x.sid);
+      return `<div class="py-1 text-sm">⚠ ${fmt(x.d)} · ${esc(d ? (d.phase === "Phase 1" ? d.block + " Wk " + d.week + " " + d.day : d.title + " · Wk " + seasonWk(x.sid)) : x.sid)} · ${esc(x.rule || "")} ${esc(ALLOW_TXT[x.from] || x.from)} → ${esc(ALLOW_TXT[x.to] || x.to)}</div>`;
+    };
+    return `<section class="rounded-2xl bg-panel border border-line p-3 mb-3"><h2 class="font-bold">History · overrides</h2>${L.length ? `<div class="mt-1 divide-y divide-line">${L.map(row).join("")}</div>` : `<p class="text-sm text-slate-400 mt-1">No overrides. When you run a full session against a load warning, it shows here.</p>`}</section>`;
   }
   function viewSettings() {
     const maxW = S.phase === "Phase 1" ? 8 : 30;
@@ -1904,6 +1967,7 @@
       profileCard() +
       whoGamesCard() +
       `<section class="rounded-2xl bg-panel border border-line p-3 mb-3"><h2 class="font-bold mb-2">Program position</h2><div class="grid grid-cols-2 gap-2"><select id="selPhase" class="${sel}" style="height:48px"><option value="Phase 1" ${S.phase === "Phase 1" ? "selected" : ""}>Phase 1</option><option value="Phase 2" ${S.phase === "Phase 2" ? "selected" : ""}>Phase 2 In-Season</option></select><select id="selWeek" class="${sel}" style="height:48px">${weeks}</select></div><button data-act="setpos" class="mt-2 w-full rounded-xl bg-panel2 border border-line font-semibold">Jump here (week starts this Monday)</button><p class="text-xs text-slate-400 mt-2">Week runs ${fmt(S.weekStart)} – ${fmt(addDays(S.weekStart, 6))}. Your logged sets are kept.</p></section>` +
+      historyCard() +
       `<section class="rounded-2xl bg-panel border border-line p-3 mb-3"><label class="flex items-center justify-between gap-3" style="min-height:44px"><span><b>Auto-start rest timer</b><br><span class="text-xs text-slate-400">Starts when you complete a set</span></span><input id="autoRest" type="checkbox" class="w-7 h-7 accent-orange-500" ${S.settings.autoRest ? "checked" : ""}></label></section>` +
       `<section class="rounded-2xl bg-panel border border-line p-3 mb-3"><h2 class="font-bold mb-2">Backup</h2><div class="grid grid-cols-2 gap-2"><button data-act="export" class="rounded-xl bg-hoop text-ink font-bold">Export</button><button data-act="copy" class="rounded-xl bg-panel2 border border-line font-semibold">Copy</button></div><label class="mt-2 flex items-center justify-center rounded-xl bg-panel2 border border-line font-semibold" style="min-height:44px">Import file<input id="impFile" type="file" accept="application/json,.json" class="hidden"></label><textarea id="impTxt" rows="3" placeholder="…or paste backup JSON here" class="mt-2 w-full rounded-xl bg-ink border border-line p-2 text-sm"></textarea><button data-act="import" class="mt-2 w-full rounded-xl bg-panel2 border border-line font-semibold">Import pasted backup</button></section>` +
       `<section class="rounded-2xl bg-panel border border-red-500/40 p-3 mb-3"><button data-act="reset" class="w-full rounded-xl bg-red-500/20 text-red-300 font-bold">Erase all data</button></section><p class="text-center text-xs text-slate-500">Data lives on this device (${curKey()}).</p>`
@@ -1960,22 +2024,31 @@
     return `<div class="flex items-center justify-between mb-2"><h2 class="text-lg font-extrabold">Move session</h2><button data-act="close" class="px-3 text-slate-400" aria-label="Close">✕</button></div><p class="text-sm text-slate-400 mb-3">${esc(sessTitle(it))} — now on <b class="text-white">${DAYS[cur % 7]}</b></p><div class="flex gap-1 p-1 rounded-xl bg-ink mb-3">${seg(0, "This week")}${seg(1, "Next week")}</div><div class="grid grid-cols-7 gap-1.5">${grid}</div>${lowNote ? `<div class="note-amber mt-3">${esc(lowNote)}</div>` : ""}${warn ? `<div class="mt-3">${advisoryHTML()}</div>` : ""}<button data-act="mvgo" ${m.sel ? "" : "disabled"} class="mt-3 w-full rounded-xl font-extrabold text-lg ${m.sel ? "bg-hoop text-ink" : "bg-panel2 text-slate-500"}">${m.sel ? "Move to " + m.sel.d + " " + fmt(dateOfOff(m.w * 7 + DAYS.indexOf(m.sel.d))).replace(/^\w+ /, "") : "Pick a day"}</button>${S.overrides[it.sid] ? `<button data-act="mvreset" class="mt-2 w-full rounded-xl border border-line font-semibold">Back to original day (${it.def.day})</button>` : ""}`;
   }
   // Game days (spec 02 §6.2): weekly chips + the next 3 weeks to add one-off games or byes.
+  // Games and practices (spec 02 §6.2, spec 04 §4.1): weekly chips + the next 3 weeks for one-offs / byes.
   function gamesSheet() {
     const t = today(),
       mon = mondayOf(t),
-      st = S.settings;
+      st = S.settings,
+      kind = (ui.sheet && ui.sheet.kind) || "game",
+      G = kind === "game",
+      weekly = G ? st.games : st.practices,
+      on = (dt) => (G ? isGame(dt) : isPractice(dt)),
+      lbl = G ? "Game" : "Practice";
     const wk = DAYS.map(
       (d) =>
-        `<button data-act="gamewk" data-d="${d}" class="rounded-lg border text-xs font-bold ${st.games.includes(d) ? "bg-hoop text-ink border-hoop" : "border-line bg-ink"}" style="min-height:40px">${d}</button>`,
+        `<button data-act="gamewk" data-d="${d}" class="rounded-lg border text-xs font-bold ${weekly.includes(d) ? "bg-hoop text-ink border-hoop" : "border-line bg-ink"}" style="min-height:40px">${d}</button>`,
     ).join("");
     const grid = Array.from({ length: 21 }, (_, k) => {
       const dt = addDays(mon, k),
         past = dt < t,
-        g = isGame(dt),
-        bye = !g && st.games.includes(dayName(dt));
-      return `<button ${past ? "disabled" : ""} data-act="gameday" data-dt="${dt}" class="rounded-xl border flex flex-col items-center justify-center ${g ? "bg-hoop text-ink border-hoop" : dt === t ? "border-hoop bg-ink" : "border-line bg-ink"} ${past ? "opacity-30" : ""}" style="min-height:52px"><span class="text-[10px]">${DAYS[k % 7]}</span><span class="text-lg font-extrabold leading-none">${parse(dt).getDate()}</span><span class="text-[9px] leading-tight h-3">${g ? "Game" : bye ? "Bye" : ""}</span></button>`;
+        g = on(dt),
+        other = G ? isPractice(dt) : isGame(dt),
+        bye = !g && weekly.includes(dayName(dt));
+      return `<button ${past ? "disabled" : ""} data-act="gameday" data-dt="${dt}" class="rounded-xl border flex flex-col items-center justify-center ${g ? "bg-hoop text-ink border-hoop" : dt === t ? "border-hoop bg-ink" : "border-line bg-ink"} ${past ? "opacity-30" : ""}" style="min-height:52px"><span class="text-[10px]">${DAYS[k % 7]}</span><span class="text-lg font-extrabold leading-none">${parse(dt).getDate()}</span><span class="text-[9px] leading-tight h-3">${g ? lbl : bye ? "Bye" : other ? (G ? "Prac" : "Game") : ""}</span></button>`;
     }).join("");
-    return `<div class="flex items-center justify-between mb-2"><h2 class="text-lg font-extrabold">Game days</h2><button data-act="close" class="px-3 text-slate-400" aria-label="Close">✕</button></div><p class="text-sm text-slate-400 mb-2">Every week</p><div class="grid grid-cols-7 gap-1.5 mb-3">${wk}</div><p class="text-sm text-slate-400 mb-2">Tap a day to add a one-off game or a bye</p><div class="grid grid-cols-7 gap-1.5">${grid}</div><p class="text-xs text-slate-400 mt-3">Your sessions move and scale around games: nothing heavy the day before or after.</p><button data-act="close" class="cta mt-3">Done</button>`;
+    const seg = (k, l) =>
+      `<button data-act="evkind" data-k="${k}" class="flex-1 rounded-lg font-semibold ${kind === k ? "bg-hoop text-ink" : "text-slate-300"}" style="min-height:36px">${l}</button>`;
+    return `<div class="flex items-center justify-between mb-2"><h2 class="text-lg font-extrabold">Games &amp; practices</h2><button data-act="close" class="px-3 text-slate-400" aria-label="Close">✕</button></div><div class="flex gap-1 p-1 rounded-xl bg-ink mb-3">${seg("game", "Games")}${seg("practice", "Practices")}</div><p class="text-sm text-slate-400 mb-2">${lbl}s every week</p><div class="grid grid-cols-7 gap-1.5 mb-3">${wk}</div><p class="text-sm text-slate-400 mb-2">Tap a day to add a one-off ${lbl.toLowerCase()} or a bye</p><div class="grid grid-cols-7 gap-1.5">${grid}</div><p class="text-xs text-slate-400 mt-3">${G ? "Your sessions move and scale around games: nothing heavy the day before or after." : "Practice days only take a short primer before practice; the day after stays moderate."}</p><button data-act="close" class="cta mt-3">Done</button>`;
   }
   function showMove() {
     ui.sheet = { type: "move" };
@@ -2084,6 +2157,7 @@
     if (!s) return;
     if (s.type === "move") openSheet(moveSheet(), true);
     else if (s.type === "games") openSheet(gamesSheet(), true);
+    else if (s.type === "override") openSheet(overrideSheet(s.sid), true);
     else if (s.type === "pain") openSheet(painSheet(s.sid), true);
     else if (s.type === "guide") openSheet(guideSheet(s.sid, s.o), true);
     else if (s.type === "demo") openSheet(demoSheet(s.sid, s.o, s.k), true);
@@ -2134,6 +2208,11 @@
       v = (id) => ($(id) || {}).value || "";
     const err = recordTest(sid, ex, { reach: v("#tReach"), standTouch: v("#tStand"), appTouch: v("#tApp") });
     if (err) return toast(err);
+    const hcm = parseFloat(v("#tHeight"));
+    if (ex.monthly && hcm >= 100 && hcm <= 230) {
+      S.heights = S.heights.filter((x) => x.d !== today());
+      S.heights.push({ d: today(), cm: Math.round(hcm * 10) / 10 });
+    }
     stampRun(sid);
     autoDone(sid);
     save();
@@ -2433,18 +2512,43 @@
         closeSheet();
         break;
       case "games":
-        ui.sheet = { type: "games" };
+        ui.sheet = { type: "games", kind: "game" };
         drawSheet();
         break;
+      case "evkind":
+        ui.sheet = { type: "games", kind: d.k === "practice" ? "practice" : "game" };
+        drawSheet();
+        break;
+      case "force":
+        ui.sheet = { type: "override", sid: d.sid };
+        drawSheet();
+        break;
+      case "forcego": {
+        const lg = overrideSession(d.sid);
+        save();
+        closeSheet();
+        toast(lg ? "Full session · override logged" : "Already full today");
+        render(true);
+        break;
+      }
+      case "season":
+        switchToSeason();
+        ui.focus = null;
+        save();
+        toast("In-season · Week 1. Speed stage kept.");
+        render();
+        break;
       case "gamewk": {
-        const g = S.settings.games;
-        S.settings.games = g.includes(d.d) ? g.filter((x) => x !== d.d) : DAYS.filter((x) => x === d.d || g.includes(x));
+        const fk = ui.sheet && ui.sheet.kind === "practice" ? "practices" : "games",
+          g = S.settings[fk];
+        S.settings[fk] = g.includes(d.d) ? g.filter((x) => x !== d.d) : DAYS.filter((x) => x === d.d || g.includes(x));
         save();
         render(true);
         break;
       }
       case "gameday": {
-        toggleGame(d.dt);
+        if (ui.sheet && ui.sheet.kind === "practice") togglePractice(d.dt);
+        else toggleGame(d.dt);
         save();
         render(true);
         break;
@@ -2679,6 +2783,8 @@
       seedSeason,
       forced,
       withAlt,
+      views: { viewHome, viewPlan, viewSettings, viewProgress, gamesSheet, overrideSheet, holdsCard },
+      ui,
       getState: () => S,
       setState: (o) => {
         S = normalize(o);
