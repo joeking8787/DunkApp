@@ -2833,6 +2833,14 @@
   syncWeek();
   render();
   if (!S.started) showWelcome();
+  // Offline + install (spec 05 §8). Not on file:// or test pages. "App updated" once when a new version takes over.
+  if ("serviceWorker" in navigator && location.protocol !== "file:" && !/[?&]test\b/.test(location.search)) {
+    const had = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (had) toast("App updated");
+    });
+    window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+  }
   /* ---------- test hook (only with ?test in the URL) ---------- */
   if (/[?&]test\b/.test(location.search))
     window.__dunk = {
