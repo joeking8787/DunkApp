@@ -54,14 +54,26 @@
     done: {},
     lastKg: {},
     bw: {},
-    settings: { autoRest: true },
+    stage: { plant: 1 },
+    clean: {},
+    tests: [],
+    settings: { autoRest: true, profile: "youth", games: [], gameDates: [], noGame: [] },
   });
   function normalize(r) {
     const d = defState();
     const o = Object.assign(d, r || {});
-    o.settings = Object.assign({ autoRest: true }, (r && r.settings) || {});
-    ["sets", "kg", "pain", "overrides", "done", "lastKg", "bw"].forEach((k) => {
-      if (!o[k] || typeof o[k] !== "object" || Array.isArray(o[k])) o[k] = d[k];
+    o.settings = Object.assign(d.settings, (r && r.settings) || {});
+    const st = o.settings,
+      isDate = (x) => typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x);
+    if (st.profile !== "adult") st.profile = "youth";
+    st.games = Array.isArray(st.games) ? st.games.filter((x) => DAYS.includes(x)) : [];
+    st.gameDates = Array.isArray(st.gameDates) ? st.gameDates.filter(isDate) : [];
+    st.noGame = Array.isArray(st.noGame) ? st.noGame.filter(isDate) : [];
+    const pl = parseInt(o.stage && o.stage.plant, 10);
+    o.stage = { plant: pl >= 1 && pl <= 5 ? pl : 1 };
+    if (!Array.isArray(o.tests)) o.tests = [];
+    ["sets", "kg", "pain", "overrides", "done", "lastKg", "bw", "clean"].forEach((k) => {
+      if (!o[k] || typeof o[k] !== "object" || Array.isArray(o[k])) o[k] = {};
     });
     if (!Array.isArray(o.heights)) o.heights = [];
     if (o.phase !== "Phase 1" && o.phase !== "Phase 2") o.phase = "Phase 1";
@@ -148,8 +160,31 @@
     for (const m of BW_MATCH) if (m[0].test(ex.n)) return BW_MAP[m[1]];
     return null;
   }
-  // The exercise as it is right now: the base move, or its bodyweight swap while BW is on.
-  function effEx(sid, ex) {
+  /* ---------- profile + load layering (spec 02 §6.5.1) ---------- */
+  const LC_RANK = { NONE: 0, ISO: 1, PRIMER: 2, MOD: 3, FULL: 4 };
+  const prof = () => (S.settings.profile === "adult" ? "adult" : "youth");
+  // Day load ceiling. Always FULL until the scheduling engine (§6.10) lands.
+  const ceilOf = (sid) => "FULL";
+  // Profile override: ex.pf[profile] merged over the base move.
+  function withProfile(ex) {
+    const o = ex.pf && ex.pf[prof()];
+    return o ? Object.assign({}, ex, o) : ex;
+  }
+  // Allowance: above the ceiling → pre variant (PRIMER+ ceiling) or iso variant; none → null (skip).
+  function withAllowance(ex, ceil) {
+    const cap = LC_RANK[ceil] != null ? LC_RANK[ceil] : LC_RANK.FULL;
+    if (!ex.lc || (LC_RANK[ex.lc] || 0) <= cap) return ex;
+    for (const k of cap >= LC_RANK.PRIMER ? ["pre", "iso"] : ["iso"]) {
+      const v = ex[k];
+      if (!v || typeof v !== "object") continue;
+      const nx = Object.assign({}, ex, v, { scaled: k });
+      delete nx.pre;
+      delete nx.iso;
+      if ((LC_RANK[nx.lc] || 0) <= cap) return nx;
+    }
+    return null;
+  }
+  function withBW(sid, ex) {
     const b = S.bw[bwKey(sid, ex.o)] && bwDef(ex);
     if (!b) return ex;
     return Object.assign({}, ex, {
@@ -165,6 +200,11 @@
       per: b.per || "",
       bwd: b,
     });
+  }
+  // The exercise as it is right now: profile → day allowance → BW swap. null = skipped today.
+  function effEx(sid, ex, ceil) {
+    const a = withAllowance(withProfile(ex), ceil || ceilOf(sid));
+    return a && withBW(sid, a);
   }
 
   /* ---------- demo videos + 1-rep guides ---------- */
@@ -446,7 +486,9 @@
   const isHold = (ex) => ex.tp === "Iso" && /wall sit|calf/i.test(ex.n);
 
   function exInfo(sid, ex0) {
-    const ex = effEx(sid, ex0),
+    const ex1 = effEx(sid, ex0),
+      skip = !ex1, // skipping in the session list arrives with scaleSession (§6.10 D)
+      ex = ex1 || ex0,
       lv = level(sid),
       plyo = isPlyo(ex);
     let f = 1;
@@ -464,6 +506,7 @@
       max = !!dd && dd.week >= 7 && ex.o === "2A" && lv === "green" && !deload().active;
     return {
       e: ex,
+      skip,
       lv,
       f,
       lock,
@@ -543,7 +586,7 @@
       if (!d) continue;
       for (const ex0 of d.ex) {
         const ex = effEx(sid, ex0);
-        if (!(ex.c > 0)) continue;
+        if (!ex || !(ex.c > 0)) continue;
         (S.sets[sid][ex.o] || []).forEach((v) => {
           n += v || 0;
         });
@@ -1648,4 +1691,17 @@
   syncWeek();
   render();
   if (!S.started) showWelcome();
+  /* ---------- test hook (only with ?test in the URL) ---------- */
+  if (/[?&]test\b/.test(location.search))
+    window.__dunk = {
+      effEx,
+      exInfo,
+      normalize,
+      defState,
+      LC_RANK,
+      getState: () => S,
+      setState: (o) => {
+        S = normalize(o);
+      },
+    };
 })();

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dunk Plan · engine tests</title>
+<style>body{font:14px/1.4 system-ui;background:#050505;color:#F4F1EA;padding:16px}.ok{color:#5FBF7A}.bad{color:#E05A4F}h1{font-size:18px}</style>
+</head>
+<body>
+<h1 id="sum">Running…</h1>
+<ol id="out"></ol>
+<!-- app shell so app.js can boot -->
+<div hidden><main id="main"></main><div id="dock"><nav id="nav"></nav></div><div id="sheet"></div><div id="toast"></div></div>
+<script>
+  // Run against a throwaway storage namespace: never touch the athlete's real data.
+  if (!/[?&]test\b/.test(location.search)) location.search = "?test";
+  try { localStorage.removeItem("dunk_athlete_name"); } catch (e) {}
+</script>
+<script src="../data.js"></script>
+<script src="../app.js"></script>
+<script>
+(function () {
+  const D = window.__dunk, out = document.getElementById("out");
+  let pass = 0, fail = 0;
+  function t(name, cond, info) {
+    const li = document.createElement("li");
+    li.className = cond ? "ok" : "bad";
+    li.textContent = (cond ? "PASS " : "FAIL ") + name + (cond || info === undefined ? "" : " → " + JSON.stringify(info));
+    out.appendChild(li);
+    cond ? pass++ : fail++;
+  }
+  const fresh = (patch) => D.setState(Object.assign(D.defState(), patch || {}));
+  const SID = "P1-W1-Mon";
+
+  /* ---- §6.9.1 normalize ---- */
+  let n = D.normalize({ v: 1 });
+  t("empty save → youth profile", n.settings.profile === "youth");
+  t("empty save → game lists []", [n.settings.games, n.settings.gameDates, n.settings.noGame].every((a) => Array.isArray(a) && !a.length));
+  t("empty save → stage 1, clean {}, tests []", n.stage.plant === 1 && JSON.stringify(n.clean) === "{}" && Array.isArray(n.tests));
+  t("autoRest default kept", n.settings.autoRest === true);
+  n = D.normalize({ v: 1, settings: { profile: "pro", games: ["Sat", "Funday", 3], gameDates: ["2027-01-09", "9/1/27"], noGame: "x", autoRest: false }, stage: { plant: 9 }, clean: [], tests: "no" });
+  t("corrupt profile → youth", n.settings.profile === "youth");
+  t("bad weekdays dropped", JSON.stringify(n.settings.games) === '["Sat"]', n.settings.games);
+  t("bad dates dropped", JSON.stringify(n.settings.gameDates) === '["2027-01-09"]' && n.settings.noGame.length === 0);
+  t("stage out of range → 1", n.stage.plant === 1);
+  t("clean/tests wrong type → defaults", !Array.isArray(n.clean) && Array.isArray(n.tests));
+  t("autoRest false preserved", n.settings.autoRest === false);
+  n = D.normalize({ v: 1, settings: { profile: "adult" }, stage: { plant: 3 } });
+  t("adult + stage 3 kept", n.settings.profile === "adult" && n.stage.plant === 3);
+  n = D.normalize({ v: 1, started: true, week: 3, sets: { [SID]: { "2A": [12] } }, heights: [], settings: { autoRest: true } });
+  t("legacy-shaped save keeps data, gains fields", n.week === 3 && n.sets[SID]["2A"][0] === 12 && n.settings.profile === "youth" && n.stage.plant === 1);
+
+  /* ---- §6.9.2 effEx layering ---- */
+  const base = { o: "9X", n: "Squat", s: 3, t: "8", u: "reps", c: 0, l: "BW", tp: "Strength", q: "x",
+    pf: { adult: { s: 4, n: "Heavy Squat" } } };
+  fresh();
+  t("youth: no pf applied", D.effEx(SID, base).n === "Squat");
+  fresh({ settings: { profile: "adult" } });
+  t("adult: pf applied", D.effEx(SID, base).n === "Heavy Squat" && D.effEx(SID, base).s === 4);
+  t("pf does not mutate data", base.n === "Squat" && base.s === 3);
+
+  const pogo = { o: "2A", n: "Low-Amplitude Ankle Pogo Hops", s: 2, t: "12", u: "reps", c: 12, l: "BW", tp: "Reactive", q: "x", cat: "plyo",
+    lc: "FULL", pre: { n: "Pogo Primer", t: "6", c: 6, lc: "PRIMER" }, iso: { n: "Calf Iso", t: "30", u: "sec", c: 0, tp: "Iso", lc: "ISO" } };
+  fresh();
+  t("FULL ceiling → unchanged", D.effEx(SID, pogo, "FULL").n === pogo.n);
+  t("MOD ceiling → pre variant", D.effEx(SID, pogo, "MOD").n === "Pogo Primer" && D.effEx(SID, pogo, "MOD").scaled === "pre");
+  t("PRIMER ceiling → pre variant", D.effEx(SID, pogo, "PRIMER").lc === "PRIMER");
+  t("ISO ceiling → iso variant", D.effEx(SID, pogo, "ISO").n === "Calf Iso" && D.effEx(SID, pogo, "ISO").c === 0);
+  t("NONE ceiling → skipped (null)", D.effEx(SID, pogo, "NONE") === null);
+  t("no pre/iso above ceiling → null", D.effEx(SID, { o: "Z", n: "Depth Jump", c: 5, lc: "FULL" }, "MOD") === null);
+  t("no lc → never swapped", D.effEx(SID, { o: "Z", n: "Plank", c: 0 }, "ISO").n === "Plank");
+
+  // profile first, then allowance: adult pf can change lc
+  const pfLc = { o: "Z1", n: "Box Jump", c: 6, lc: "MOD", pre: { n: "Box Primer", c: 3, lc: "PRIMER" }, pf: { adult: { lc: "FULL" } } };
+  fresh({ settings: { profile: "adult" } });
+  t("order: pf then allowance (adult FULL on MOD day → pre)", D.effEx(SID, pfLc, "MOD").n === "Box Primer");
+  fresh();
+  t("order: youth MOD on MOD day → unchanged", D.effEx(SID, pfLc, "MOD").n === "Box Jump");
+
+  // BW swap runs last, on top of pf
+  const goblet = (DATA.sessions.flatMap((s) => s.ex)).find((e) => BW_MATCH.some((m) => m[0].test(e.n)));
+  if (goblet) {
+    fresh({ bw: { [SID + ":" + goblet.o]: true }, settings: { profile: "adult" } });
+    const g = D.effEx(SID, Object.assign({}, goblet, { pf: { adult: { s: 9 } } }));
+    t("BW swap applied after pf (" + goblet.n + ")", g.l === "BW" && !!g.bwd && g.s === 9, g);
+  } else t("BW-swappable exercise found in DATA", false);
+
+  /* ---- safety still applies to drills brought in by a profile ---- */
+  const addPlyo = { o: "Z2", n: "Step-Down", s: 2, t: "10", u: "reps", c: 0, tp: "Strength", q: "x", pf: { adult: { n: "Snap-Down Hop", c: 10, tp: "Reactive" } } };
+  fresh({ settings: { profile: "adult" } });
+  t("pf adds c>0 → pain gate locks", D.exInfo(SID, addPlyo).lock === "gate");
+  fresh({ settings: { profile: "youth" } });
+  t("youth version (c=0) → no gate", D.exInfo(SID, addPlyo).lock === null);
+  fresh({ settings: { profile: "adult" }, pain: { [SID]: { v: 3 } } });
+  t("Amber → contacts ×0.5", D.exInfo(SID, addPlyo).f === 0.5);
+  fresh({ settings: { profile: "adult" }, pain: { [SID]: { v: 6 } } });
+  t("Red → locked", D.exInfo(SID, addPlyo).lock === "red");
+  const d0 = new Date(), iso = (d) => d.toISOString().slice(0, 10), back = new Date(d0 - 7 * 864e5);
+  fresh({ settings: { profile: "adult" }, pain: { [SID]: { v: 1 } }, heights: [{ d: iso(new Date(d0 - 30 * 864e5)), cm: 160 }, { d: iso(back), cm: 161 }] });
+  t("growth deload → contacts ×0.65", D.exInfo(SID, addPlyo).f === 0.65, D.exInfo(SID, addPlyo).f);
+  t("allowance-scaled drill is still gated when c>0", (fresh({ settings: { profile: "youth" } }), D.exInfo(SID, pogo).lock === "gate"));
+
+  /* ---- regression: today's data is unchanged ---- */
+  fresh();
+  let same = true, bad = null;
+  for (const set of [DATA, DATA_BASIC])
+    for (const s of set.sessions)
+      for (const e of s.ex) if (D.effEx(s.key, e) !== e) { same = false; bad = s.key + ":" + e.o; }
+  t("every DATA / DATA_BASIC exercise passes through untouched", same, bad);
+
+  document.getElementById("sum").textContent = (fail ? "✗ " : "✓ ") + pass + " passed, " + fail + " failed";
+  document.getElementById("sum").className = fail ? "bad" : "ok";
+  window.__result = { pass, fail };
+})();
+</script>
+</body>
+</html>

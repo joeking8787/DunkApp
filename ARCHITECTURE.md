@@ -4,7 +4,7 @@
 - **data.js**: `DATA` (advanced: KB/trap bar), `DATA_BASIC` (DB/bands), `DAYS`, `PILLS`, `TEMPO`, `MAXJ`, `DEMO_MAP` (YouTube URL + 1-rep guide), `DEMO_MATCH` (name regex -> DEMO_MAP id), `BW_MAP` (bodyweight swap: name/target/cue/guide), `BW_MATCH` (name regex -> BW_MAP id). Exercise fields: `o` (saved-set key, never rename), `g` group A-D, `ss` superset, `s` sets/rounds, `r` rest after the set (0 = go straight to partner), `per` leg/side, `cat` squat|hinge|plyo|jump|iso|core (letter badge), `sp` `{sheet,col,row}` = cell in `img/sheet_<n>.jpeg` (BW_MAP entries carry their own `sp`). `BW_MATCH` order matters: `rdl` is tested before `swing|pull-through`.
 - **app.js flow**: storage/state -> dates -> program model -> pain/deload rules -> rest timer -> views (Home / Player / Plan / Progress / Settings) -> sheets (move/pain/guide) -> backup -> events -> `render()`.
 - **localStorage**: `dunk_athlete_name` (<=20 chars) - `dunk_track` (`basic`|`advanced`) - `dunk_v1_<slug>_<track>` (state JSON, `v:1`) - `haydyn_dunk_v1` (legacy, read once for Haydyn/advanced).
-- **State JSON**: `{v, started, phase, week, weekStart, sets, kg, pain, heights, overrides, done, lastKg, bw, settings}`; `sets/kg/pain/done/overrides` are keyed by session id; `bw` is `{ "<sid>:<o>": true|false }`.
+- **State JSON**: `{v, started, phase, week, weekStart, sets, kg, pain, heights, overrides, done, lastKg, bw, stage, clean, tests, settings}`; `settings = {autoRest, profile: "youth"|"adult", games: ["Sat"…], gameDates: ["YYYY-MM-DD"], noGame: ["YYYY-MM-DD"]}`; `stage = {plant: 1-5}`; `clean` keyed `"<sid>:<o>"`; `tests` = `[{d, reach, standTouch, appTouch, wk}]`; `sets/kg/pain/done/overrides` are keyed by session id; `bw` is `{ "<sid>:<o>": true|false }`.
 - **Rule - session keys**: `P1-W1-Mon` ... `P1-W8-Fri`, `P2-Micro_A`, `P2-Micro_B` (Phase 2 runtime ids are `P2-W<n>-Micro_A/B`). NEVER rename: saved progress is keyed on them.
 - **Rule - offline-first**: no CDNs, web fonts, fetch/XHR or analytics; everything runs from local files + `localStorage`. (Full install/offline caching later = add `manifest.json` + `sw.js`.)
 - **Rule - cues**: keep each exercise cue (`q`) under 60 chars so it fits a phone card; shorten any legacy cue you touch.
@@ -17,3 +17,6 @@
 - **Theming**: edit `:root` in `styles.css` (`--bg`, `--panel`, `--hoop` + `*-rgb` channels for opacity utilities). The `theme-color` meta and SVG ring/spark colours are hard-coded.
 - **Class names**: markup is built in `app.js` strings, so keep every utility class in `styles.css`, even ones that look unused.
 - **Deploy**: commit all 5 files to the repo root, then Settings -> Pages -> deploy from branch. Test locally with `python3 -m http.server`.
+
+- **`effEx(sid, ex, ceil?)`** layers profile override `ex.pf[profile]` → day allowance (`lc` above `ceilOf(sid)` → `pre`/`iso` variant, else `null` = skip) → BW swap. `ceilOf` returns `"FULL"` until the scheduling engine lands. `exInfo` falls back to the base move and sets `skip` when `effEx` is null.
+- **Tests**: serve the folder and open `tests/engine.test.html` (it adds `?test`, which exposes `window.__dunk`).
