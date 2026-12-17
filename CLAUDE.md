@@ -50,13 +50,13 @@ Each exercise carries one quality tag (`ql`), not each superset.
 |---|---|---|---|
 | Phase 1 · Block 1 | 1–4 | Mon **Brake** · Wed **Approach** · Fri **Link It** (≈22 min youth / 25 adult) | Learn the Plant · Own the Brake · Add Speed · Lock It In + Retest |
 | Phase 1 · Block 2 | 5–8 | Mon **Brake & Bounce** · Wed **Launch** · Fri **Game Speed** (with ball) | One-Leg Takeoff · Build the Approach · Max Rim Touch · Peak Week + Retest |
-| Phase 2 · In-season | repeating | **Micro A** "Keep the Engine" (≈15 min) · **Micro B** "Prime" (≈13 min, pre-practice) | Season week N; Max weeks (youth every 2nd week) |
+| Phase 2 · In-season | repeating | **Micro A** "Keep the Engine" (≈15 min) · **Micro B** "Prime" (≈13 min, pre-practice) | Season week N; Max weeks (every 2nd week, both profiles) |
 
 - **Progression is earned, never scheduled:** speed stages 1 walk-in → 2 jog/2-step → 3 controlled 3-step → 4 game-pace 3-step →
   5 full approach. Advance only after a clean session (every plant ahead and stuck/quiet, Pain Green, no growth deload, `FULL`/`MOD` day).
   Week caps: youth max Stage 3 in Block 1.
 - **Max Touch** (max-effort approach jump to touch rim/backboard/wall target, best cm logged): only Wk 7+ in Phase 1,
-  and only with Stage 5 + Pain Green + no deload + `FULL` day. In season: **youth every second week**, adults weekly;
+  and only with Stage 5 + Pain Green + no deload + `FULL` day. In season: **every second week for youth and adults**;
   sub-max approach jumps (~85%) in the weeks between.
 - **Measurement:** jump-and-reach tests Wk 1, Wk 4, Wk 8, then monthly in season (standing reach, standing touch,
   approach touch, best of 3). Every Max Touch is logged to `touches`.
@@ -150,8 +150,8 @@ DunkApp/                 ← repo root = what GitHub Pages serves
   gold bright `#E6C36A` (icons, active) · bone `#F4F1EA` text · ash `#9C978C` secondary · pain green `#5FBF7A` / amber `#E0A33A` / red `#E05A4F`
   (always with words). Type: Barlow Condensed 700–800 uppercase for headings and numbers, Inter 400–600 for body, both self-hosted.
   Gold only for action, progress and active state. Faint gold court lines behind glass panels. Inline stroke SVG icons, no emoji.
-- **Open:** the 2 sprite sheets are navy with orange highlights and clash with black/gold. Redraw in black/gold or frame in gold rings
-  (undecided). New drills need new sprite cells (sheet 3/4); the letter-badge fallback covers them meanwhile.
+- **Exercise art (decided 17 Dec 2026):** redraw sprite sheets 1–2 in the black/gold scheme (black ground, gold/bone line figures),
+  replacing the navy/orange art. New drills get new cells (sheet 3/4) in the same style; the letter-badge fallback covers them meanwhile.
 
 ---
 

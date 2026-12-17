@@ -14,7 +14,7 @@ The upgraded Phase 2:
 
 1. **Keeps the two sessions and their IDs:** `P2-Micro_A` and `P2-Micro_B` (runtime `P2-W<n>-Micro_A/B`), ≈13–15 min each.
 2. **Gives each a clear job:** **Micro A = KEEP THE ENGINE** (the one real session of the week, on the day furthest from games). **Micro B = PRIME** (short, pre-practice or day-before-game).
-3. **Carries the Phase 1 chain forward:** Plant & Go stays every week; **Max Touch every second week for youth** (weekly for adults) when gated, with extra sub-max approach jumps in the weeks between; ball work stays in Micro B.
+3. **Carries the Phase 1 chain forward:** Plant & Go stays every week; **Max Touch every second week** (both profiles) when gated, with extra sub-max approach jumps in the weeks between; ball work stays in Micro B.
 4. **Lets the Scheduling Engine run the week:** it now also knows **practice days**, so a schedule like "practice Wed + Fri, games Sat + Sun" (the current default) or any other mix places and scales automatically.
 5. **Adds a monthly check:** a short jump-and-reach retest every 4 in-season weeks on a `FULL` day, so the Program Map keeps showing the dunk gap during the season.
 6. **Holds safety rules over performance:** youth growth deload, pain location gates and adult Achilles checks all carry over. A hard cap on "hard days" protects the week.
@@ -32,7 +32,7 @@ The upgraded Phase 2:
 | P5 | High average force | 1 heavy lift + max-intent jumps when gated | Micro A |
 | P6 | Both legs | Alternate leg order; 1-foot jumps in Micro B | Both |
 | P7 | Force with ball | Ball gather jump | Micro B |
-| P8 | Max-height practice | **Max Touch set**: youth every 2nd week, adult weekly (gated); sub-max approach set in between | Micro A |
+| P8 | Max-height practice | **Max Touch set**: every 2nd week, both profiles (gated); sub-max approach set in between | Micro A |
 | Tendon | Calf / patellar capacity | Isometric or heavy slow calf work twice a week | Both |
 
 ---
@@ -150,7 +150,7 @@ Athletes can always override the engine's **load-management** decisions: a scale
 
 ### Youth (13, growing)
 - **Max Touch every second in-season week** ("Max weeks": season weeks 2, 4, 6 …), only with Stage 5, Pain Green, no growth deload and a `FULL` day; 1×3 touches. If a Max week has no `FULL` day it moves to the next week, then the cycle continues from there. Non-Max weeks keep momentum with 2×3 sub-max approach jumps (~85%).
-- **Adults:** Max Touch weekly when gated (doc 03 rules).
+- **Adults:** same every-second-week Max weeks as youth (decision 17 Dec 2026), plus the 48 h no-max-before-a-game rule (doc 03).
 - **Growth deload** (≥0.5 cm/month) → Micro A runs at `MOD` for 2 weeks (no Max Touch, no Pogo), with contacts −35% (existing rule).
 - **Pain location** (doc 03 §6.5): knee bump or heel pain lasting into the next morning → Micro A becomes holds + strength only that week; Micro B jumps drop to footwork only.
 - **Height log monthly** stays (drives deload). The monthly check is a good moment to prompt it.
@@ -203,7 +203,7 @@ checks:   [ { d:"2027-04-02", wk:4, reach:230, standTouch:262, appTouch:279 } ] 
 
 ## 7. Decisions (17 Dec 2026)
 1. **Default in-season pattern:** games Sat + Sun, practices Wed + Fri as defaults; athletes can edit them.
-2. **Max Touch in season:** youth every second week (Max weeks), with sub-max approach jumps in between to keep momentum; adults weekly when gated.
+2. **Max Touch in season:** every second week (Max weeks) for **both** youth and adults, with sub-max approach jumps in between to keep momentum (adults changed from weekly, 17 Dec 2026).
 3. **Overloaded weeks:** offer the 8-min Holds routine. Athletes may override any load-management warning; every override is logged (§4.4). Safety gates are not overridable.
 
 ---

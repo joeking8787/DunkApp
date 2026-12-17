@@ -256,6 +256,7 @@ clean:  { "P1-W2-Mon:1": true } // progression-gate tap result per session:exerc
 |---|---|---|
 | `DEMO_MAP` entries + 3-step 1-rep guides | Footwork, Plant & Stick, Approach Jump & Reach, Ball Gather, Step-Down, Split-Stance Iso, Heavy Slow Calf Raise, Test | Required: a `DEMO_MATCH` id missing from `DEMO_MAP` throws. Video URLs TBC; guide text can ship first |
 | `img/sheet_3.jpeg` (3×3 sprite) | plant_stick, approach_footwork, ball_gather, step_down, split_iso, calf_raise, jump_reach_test | Letter-badge fallback works until art exists; draw in the new black/gold style |
+| `img/sheet_1.jpeg`, `img/sheet_2.jpeg` redraw | All existing exercise pictures | Decision 17 Dec 2026: redraw in black/gold (black ground, gold/bone line figures), same 3×3 layout so cell indexes stay |
 | `MAXJ`-style test copy | Test screen | Short, calm wording; youth: "This is a check, not a contest." |
 
 ### 6.7 Migration: not needed
@@ -302,7 +303,7 @@ The app has never been released, so no saved progress needs protecting. Rewrite 
 4. Speed stage + progression-gate tap.
 5. **Dynamic Scheduling Engine** (§6.10): game-day settings, `allowance()`, the placement search and the week planner. Build and test it before the Test view, because tests depend on FULL days.
 6. Test view + `S.tests` + Program Map dunk gap.
-7. `DEMO_MAP` guides; sprite sheet 3 later.
+7. `DEMO_MAP` guides; sprite sheet 3 and the black/gold redraw of sheets 1–2 later.
 8. Black/gold restyle (separate change, per the UX canvas).
 
 ### 6.10 Dynamic Scheduling Engine (flexible, multiple game days)
@@ -365,7 +366,8 @@ For each unfinished session in program order:
 1. **Session length:** ≈22 min accepted (adult ≈25 min with longer warm-up; Primer ≈15 min).
 2. **Past sessions / migration:** not relevant. The app is unreleased, so there's no migration (§6.7).
 3. **Game days:** flexible and can be several per week. Handled by the Dynamic Scheduling Engine (§6.10), for both profiles.
-4. **Ball drills during "zero basketball" Phase 1:** default kept at walk/jog pace on any flat surface (footwork with a ball, not court play). Change only if the athlete has no ball or no safe space.
+4. **Exercise art:** redraw all sprite sheets in black/gold (not gold-ringed navy art).
+5. **Ball drills during "zero basketball" Phase 1:** default kept at walk/jog pace on any flat surface (footwork with a ball, not court play). Change only if the athlete has no ball or no safe space.
 
 ---
 
