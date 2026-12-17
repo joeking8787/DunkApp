@@ -86,14 +86,14 @@
               if (D.exInfo(s.key, e).lock !== "gate") gate.push(id);
               asProfile(p, { pain: { [s.key]: { v: 3 } } });
               const a = D.exInfo(s.key, e);
-              if (a.f !== 0.5 || a.lock) amber.push(id);
+              if (a.f !== 0.5 || (a.lock && !(e.test && a.lock === "test"))) amber.push(id); // tests need Green: Amber moves them
               asProfile(p, { pain: { [s.key]: { v: 6 } } });
               if (D.exInfo(s.key, e).lock !== "red") red.push(id);
               asProfile(p, Object.assign({ pain: { [s.key]: { v: 1 } } }, growth));
               if (D.exInfo(s.key, e).f !== 0.65) deload.push(id);
             }
     t("every c>0 drill (" + checked + " variants) locks behind the pain check", gate);
-    t("Amber halves contacts on every c>0 drill", amber);
+    t("Amber halves contacts on every c>0 drill (tests: locked, moved)", amber);
     t("Red locks every c>0 drill", red);
     t("growth deload → ×0.65 on every c>0 drill", deload);
     t("every jump / test / ball drill has c > 0", notJump);

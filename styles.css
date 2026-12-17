@@ -1504,6 +1504,33 @@ body.is-player #main {
   font-size: 12px;
   color: #94a3b8;
 }
+.tst {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid rgb(var(--hoop-rgb) / 0.5);
+  font-size: 14px;
+}
+.tst-f {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.tst-f i {
+  display: block;
+  font-style: normal;
+  font-size: 12px;
+  color: #94a3b8;
+}
+.tst-res {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
 .pl-bar {
   position: fixed;
   left: 0;

@@ -276,7 +276,57 @@
   t("no pain logged → jump drill still gated", pj2.lock === "gate");
   t("no deload: Plant & Stick FULL unchanged", D.effEx("P1-W2-Mon", pst, "FULL") === pst);
 
-  /* ---- regression: today's data is unchanged ---- */
+  /* ---- §6.9.6 Jump-and-Reach test ---- */
+  const T1 = DATA.sessions.find((s) => s.key === "P1-W1-Fri").ex.find((e) => e.o === "T1");
+  const W1W = "P1-W1-Wed", W1F = "P1-W1-Fri", W2M = "P1-W2-Mon";
+  const green = (sid) => ({ [sid]: { v: 1, d: td } });
+  fresh({ pain: green(W1F) });
+  t("youth Fri test unlocked on Green", D.exInfo(W1F, T1).lock === null);
+  fresh({ pain: { [W1F]: { v: 3, d: td } } });
+  t("Amber → test locked (moves on)", D.exInfo(W1F, T1).lock === "test");
+  fresh({ pain: { [W1F]: { v: 6, d: td } } });
+  t("Red stays Red on the test", D.exInfo(W1F, T1).lock === "red");
+  fresh({ pain: green(W1F), heights: [{ d: iso(new Date(d0 - 30 * 864e5)), cm: 160 }, { d: iso(back), cm: 161 }] });
+  t("growth deload → test locked", D.exInfo(W1F, T1).lock === "test");
+  fresh();
+  t("no pain → gate (pain check first)", D.exInfo(W1F, T1).lock === "gate");
+  fresh({ settings: { profile: "adult" }, pain: green(W1W) });
+  const aw = DATA.sessions.find((s) => s.key === W1W).ex.find((e) => e.o === "2J");
+  t("adult: Wed 2J is the test", D.exInfo(W1W, aw).e.test === true && D.exInfo(W1W, aw).lock === null);
+  t("adult: Fri T1 is not a test", !D.exInfo(W1F, T1).e.test);
+
+  fresh();
+  t("bad reach refused", D.recordTest(W1F, T1, { reach: 50, standTouch: 250, appTouch: 260 }) !== null);
+  t("touch below reach refused", D.recordTest(W1F, T1, { reach: 226, standTouch: 220, appTouch: 260 }) !== null);
+  t("valid test saved", D.recordTest(W1F, T1, { reach: "226", standTouch: "255,5", appTouch: 262 }) === null);
+  let tt = D.getState().tests[0];
+  t("test record shape", tt.reach === 226 && tt.standTouch === 255.5 && tt.appTouch === 262 && tt.wk === 1 && tt.sid === W1F, tt);
+  t("test drill sets logged", D.getState().sets[W1F].T1[0] > 0);
+  let js = D.jumpSummary();
+  t("dunk gap = 320 − best approach touch", js.gap === 58 && js.appJump === 36 && js.standJump === 29.5, js);
+  D.recordTest(W1F, T1, { reach: 226, standTouch: 255, appTouch: 265 });
+  t("re-saving replaces, not duplicates", D.getState().tests.length === 1 && D.jumpSummary().gap === 55);
+  n = D.normalize({ v: 1, tests: [{ d: "2027-01-08", reach: 226, standTouch: 255, appTouch: 262 }, { d: "x", reach: 1 }, null] });
+  t("normalize keeps valid tests only", n.tests.length === 1);
+
+  // carry: test checkpoint done without a test → rides on the next FULL session
+  fresh({ done: { [W1F]: td } });
+  t("skipped test is owed", (D.owedTest() || {}).sid === W1F && D.owedTest().wk === 1);
+  t("owed test rides on the next FULL session", !!D.carryTest(W2M, "FULL") && D.carryTest(W2M, "FULL").ex.o === "TX");
+  t("…not on a MOD day", D.carryTest(W2M, "MOD") === null);
+  t("runDef adds TX + says moved", D.runDef(W2M).ex.some((e) => e.o === "TX") && D.runDef(W2M).sc.moved === W1F);
+  const tx = D.carryTest(W2M, "FULL").ex;
+  t("carried test keeps the pain gate", tx.c > 0 && D.exInfo(W2M, tx).lock === "gate");
+  D.getState().pain[W2M] = { v: 1, d: td };
+  t("carried test saves against the Week 1 checkpoint", D.recordTest(W2M, tx, { reach: 226, standTouch: 255, appTouch: 262 }) === null && D.getState().tests[0].sid === W1F && D.getState().tests[0].at === W2M);
+  t("no longer owed", D.owedTest() === null);
+  t("carrier keeps TX for review", D.runDef(W2M).ex.some((e) => e.o === "TX"));
+  fresh({ done: { [W1F]: td, "P1-W4-Fri": td }, tests: [] });
+  t("later checkpoint supersedes the earlier one", (D.owedTest() || {}).sid === "P1-W4-Fri");
+  fresh({ done: { [W1F]: td }, tests: [{ d: td, reach: 226, standTouch: 255, appTouch: 262, wk: 1, sid: W1F }] });
+  t("logged test → nothing owed", D.owedTest() === null && D.carryTest(W2M, "FULL") === null);
+
+
   fresh();
   let same = true, bad = null;
   for (const set of [DATA, DATA_BASIC])

@@ -74,7 +74,10 @@
     const up = o.stage && typeof o.stage.up === "string" ? o.stage.up : "";
     o.stage = { plant: pl >= 1 && pl <= 5 ? pl : 1 };
     if (up) o.stage.up = up; // "<sid>:<o>" of the tap that last raised the stage (for undo)
-    if (!Array.isArray(o.tests)) o.tests = [];
+    const cm = (x) => typeof x === "number" && x >= 100 && x <= 400;
+    o.tests = Array.isArray(o.tests)
+      ? o.tests.filter((x) => x && isDate(x.d) && cm(x.reach) && cm(x.standTouch) && cm(x.appTouch))
+      : [];
     ["sets", "kg", "pain", "overrides", "done", "lastKg", "bw", "clean", "ran"].forEach((k) => {
       if (!o[k] || typeof o[k] !== "object" || Array.isArray(o[k])) o[k] = {};
     });
@@ -631,10 +634,80 @@
   }
   // The session as it runs now: base exercises still on today's list, minutes, scale info.
   function runDef(sid) {
-    const d = defOf(sid);
-    if (!d) return d;
-    const sc = scaleSession(sid, d, ceilOf(sid));
+    const d0 = defOf(sid);
+    if (!d0) return d0;
+    const ceil = ceilOf(sid),
+      ow = carryTest(sid, ceil),
+      d = ow ? Object.assign({}, d0, { ex: d0.ex.concat(ow.ex) }) : d0;
+    const sc = scaleSession(sid, d, ceil);
+    if (ow) {
+      sc.mins += 8;
+      sc.moved = ow.sid;
+    }
     return Object.assign({}, d, { ex: sc.ex, mins: sc.mins, sc });
+  }
+  /* ---------- Jump-and-Reach test (spec 02 §3, §6.5.5, §6.10 E) ---------- */
+  const DUNK_CM = 320;
+  const testDrill = (sid) => {
+    const d = defOf(sid);
+    return d ? d.ex.map(withProfile).find((x) => x.test) || null : null;
+  };
+  const testOf = (sid) => S.tests.find((x) => x.sid === sid) || null;
+  // The latest finished checkpoint session (Wk 1 / 4 / 8 test) whose test was never logged:
+  // skipped on a lower day, or locked by pain or a growth deload. A later checkpoint supersedes it.
+  function owedTest() {
+    let last = null;
+    for (const s of activeData().sessions)
+      if (s.phase === "Phase 1" && S.done[s.key] && testDrill(s.key)) last = s.key;
+    if (!last || testOf(last)) return null;
+    const ex = testDrill(last);
+    return { sid: last, wk: defOf(last).week, ex };
+  }
+  // The owed test rides along on the next session that runs on a FULL day (§6.10 E "Test moved").
+  // A session that already has test sets keeps it, so a finished session reviews as it ran.
+  function carryTest(sid, ceil) {
+    const r = S.tests.find((x) => x.at === sid && x.sid !== sid);
+    let src = r ? r.sid : null;
+    if (!src) {
+      const ow = owedTest();
+      if (!ow || ow.sid === sid || testDrill(sid) || S.done[sid] || ceil !== "FULL") return null;
+      src = ow.sid;
+    }
+    const ex = Object.assign({}, testDrill(src), { o: "TX", g: "T", ss: false });
+    delete ex.pf;
+    return { sid: src, ex };
+  }
+  // Validate and log a test. Returns an error string, or null when saved.
+  function recordTest(sid, ex, v) {
+    const n = (x) => Math.round(parseFloat(String(x).replace(",", ".")) * 10) / 10,
+      reach = n(v.reach),
+      st = n(v.standTouch),
+      ap = n(v.appTouch);
+    if (!(reach >= 100 && reach <= 300)) return "Standing reach: 100–300 cm";
+    if (!(st >= reach && st <= 400)) return "Standing touch must be above your reach";
+    if (!(ap >= reach && ap <= 400)) return "Approach touch must be above your reach";
+    const src = ex.o === "TX" ? (owedTest() || {}).sid : sid;
+    if (!src) return "No test due";
+    S.tests = S.tests.filter((x) => x.sid !== src);
+    S.tests.push({ d: today(), reach, standTouch: st, appTouch: ap, wk: defOf(src).week, sid: src, at: sid });
+    S.sets[sid] = S.sets[sid] || {};
+    S.sets[sid][ex.o] = Array.from({ length: ex.s || 1 }, () => Math.max(1, ex.c || 1));
+    return null;
+  }
+  function jumpSummary() {
+    if (!S.tests.length) return null;
+    const ts = S.tests.slice().sort((a, b) => (a.d < b.d ? -1 : 1)),
+      last = ts[ts.length - 1],
+      best = Math.max(...ts.map((x) => x.appTouch));
+    return {
+      last,
+      best,
+      first: ts[0],
+      standJump: Math.round((last.standTouch - last.reach) * 10) / 10,
+      appJump: Math.round((last.appTouch - last.reach) * 10) / 10,
+      gap: Math.round((DUNK_CM - best) * 10) / 10,
+      gained: Math.round((best - ts[0].appTouch) * 10) / 10,
+    };
   }
   // Why the session is lighter than written, for the Today card ("Game tomorrow · Primer version").
   function scaleWhy(it, sc) {
@@ -770,6 +843,8 @@
       if (lv === "red") lock = "red";
       else if (!lv) lock = "gate";
     }
+    // Tests need Green and no growth deload (never overridable); otherwise they move on.
+    if (ex.test && !lock && (lv !== "green" || deload().active)) lock = "test";
     const extra = lv === "amber" && isHold(ex);
     const dd = defOf(sid),
       max = !!dd && dd.week >= 7 && ex.o === "2A" && lv === "green" && !deload().active;
@@ -799,7 +874,7 @@
     const rec = S.sets[sid] || {};
     for (const ex of def.ex) {
       const i = exInfo(sid, ex);
-      if (i.lock === "red") continue;
+      if (i.lock === "red" || i.lock === "test") continue;
       const arr = rec[ex.o] || [];
       for (let k = 0; k < i.n; k++) {
         total++;
@@ -1079,11 +1154,17 @@
         const i = exInfo(sid, ex),
           e = i.e,
           full = setsOf(sid, e).filter(Boolean).length >= i.n;
-        return `<li class="ck${ex.ss ? " ck-ss" : ""}${full ? " ck-done" : ""}">${thumb(e)}<span class="ck-g">${esc(ex.g)}</span><span class="ck-n">${esc(shortN(i.name))}</span><span class="ck-t tnum">${i.lock === "red" ? "🔒" : full ? "✓" : brief(e, i)}</span></li>`;
+        return `<li class="ck${ex.ss ? " ck-ss" : ""}${full ? " ck-done" : ""}">${thumb(e)}<span class="ck-g">${esc(ex.g)}</span><span class="ck-n">${esc(shortN(i.name))}</span><span class="ck-t tnum">${i.lock === "red" || i.lock === "test" ? "🔒" : full ? "✓" : brief(e, i)}</span></li>`;
       })
       .join("");
     const gday = !done && ceilOf(sid) === "NONE",
-      why = done ? "" : gday ? "Game day · no session here. Move it." : scaleWhy(it, def.sc),
+      why = done
+        ? ""
+        : gday
+          ? "Game day · no session here. Move it."
+          : [def.sc.moved ? "Week " + defOf(def.sc.moved).week + " test moved here" : "", scaleWhy(it, def.sc)]
+              .filter(Boolean)
+              .join(" · "),
       btn = done ? "Review" : st.done > 0 ? "Resume" : "Begin Workout",
       spd = def.ex.some((ex) => withProfile(ex).spd) ? speedStage(sid) : 0;
     let banners = "";
@@ -1105,7 +1186,7 @@
   };
   function isOpen(sid, def, j) {
     const i = exInfo(sid, def.ex[j]);
-    return i.lock !== "red" && firstOpenSet(setsOf(sid, i.e), i.n) >= 0;
+    return i.lock !== "red" && i.lock !== "test" && firstOpenSet(setsOf(sid, i.e), i.n) >= 0;
   }
   function firstOpenEx(sid, def) {
     for (let j = 0; j < def.ex.length; j++) if (isOpen(sid, def, j)) return j;
@@ -1161,6 +1242,21 @@
         .join("");
     return `<div class="pl pl-fin"><div class="fin-ic">💪</div><h1 class="text-2xl font-extrabold">Session complete!</h1><p class="text-slate-300 mt-1">${st.done}/${st.total} sets${st.cDone ? " · " + st.cDone + " plyo contacts" : ""}</p><p class="text-sm text-slate-400 mt-2">Rest up, eat protein, sleep 8.5+ hours.</p>${taps ? `<div class="mt-4">${taps}</div>` : ""}<button data-act="finish" class="cta mt-4">Back to Home</button></div>`;
   }
+  // Test form (§6.5.5): reach, standing touch, approach touch; best of 3 each.
+  function testForm(sid, ex) {
+    const rec = testOf(ex.o === "TX" ? (owedTest() || {}).sid : sid),
+      prev = S.tests.length ? S.tests[S.tests.length - 1] : null,
+      done = firstOpenSet(setsOf(sid, ex), ex.s || 1) < 0;
+    if (done) {
+      const r = S.tests.slice().reverse().find((x) => x.at === sid) || rec;
+      if (r)
+        return `<div class="tst"><b>Test logged</b><div class="tst-res"><span>Standing jump <b class="tnum">${Math.round((r.standTouch - r.reach) * 10) / 10} cm</b></span><span>Approach jump <b class="tnum">${Math.round((r.appTouch - r.reach) * 10) / 10} cm</b></span><span>Dunk gap <b class="tnum">${gapTxt(r.appTouch)}</b></span></div></div>`;
+    }
+    const f = (id, l, v, sub) =>
+      `<label class="tst-f"><span>${l}<i>${sub}</i></span><input id="${id}" type="number" inputmode="decimal" step="0.5" min="100" max="400" placeholder="cm" value="${v == null ? "" : esc(v)}" class="kgin"></label>`;
+    return `<div class="tst"><b>${prof() === "youth" ? "This is a check, not a contest." : "Best of 3, rest fully between."}</b>${f("tReach", "Standing reach", prev ? prev.reach : null, "flat feet, arm up")}${f("tStand", "Standing touch", null, "best of 3")}${f("tApp", "Approach touch", null, "best of 3, your stage")}</div>`;
+  }
+  const gapTxt = (touch) => (DUNK_CM - touch <= 0 ? "reached!" : Math.round((DUNK_CM - touch) * 10) / 10 + " cm");
   function viewPlayer() {
     const pl = ui.pl,
       def = pl && runDef(pl.sid);
@@ -1215,6 +1311,9 @@
       low = `<div class="stop"><b>🛑 STOP — no jumping today</b><span>${esc((activeData().guardrails.find((g) => g.l === "Red") || {}).a || "")}</span><span>Tell your parent or coach now.</span></div>`;
     else if (i.lock === "gate")
       low = `<div class="gate">🔒 Log your pain check to unlock jumps.<button data-act="painsheet" data-sid="${sid}" class="pbtn">Pain?</button></div>`;
+    else if (i.lock === "test")
+      low = `<div class="gate">🔒 ${deload().active ? "Growth deload on" : "Pain must be Green"}: no test today. It moves to your next full day.</div>`;
+    else if (ex.test) low = testForm(sid, ex);
     else {
       low = `<div class="dots">${dots}</div>`;
       if (tapOpen(sid, i)) low += cleanCard(sid, i);
@@ -1226,7 +1325,7 @@
     const pre = PILLS.map(
       (p) => `<button data-act="timer" data-p="${p}" class="pre">${p}s</button>`,
     ).join("");
-    const main = i.lock === "red" ? "Locked" : all ? "Next ▸" : "Complete Set";
+    const main = i.lock === "red" ? "Locked" : all ? "Next ▸" : ex.test && !locked ? "Save Test" : "Complete Set";
     return `<div class="pl"><div class="pl-top"><button data-act="plback" class="pl-back" aria-label="Back">←</button><div class="pl-title">${esc(shortN(i.name))}</div><div class="pl-cnt tnum">${pl.idx + 1} of ${N}</div></div><div class="pl-head"><div class="flex flex-wrap justify-center gap-1.5">${chips.join("")}</div><p class="pl-cue">${esc(i.cue)}</p></div><div class="pl-art">${thumb(ex, 1)}</div><div class="pl-mid">${tgtBox}${ringHTML}${setBox}</div>${low}<div class="pl-pills">${pills}</div><div class="pl-pre"><span>Rest</span>${pre}</div></div><div class="pl-bar dock-b"><button data-act="plprev" class="bar-s" ${pl.idx === 0 ? "disabled" : ""}>◂ Prev</button><button data-act="plset" class="bar-p${i.lock === "red" ? " bar-off" : ""}">${main}</button><button data-act="plnext" class="bar-s" ${pl.idx >= N - 1 ? "disabled" : ""}>Next ▸</button></div>`;
   }
 
@@ -1289,7 +1388,7 @@
           : dt <= t
             ? ["Ready", "bg-hoop/20 text-hoop"]
             : ["Planned", "bg-panel text-slate-300"];
-      const moved = (S.overrides[it.sid] ? " · moved" : "") + (!done && rm[it.sid] && rm[it.sid].low ? " ⚠" : "");
+      const moved = (S.overrides[it.sid] ? " · moved" : "") + (rd.sc.moved ? " · test moved here" : "") + (!done && rm[it.sid] && rm[it.sid].low ? " ⚠" : "");
       return `<div class="rounded-xl bg-panel2 p-3"><div class="flex items-start justify-between gap-2"><div class="min-w-0"><div class="font-bold leading-tight">${esc(it.phase === "Phase 1" ? it.def.block + " · Wk " + it.week : it.def.title)}</div><div class="text-xs text-slate-400 mt-0.5">${rd.mins} min${ver} · ${it.def.pc} plyo contacts${moved}</div><div class="text-xs text-slate-400 mt-1">🎒 ${esc(it.def.eq)}</div></div>${chip(s[0], s[1])}</div><div class="flex gap-2 mt-2"><button data-act="open" data-sid="${it.sid}" class="flex-1 rounded-xl bg-hoop text-ink font-bold">${done ? "View" : "Open"}</button>${done ? "" : `<button data-act="move" data-sid="${it.sid}" class="flex-1 rounded-xl border border-line bg-ink font-semibold">Move Day</button>`}</div></div>`;
     };
     const row = (off) => {
@@ -1339,6 +1438,24 @@
     ]);
     return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-20 mt-2"><polyline fill="none" stroke="#ff7a1a" stroke-width="3" stroke-linejoin="round" points="${pts.map((q) => q[0].toFixed(1) + "," + q[1].toFixed(1)).join(" ")}"/>${pts.map((q) => `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="4" fill="#ff7a1a"/>`).join("")}</svg>`;
   }
+  // Dunk gap card (§3 test table): 320 − best approach touch; cm gained since the first test.
+  function jumpCard() {
+    const js = jumpSummary(),
+      ow = owedTest();
+    let h = `<section class="rounded-2xl bg-panel border border-line p-3 mb-3"><h2 class="font-bold">Jump-and-reach</h2>`;
+    if (ow) h += `<div class="note-amber mt-2">Test moved: Week ${ow.wk} test waits for your next full day.</div>`;
+    if (!js)
+      return h + `<p class="text-sm text-slate-400 mt-1">Your first test is in Week 1. It sets your dunk gap.</p></section>`;
+    const st = (v, l) => `<div class="rounded-xl bg-panel2 p-2 text-center"><div class="text-2xl font-extrabold tnum">${v}</div><div class="text-xs text-slate-400">${l}</div></div>`;
+    h += `<div class="grid grid-cols-3 gap-2 mt-2">${st(js.gap <= 0 ? "✓" : js.gap, js.gap <= 0 ? "dunk line reached" : "cm dunk gap")}${st(js.best, "best touch cm")}${st(js.appJump, "approach jump cm")}</div>`;
+    if (js.gained > 0) h += `<p class="text-sm text-hoop mt-2">+${js.gained} cm since your first test</p>`;
+    h += `<div class="mt-2 divide-y divide-line">${S.tests
+      .slice()
+      .sort((a, b) => (a.d < b.d ? 1 : -1))
+      .map((x) => `<div class="py-1 text-sm">${fmt(x.d)} · Wk ${x.wk} · reach ${x.reach} · stand ${Math.round((x.standTouch - x.reach) * 10) / 10} · approach <b>${Math.round((x.appTouch - x.reach) * 10) / 10}</b> cm</div>`)
+      .join("")}</div></section>`;
+    return h;
+  }
   function viewProgress() {
     const pp = phaseProgress(),
       n = Object.keys(S.done).length,
@@ -1351,6 +1468,7 @@
     let h = h1("Progress", weekLabel());
     h += `<div class="grid grid-cols-3 gap-2 mb-3">${stat("🔥" + streak(), "in a row")}${stat(n, "sessions")}${stat(totalContacts(), "plyo contacts")}</div>`;
     h += `<section class="rounded-2xl bg-panel border border-line p-3 mb-3"><div class="flex justify-between text-sm mb-2"><b>${esc(pp.label)}</b><span class="text-slate-400 tnum">${pp.total ? Math.round((pp.done / pp.total) * 100) : 0}%</span></div><div class="h-3 rounded-full bg-panel2 overflow-hidden"><div class="h-full bg-hoop rounded-full" style="width:${pp.total ? (pp.done / pp.total) * 100 : 0}%"></div></div></section>`;
+    h += jumpCard();
     h += `<section class="rounded-2xl bg-panel border border-line p-3 mb-3"><h2 class="font-bold">Height tracker</h2><p class="text-xs text-slate-400">Measure once a month, same time of day, shoes off.</p>`;
     if (dl.active)
       h += `<div class="rounded-xl bg-amber-400/15 border border-amber-400 text-amber-200 px-3 py-2 text-sm mt-2"><b>Deload on:</b> grew ${dl.gain} cm. Plyo cut 35% for 2 weeks (until ${fmt(dl.end)}).</div>`;
@@ -1624,6 +1742,26 @@
     ui.view = view || "home";
     ui.pl = null;
   }
+  function saveTest() {
+    const pl = ui.pl,
+      sid = pl.sid,
+      def = runDef(sid),
+      ex = exInfo(sid, def.ex[pl.idx]).e,
+      v = (id) => ($(id) || {}).value || "";
+    const err = recordTest(sid, ex, { reach: v("#tReach"), standTouch: v("#tStand"), appTouch: v("#tApp") });
+    if (err) return toast(err);
+    stampRun(sid);
+    autoDone(sid);
+    save();
+    const js = jumpSummary();
+    toast("Approach jump " + js.appJump + " cm · dunk gap " + gapTxt(js.best));
+    if (S.done[sid]) {
+      ui.focus = sid;
+      pl.fin = true;
+      stopTimer();
+    }
+    render();
+  }
   function completeSet() {
     const pl = ui.pl,
       sid = pl.sid,
@@ -1631,10 +1769,12 @@
       i = exInfo(sid, def.ex[pl.idx]),
       ex = i.e;
     if (i.lock === "red") return toast("Locked — pain 5+. No jumping.");
+    if (i.lock === "test") return toast("Test moves to your next full day");
     if (i.lock === "gate") {
       ui.sheet = { type: "pain", sid };
       return drawSheet();
     }
+    if (ex.test && firstOpenSet(setsOf(sid, ex), i.n) >= 0) return saveTest();
     S.sets[sid] = S.sets[sid] || {};
     const arr = (S.sets[sid][ex.o] = S.sets[sid][ex.o] || []),
       k = firstOpenSet(arr, i.n);
@@ -2104,6 +2244,10 @@
       rollPlan,
       ceilOf,
       scaleSession,
+      owedTest,
+      carryTest,
+      recordTest,
+      jumpSummary,
       runDef,
       toggleGame,
       stampRun,

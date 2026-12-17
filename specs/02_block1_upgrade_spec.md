@@ -397,6 +397,12 @@ For each unfinished session in program order:
 26. **Growth deload** caps jump drills (`c > 0`) at `MOD` inside `effEx`; the −35 % contacts still apply.
 27. **Deferred to step 6 (Test view)**: moving a test to the next week when that week has no `FULL` day (§6.10 E) and the "Test moved" note. Until then the test session aims for a `FULL` day, and on a lower day the test drill is skipped.
 
+### Build decisions for §6.9 step 6 (17 Dec 2026)
+28. **Test form** replaces the set dots on a `test` drill: standing reach (pre-filled from the last test), standing touch and approach touch (best of 3 each), saved with **Save Test**. Reach 100–300 cm; both touches must be ≥ reach. Saving logs the drill's sets, so the session can complete. Youth heading: "This is a check, not a contest."
+29. **Gate**: the pain check comes first (as for any jump); then the test is locked unless Green and no growth deload (lock `test`, never overridable). A locked or skipped (below `FULL`) test doesn't block finishing the session.
+30. **Test moved** (§6.10 E, replaces decision 27): a test checkpoint session finished without its test leaves the test **owed**; it rides along (drill `o: "TX"`, block T) on the next unfinished session that runs on a `FULL` day, in any week. Home says "Week N test moved here"; the Progress card says "Test moved". A later checkpoint (Wk 4, Wk 8) supersedes an owed earlier one.
+31. **Record**: `S.tests` entries `{d, reach, standTouch, appTouch, wk, sid, at}` (`sid` = checkpoint session, `at` = session it was taken in); re-saving the same checkpoint replaces it. **Dunk gap** = 320 − best approach touch ever, shown with best touch, latest approach jump and cm gained since the first test (Progress tab until the Program Map arrives).
+
 ---
 
 ## 8. Evidence notes and limits
