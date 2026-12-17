@@ -104,6 +104,58 @@
   t("growth deload → contacts ×0.65", D.exInfo(SID, addPlyo).f === 0.65, D.exInfo(SID, addPlyo).f);
   t("allowance-scaled drill is still gated when c>0", (fresh({ settings: { profile: "youth" } }), D.exInfo(SID, pogo).lock === "gate"));
 
+  /* ---- §6.9.4 speed stage + progression tap ---- */
+  const G = { v: 1 };
+  fresh();
+  t("stage starts at 1", D.speedStage("P1-W3-Mon") === 1);
+  t("youth caps: W1 1 · W2 2 · W3 3", D.stageCapOf("P1-W1-Mon") === 1 && D.stageCapOf("P1-W2-Wed") === 2 && D.stageCapOf("P1-W3-Fri") === 3);
+  fresh({ settings: { profile: "adult" } });
+  t("adult caps: W1 2 · W2 3", D.stageCapOf("P1-W1-Mon") === 2 && D.stageCapOf("P1-W2-Mon") === 3);
+  fresh({ stage: { plant: 3 } });
+  t("speedStage = min(stored, week cap)", D.speedStage("P1-W1-Mon") === 1 && D.speedStage("P1-W3-Mon") === 3);
+  t("no stageCap (Phase 2) → stored stage", D.speedStage("P2-W1-Micro_A") === 3);
+  t("spd drill carries stage in exInfo", D.exInfo("P1-W3-Mon", DATA.sessions.find((s) => s.key === "P1-W3-Mon").ex.find((e) => e.o === "1P")).stage === 3);
+  const p1 = [DATA, DATA_BASIC].flatMap((d) => d.sessions.filter((s) => s.phase === "Phase 1" && s.week <= 4));
+  t("every Block 1 Plant & Stick (1P) is a stick gate, 16 total", p1.flatMap((s) => s.ex.filter((e) => e.o === "1P")).filter((e) => e.gate === "stick").length === 16 && p1.every((s) => s.ex.every((e) => e.o === "1P" || !e.gate)));
+
+  const W2 = "P1-W2-Mon", K2 = W2 + ":1P";
+  fresh({ pain: { [W2]: G, "P1-W2-Fri": G } });
+  D.answerClean(W2, "1P", true);
+  t("✓ clean + Green + FULL → stage 2", D.getState().stage.plant === 2 && D.getState().clean[K2] === true);
+  t("raise applies from next session, not this one", D.speedStage(W2) === 1 && D.speedStage("P1-W2-Wed") === 2);
+  D.answerClean(W2, "1P", true);
+  t("second ✓ on same drill → no double raise", D.getState().stage.plant === 2);
+  D.answerClean(W2, "1P", false);
+  t("✗ after ✓ → raise undone", D.getState().stage.plant === 1 && D.getState().clean[K2] === false && !D.getState().stage.up);
+  D.answerClean(W2, "1P", true);
+  t("✓ again after undo → stage 2", D.getState().stage.plant === 2);
+  t("stage.up survives normalize", D.normalize(JSON.parse(JSON.stringify(D.getState()))).stage.up === K2);
+  D.answerClean("P1-W2-Fri", "1P", true);
+  t("at week cap → holds (youth W2 cap 2)", D.getState().stage.plant === 2);
+  t("cap reason given", /top/.test(D.stageHold("P1-W2-Fri") || ""), D.stageHold("P1-W2-Fri"));
+  fresh({ pain: { [W2]: { v: 3 } } });
+  D.answerClean(W2, "1P", true);
+  t("Amber → stage holds, clean recorded", D.getState().stage.plant === 1 && D.getState().clean[K2] === true);
+  fresh();
+  D.answerClean(W2, "1P", true);
+  t("no pain logged → stage holds", D.getState().stage.plant === 1);
+  fresh({ pain: { [W2]: G } });
+  D.answerClean(W2, "1P", true, "PRIMER");
+  t("PRIMER day → holds", D.getState().stage.plant === 1);
+  fresh({ pain: { [W2]: G } });
+  D.answerClean(W2, "1P", true, "MOD");
+  t("MOD day → advances", D.getState().stage.plant === 2);
+  fresh({ pain: { [W2]: G }, heights: [{ d: iso(new Date(d0 - 30 * 864e5)), cm: 160 }, { d: iso(back), cm: 161 }] });
+  D.answerClean(W2, "1P", true);
+  t("growth deload → stage frozen", D.getState().stage.plant === 1 && /deload/i.test(D.stageHold(W2)));
+  fresh({ pain: { [W2]: G } });
+  D.answerClean(W2, "1P", false);
+  t("✗ without prior ✓ → stage unchanged", D.getState().stage.plant === 1 && D.getState().clean[K2] === false);
+  fresh({ pain: { [W2]: G } });
+  const pj = D.exInfo(W2, Object.assign({}, DATA.sessions.find((s) => s.key === W2).ex.find((e) => e.o === "1P")));
+  t("tap shown on full Plant & Stick", pj.tap === true);
+  t("no tap on scaled (primer) Plant & Stick", D.exInfo(W2, Object.assign({}, PRE_MAP.plant_jog, { o: "1P", gate: "stick", scaled: "pre" })).tap === false);
+
   /* ---- regression: today's data is unchanged ---- */
   fresh();
   let same = true, bad = null;

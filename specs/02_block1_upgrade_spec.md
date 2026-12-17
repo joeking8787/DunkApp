@@ -379,6 +379,12 @@ For each unfinished session in program order:
 12. **Adult Wed plant volume ≤ 12:** the adult ball drill (`3G`) runs 1 set.
 13. **New-drill demos:** 1-rep guide text only (`u: ""`); the Player shows no Demo pill until a URL exists. `sl` is not used in Block 1 (no single-leg contacts).
 
+### Build decisions for §6.9 step 4 (17 Dec 2026)
+14. **Stage labels** (`STAGES`): 1 Walk-in, 1 step · 2 Jog, 2 steps · 3 Controlled 3-step · 4 3-step game pace · 5 Full approach (doc 03 §4.1). Week caps come from session `stageCap`; sessions without one don't cap.
+15. **The tap** sits on drills flagged `gate: "stick"` (Plant & Stick, Mon + Fri), after the last set, and is hidden when the drill is scaled (Primer/Iso) or BW-swapped. The Player stays on the drill until it is answered; unanswered taps also show on the finish screen.
+16. **A raise applies from the next session** (later drills in the same session keep the old stage). One raise per session:exercise; ✗ after ✓ undoes it, so a mis-tap can't speed anyone up.
+17. **✓ that doesn't qualify** (not Green, deload, below `MOD` day, or at the week cap) is still logged in `S.clean`, and the card says why the stage holds.
+
 ---
 
 ## 8. Evidence notes and limits

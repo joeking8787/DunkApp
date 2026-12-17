@@ -70,7 +70,9 @@
     st.gameDates = Array.isArray(st.gameDates) ? st.gameDates.filter(isDate) : [];
     st.noGame = Array.isArray(st.noGame) ? st.noGame.filter(isDate) : [];
     const pl = parseInt(o.stage && o.stage.plant, 10);
+    const up = o.stage && typeof o.stage.up === "string" ? o.stage.up : "";
     o.stage = { plant: pl >= 1 && pl <= 5 ? pl : 1 };
+    if (up) o.stage.up = up; // "<sid>:<o>" of the tap that last raised the stage (for undo)
     if (!Array.isArray(o.tests)) o.tests = [];
     ["sets", "kg", "pain", "overrides", "done", "lastKg", "bw", "clean"].forEach((k) => {
       if (!o[k] || typeof o[k] !== "object" || Array.isArray(o[k])) o[k] = {};
@@ -482,6 +484,49 @@
     }
     return { active: false };
   }
+  /* ---------- speed stage + progression tap (spec 02 §4.1, §6.5.3–4) ---------- */
+  // Week cap from session data per profile; sessions without one (Block 2 / Phase 2 for now) don't cap.
+  function stageCapOf(sid) {
+    const d = defOf(sid),
+      c = d && d.stageCap && d.stageCap[prof()];
+    return c >= 1 && c <= 5 ? c : 5;
+  }
+  // A stage raised by this session's own tap applies from the next session.
+  const speedStage = (sid) =>
+    Math.min(
+      S.stage.plant - (S.stage.up && S.stage.up.indexOf(sid + ":") === 0 ? 1 : 0),
+      stageCapOf(sid),
+    );
+  const stageTxt = (n) => "Stage " + n + " · " + STAGES[n];
+  // Why a clean tap would NOT raise the stage (null = it will). Growth deload freezes the stage.
+  function stageHold(sid, ceil) {
+    if (level(sid) !== "green") return "Pain must be Green to move up";
+    if (deload().active) return "Growth deload: stage frozen";
+    if (LC_RANK[ceil || ceilOf(sid)] < LC_RANK.MOD) return "Light day: stage holds";
+    if (S.stage.plant >= stageCapOf(sid)) return stageTxt(stageCapOf(sid)) + " is this week's top";
+    return null;
+  }
+  // Record the "all reps stuck clean?" answer. ✓ raises the stage once per session:exercise; ✗ after
+  // that ✓ undoes the raise. Returns the toast text.
+  function answerClean(sid, o, yes, ceil) {
+    const key = bwKey(sid, o),
+      was = S.clean[key];
+    S.clean[key] = !!yes;
+    if (!yes) {
+      if (S.stage.up === key) {
+        S.stage.plant = Math.max(1, S.stage.plant - 1);
+        delete S.stage.up;
+        return "Stage back to " + S.stage.plant + ". Repeat it next session.";
+      }
+      return "No problem. Same stage next session.";
+    }
+    if (was === true) return "Already logged";
+    const why = stageHold(sid, ceil);
+    if (why) return "Clean! " + why + ".";
+    S.stage.plant++;
+    S.stage.up = key;
+    return "Unlocked " + stageTxt(S.stage.plant);
+  }
   const scaleNum = (t, f) =>
     f >= 1 ? String(t) : String(t).replace(/\d+/g, (n) => Math.max(1, Math.floor(n * f)));
   const isPlyo = (ex) => ex.c > 0;
@@ -520,6 +565,8 @@
       n: ex.s + (extra ? 1 : 0),
       tgt: plyo ? scaleNum(ex.t, f) : String(ex.t),
       cps: plyo ? Math.max(1, Math.floor(ex.c * f)) : 0,
+      stage: ex.spd ? speedStage(sid) : 0,
+      tap: ex.gate === "stick" && !ex.scaled && !ex.bwd,
     };
   }
   function stats(sid, def) {
@@ -812,7 +859,8 @@
         return `<li class="ck${ex.ss ? " ck-ss" : ""}${full ? " ck-done" : ""}">${thumb(e)}<span class="ck-g">${esc(ex.g)}</span><span class="ck-n">${esc(shortN(i.name))}</span><span class="ck-t tnum">${i.lock === "red" ? "🔒" : full ? "✓" : brief(e, i)}</span></li>`;
       })
       .join("");
-    const btn = done ? "Review" : st.done > 0 ? "Resume" : "Begin Workout";
+    const btn = done ? "Review" : st.done > 0 ? "Resume" : "Begin Workout",
+      spd = def.ex.some((ex) => withProfile(ex).spd) ? speedStage(sid) : 0;
     let banners = "";
     if (dl.active)
       banners += `<div class="note-amber">Growth deload · jumps −35% until ${fmt(dl.end)}</div>`;
@@ -821,7 +869,7 @@
       ui.focus && ui.focus === sid && (!nextItem() || nextItem().sid !== sid)
         ? `<button data-act="unfocus" class="lnk">← Next up</button>`
         : "";
-    return `<div class="home">${top}${goalStrip(items)}${banners}<section class="today"><div class="today-h"><div class="min-w-0"><div class="today-t">${esc(sessTitle(it))}</div><div class="today-s">${esc(when)}${S.overrides[sid] ? " · moved" : !done && it.base && it.eff > it.base ? (it.eff > t ? " · spaced for rest" : " · rolled forward") : ""}</div></div>${chip(def.mins + " min", "bg-hoop/20 text-hoop")}</div><ul class="cks">${rows}</ul><div class="gear">🎒 ${esc(def.eq)}</div><button data-act="begin" data-sid="${sid}" class="cta">${btn}</button><div class="links">${back}<button data-act="tab" data-v="plan" class="lnk">📅 Plan &amp; move day</button></div></section></div>`;
+    return `<div class="home">${top}${goalStrip(items)}${banners}<section class="today"><div class="today-h"><div class="min-w-0"><div class="today-t">${esc(sessTitle(it))}</div><div class="today-s">${esc(when)}${S.overrides[sid] ? " · moved" : !done && it.base && it.eff > it.base ? (it.eff > t ? " · spaced for rest" : " · rolled forward") : ""}</div></div>${chip(def.mins + " min", "bg-hoop/20 text-hoop")}</div><ul class="cks">${rows}</ul>${spd ? `<div class="gear">Approach speed · ${esc(stageTxt(spd))}</div>` : ""}<div class="gear">🎒 ${esc(def.eq)}</div><button data-act="begin" data-sid="${sid}" class="cta">${btn}</button><div class="links">${back}<button data-act="tab" data-v="plan" class="lnk">📅 Plan &amp; move day</button></div></section></div>`;
   }
 
   /* ---------- PLAYER (one exercise per screen) ---------- */
@@ -861,9 +909,31 @@
     for (let j = 0; t === undefined && j < ex.length; j++) if (isOpen(sid, def, j)) t = j;
     return { idx: t === undefined ? idx : t, rest };
   }
+  // "All reps stuck clean?" progression tap (spec 02 §4.1), shown once every set of the drill is done.
+  const tapOpen = (sid, i) =>
+    i.tap && !i.lock && firstOpenSet(setsOf(sid, i.e), i.n) < 0;
+  function cleanCard(sid, i) {
+    const key = bwKey(sid, i.e.o),
+      v = S.clean[key],
+      hold = stageHold(sid),
+      st =
+        v === true && S.stage.up === key
+          ? "Unlocked " + stageTxt(S.stage.plant)
+          : v === false
+            ? "Repeat " + stageTxt(Math.min(S.stage.plant, stageCapOf(sid))) + " next session"
+            : hold || "Clean → " + stageTxt(S.stage.plant + 1),
+      b = (y, t, on) =>
+        `<button data-act="clean" data-sid="${sid}" data-o="${esc(i.e.o)}" data-y="${y}" class="pbtn${on ? " pbtn-on" : ""}">${t}</button>`;
+    return `<div class="tap"><b>All reps stuck clean?</b><span class="tap-s">Frozen 2s, no extra step, knees over toes.</span><div class="tap-row">${b(1, "✓ Yes", v === true)}${b(0, "✗ Not yet", v === false)}</div><span class="tap-s">${esc(st)}</span></div>`;
+  }
   function finishHTML(sid, def) {
-    const st = stats(sid, def);
-    return `<div class="pl pl-fin"><div class="fin-ic">💪</div><h1 class="text-2xl font-extrabold">Session complete!</h1><p class="text-slate-300 mt-1">${st.done}/${st.total} sets${st.cDone ? " · " + st.cDone + " plyo contacts" : ""}</p><p class="text-sm text-slate-400 mt-2">Rest up, eat protein, sleep 8.5+ hours.</p><button data-act="finish" class="cta mt-4">Back to Home</button></div>`;
+    const st = stats(sid, def),
+      taps = def.ex
+        .map((ex) => exInfo(sid, ex))
+        .filter((i) => tapOpen(sid, i) && S.clean[bwKey(sid, i.e.o)] === undefined)
+        .map((i) => cleanCard(sid, i))
+        .join("");
+    return `<div class="pl pl-fin"><div class="fin-ic">💪</div><h1 class="text-2xl font-extrabold">Session complete!</h1><p class="text-slate-300 mt-1">${st.done}/${st.total} sets${st.cDone ? " · " + st.cDone + " plyo contacts" : ""}</p><p class="text-sm text-slate-400 mt-2">Rest up, eat protein, sleep 8.5+ hours.</p>${taps ? `<div class="mt-4">${taps}</div>` : ""}<button data-act="finish" class="cta mt-4">Back to Home</button></div>`;
   }
   function viewPlayer() {
     const pl = ui.pl,
@@ -892,6 +962,7 @@
     const chips = [chip((ex.ss ? "Superset " : "Block ") + esc(ex.g), "bg-panel2 text-slate-300")];
     if (ex.bwd) chips.push(chip("Bodyweight mode", "bg-emerald-500/20 text-emerald-300"));
     if (i.max) chips.push(chip("MAX INTENT", "bg-hoop text-ink"));
+    if (i.stage) chips.push(chip(esc(stageTxt(i.stage)), "bg-hoop/20 text-hoop"));
     if (i.extra) chips.push(chip("Extra 45s hold", "bg-amber-400 text-ink"));
     if (isPlyo(ex)) chips.push(chip(i.cps + " contacts/set", "bg-hoop/20 text-hoop"));
     if (tempoOf(i)) chips.push(chip(esc(tempoOf(i))));
@@ -920,6 +991,7 @@
       low = `<div class="gate">🔒 Log your pain check to unlock jumps.<button data-act="painsheet" data-sid="${sid}" class="pbtn">Pain?</button></div>`;
     else {
       low = `<div class="dots">${dots}</div>`;
+      if (tapOpen(sid, i)) low += cleanCard(sid, i);
       if (loaded)
         low += `<label class="kgrow"><input data-act="kg" data-sid="${sid}" data-o="${esc(ex.o)}" data-k="${k}" type="text" inputmode="decimal" autocomplete="off" placeholder="${esc(S.lastKg[ex.n] || ex.l)}" value="${esc(kgs[k] || "")}" class="kgin"><span class="text-sm text-slate-400">kg lifted</span></label>`;
     }
@@ -1312,6 +1384,11 @@
       stopTimer();
       return render();
     }
+    if (tapOpen(sid, i) && S.clean[bwKey(sid, ex.o)] === undefined) {
+      if (i.rest && S.settings.autoRest) startTimer(i.rest, "rest");
+      render();
+      return toast("Last set done: were all reps stuck clean?");
+    }
     const nx = afterSet(sid, def, pl.idx);
     pl.idx = nx.idx;
     if (nx.rest && S.settings.autoRest) startTimer(nx.rest, "rest");
@@ -1429,6 +1506,11 @@
         render(true);
         break;
       }
+      case "clean":
+        toast(answerClean(d.sid, d.o, d.y === "1"));
+        save();
+        render(true);
+        break;
       case "ring": {
         const pl = ui.pl,
           i = exInfo(pl.sid, defOf(pl.sid).ex[pl.idx]);
@@ -1704,6 +1786,10 @@
       normalize,
       defState,
       LC_RANK,
+      speedStage,
+      stageCapOf,
+      stageHold,
+      answerClean,
       getState: () => S,
       setState: (o) => {
         S = normalize(o);
