@@ -1,0 +1,9 @@
+# OS / editor clutter
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+*.swp
+
+# Claude Code personal settings (shared settings in .claude/settings.json are fine to commit)
+.claude/settings.local.json
