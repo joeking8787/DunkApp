@@ -1196,6 +1196,19 @@ const TEMPO = {
   "3-1-1-0": "Tempo: 3s down · 1s pause",
   "2-0-1-0": "Tempo: 2s down · fast up",
   "2-up/3s-dn": "2 legs up · 3s down",
+  "3-0-3-0": "Tempo: 3s up · 3s down",
+};
+
+/* Scaled variants for the scheduling engine (spec 02 §6.10 D). An exercise's `pre` / `iso` field names
+   an entry here; when the day's allowance is below the exercise's `lc`, effEx() merges the entry over
+   the move (pre if allowance >= PRIMER, else iso). No variant = the move is skipped that day.
+   c > 0 keeps the pain gate. Each variant's lc must sit below the lc of every move that uses it. */
+const PRE_MAP = {
+  plant_jog: { n: "Plant & Stick (easy pace)", s: 1, t: "3", u: "reps", c: 3, tp: "Stick 2s", q: "Walk or jog in, plant, sink, freeze 2s.", lc: "PRIMER", spd: false },
+  approach_primer: { n: "Sub-Max Approach Jump (Primer)", s: 2, t: "2", u: "reps", c: 2, tp: "~70% effort", q: "Smooth approach, easy 70% jump, land soft.", lc: "PRIMER", test: false },
+  pogo_primer: { n: "Ankle Pogo Hops (Primer)", s: 2, t: "8", u: "reps", c: 8, q: "Stiff knees, quick bounce off your toes.", lc: "PRIMER" },
+  split_iso: { n: "Split-Stance Plant Iso", s: 2, t: "20", u: "sec", per: "side", c: 0, l: "BW", tp: "Iso", cat: "iso", ql: "absorb", mp: [3, 4], q: "Front foot ahead, hips low, push both feet down.", lc: "ISO", spd: false },
+  calf_hold: { n: "Bent-Knee Single-Leg Calf Isometric", s: 2, t: "30", u: "sec", per: "leg", c: 0, l: "BW", tp: "Iso", cat: "iso", q: "Heel off the step edge, knee soft, hold still.", lc: "ISO", sp: { sheet: 1, col: 2, row: 1 } },
 };
 
 /* Demo videos (YouTube) + 1-rep guides, and exercise-name -> demo id matching */

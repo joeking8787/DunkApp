@@ -170,12 +170,14 @@
     const o = ex.pf && ex.pf[prof()];
     return o ? Object.assign({}, ex, o) : ex;
   }
+  // A pre/iso variant is a PRE_MAP id (data.js) or an inline object; null/unknown = none.
+  const variantOf = (v) => (typeof v === "string" ? PRE_MAP[v] : v);
   // Allowance: above the ceiling → pre variant (PRIMER+ ceiling) or iso variant; none → null (skip).
   function withAllowance(ex, ceil) {
     const cap = LC_RANK[ceil] != null ? LC_RANK[ceil] : LC_RANK.FULL;
     if (!ex.lc || (LC_RANK[ex.lc] || 0) <= cap) return ex;
     for (const k of cap >= LC_RANK.PRIMER ? ["pre", "iso"] : ["iso"]) {
-      const v = ex[k];
+      const v = variantOf(ex[k]);
       if (!v || typeof v !== "object") continue;
       const nx = Object.assign({}, ex, v, { scaled: k });
       delete nx.pre;
@@ -921,7 +923,8 @@
       if (loaded)
         low += `<label class="kgrow"><input data-act="kg" data-sid="${sid}" data-o="${esc(ex.o)}" data-k="${k}" type="text" inputmode="decimal" autocomplete="off" placeholder="${esc(S.lastKg[ex.n] || ex.l)}" value="${esc(kgs[k] || "")}" class="kgin"><span class="text-sm text-slate-400">kg lifted</span></label>`;
     }
-    const pills = `${ids.length ? `<button data-act="demo" data-k="0" class="pbtn">▶ Demo</button>` : ""}${canBw ? `<button data-act="bw" class="pbtn${ex.bwd ? " pbtn-on" : ""}">BW</button>` : ""}<button data-act="guide" class="pbtn">ⓘ Guide</button>`;
+    const vid = ids.findIndex((id) => DEMO_MAP[id].u); // guide-only drills (no URL yet) get no Demo pill
+    const pills = `${vid >= 0 ? `<button data-act="demo" data-k="${vid}" class="pbtn">▶ Demo</button>` : ""}${canBw ? `<button data-act="bw" class="pbtn${ex.bwd ? " pbtn-on" : ""}">BW</button>` : ""}<button data-act="guide" class="pbtn">ⓘ Guide</button>`;
     const pre = PILLS.map(
       (p) => `<button data-act="timer" data-p="${p}" class="pre">${p}s</button>`,
     ).join("");
@@ -1696,6 +1699,8 @@
     window.__dunk = {
       effEx,
       exInfo,
+      guideOf,
+      demoIds,
       normalize,
       defState,
       LC_RANK,

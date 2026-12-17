@@ -67,6 +67,11 @@
   t("ISO ceiling → iso variant", D.effEx(SID, pogo, "ISO").n === "Calf Iso" && D.effEx(SID, pogo, "ISO").c === 0);
   t("NONE ceiling → skipped (null)", D.effEx(SID, pogo, "NONE") === null);
   t("no pre/iso above ceiling → null", D.effEx(SID, { o: "Z", n: "Depth Jump", c: 5, lc: "FULL" }, "MOD") === null);
+  const ref = (p) => Object.assign({}, pogo, { iso: null }, p);
+  t("PRE_MAP string ref → variant", D.effEx(SID, ref({ pre: "pogo_primer" }), "PRIMER").n === PRE_MAP.pogo_primer.n);
+  t("PRE_MAP iso ref on ISO day", D.effEx(SID, ref({ pre: null, iso: "calf_hold" }), "ISO").lc === "ISO");
+  t("pre:null (profile opt-out) → skipped", D.effEx(SID, ref({ pre: null }), "PRIMER") === null);
+  t("unknown PRE_MAP id → skipped, no throw", D.effEx(SID, ref({ pre: "nope" }), "PRIMER") === null);
   t("no lc → never swapped", D.effEx(SID, { o: "Z", n: "Plank", c: 0 }, "ISO").n === "Plank");
 
   // profile first, then allowance: adult pf can change lc
