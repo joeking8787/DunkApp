@@ -58,6 +58,7 @@
     clean: {},
     ran: {},
     tests: [],
+    touches: [],
     settings: { autoRest: true, profile: "youth", games: [], gameDates: [], noGame: [] },
   });
   function normalize(r) {
@@ -77,6 +78,9 @@
     const cm = (x) => typeof x === "number" && x >= 100 && x <= 400;
     o.tests = Array.isArray(o.tests)
       ? o.tests.filter((x) => x && isDate(x.d) && cm(x.reach) && cm(x.standTouch) && cm(x.appTouch))
+      : [];
+    o.touches = Array.isArray(o.touches)
+      ? o.touches.filter((x) => x && isDate(x.d) && typeof x.sid === "string" && cm(x.cm))
       : [];
     ["sets", "kg", "pain", "overrides", "done", "lastKg", "bw", "clean", "ran"].forEach((k) => {
       if (!o[k] || typeof o[k] !== "object" || Array.isArray(o[k])) o[k] = {};
@@ -215,7 +219,11 @@
   // The exercise as it is right now: profile → day allowance → BW swap. null = skipped today.
   // Growth deload caps jump drills at MOD (§6.10 B); the −35% contacts still apply on top.
   function effEx(sid, ex, ceil) {
-    const p = withProfile(ex);
+    let p = withProfile(ex);
+    if (heelWeek()) {
+      if (p.sl > 0 && /pogo/i.test(p.n)) return null;
+      if (p.gate && p.gate.youth && p.gate.youth.needNoHeelPain) p = Object.assign({}, p, { l: "BW" });
+    }
     let c = ceil || ceilOf(sid);
     if (p.c > 0 && LC_RANK[c] > LC_RANK.MOD && deload().active) c = "MOD";
     const a = withAllowance(p, c);
@@ -448,7 +456,7 @@
   function idealOf(sid) {
     const d = defOf(sid);
     if (!d) return "MOD";
-    if (d.ex.some((ex) => withProfile(ex).test)) return "FULL";
+    if (d.ex.some((ex) => withProfile(ex).test || withProfile(ex).max)) return "FULL";
     return IDEAL[d.title] || "MOD";
   }
   // Ceiling a finished session ran at (sessions done before the engine ran at FULL).
@@ -610,6 +618,11 @@
     const any = Object.keys(S.sets[sid] || {}).some((o) => (S.sets[sid][o] || []).some(Boolean));
     if (!any) delete S.ran[sid];
     else if (!S.ran[sid]) S.ran[sid] = { c: ceilOf(sid, true), d: today() };
+    if (S.ran[sid] && !S.ran[sid].mx) {
+      const d = defOf(sid);
+      if (d && d.ex.some((x) => { const i = exInfo(sid, x); return i.max && setsOf(sid, i.e).some(Boolean); }))
+        S.ran[sid].mx = 1;
+    }
   }
   // Session as run under a ceiling (§6.10 D): skipped moves drop out, minutes recomputed (warm-up kept).
   const workSec = (e) => {
@@ -694,21 +707,33 @@
     S.sets[sid][ex.o] = Array.from({ length: ex.s || 1 }, () => Math.max(1, ex.c || 1));
     return null;
   }
+  const r1 = (x) => Math.round(x * 10) / 10;
   function jumpSummary() {
-    if (!S.tests.length) return null;
+    if (!S.tests.length && !S.touches.length) return null;
     const ts = S.tests.slice().sort((a, b) => (a.d < b.d ? -1 : 1)),
-      last = ts[ts.length - 1],
-      best = Math.max(...ts.map((x) => x.appTouch));
+      last = ts[ts.length - 1] || null,
+      best = bestTouch(),
+      byWk = (w) => ts.filter((x) => x.wk === w).pop() || null;
+    // Δ standing / approach jump of the latest test against the Wk 1 and Wk 4 tests (spec 03 §3)
+    const delta = (w) => {
+      const b = byWk(w);
+      return b && last && b !== last
+        ? { wk: w, stand: r1(last.standTouch - last.reach - (b.standTouch - b.reach)), app: r1(last.appTouch - last.reach - (b.appTouch - b.reach)) }
+        : null;
+    };
     return {
       last,
       best,
-      first: ts[0],
-      standJump: Math.round((last.standTouch - last.reach) * 10) / 10,
-      appJump: Math.round((last.appTouch - last.reach) * 10) / 10,
-      gap: Math.round((DUNK_CM - best) * 10) / 10,
-      gained: Math.round((best - ts[0].appTouch) * 10) / 10,
+      first: ts[0] || null,
+      standJump: last ? r1(last.standTouch - last.reach) : null,
+      appJump: last ? r1(last.appTouch - last.reach) : null,
+      gap: r1(DUNK_CM - best),
+      gained: ts[0] ? r1(best - ts[0].appTouch) : 0,
+      deltas: [delta(1), delta(4)].filter(Boolean),
+      touches: S.touches.length,
     };
   }
+
   // Why the session is lighter than written, for the Today card ("Game tomorrow · Primer version").
   function scaleWhy(it, sc) {
     if (!sc.scaled) return "";
@@ -759,11 +784,24 @@
   }
 
   /* ---------- pain / growth rules ---------- */
+  const GROWTH_LOC = { knee: 1, heel: 1 }; // Osgood-Schlatter / Sever's areas (spec 03 §4.2)
   function level(sid) {
     const p = S.pain[sid];
     if (!p) return null;
-    return p.v >= 5 ? "red" : p.v >= 3 ? "amber" : "green";
+    if (p.v >= 5) return "red";
+    if (p.v >= 3) return "amber";
+    // youth: any heel or below-kneecap pain = Amber
+    if (p.v >= 1 && GROWTH_LOC[p.loc] && prof() === "youth") return "amber";
+    return "green";
   }
+  // Youth heel / knee-bump pain in the last 7 days: no SL pogos, heel drops back to bodyweight.
+  const heelWeek = () =>
+    prof() === "youth" &&
+    Object.keys(S.pain).some((k) => {
+      const p = S.pain[k],
+        g = p && p.d ? diffDays(p.d, today()) : 99;
+      return p && p.v >= 1 && GROWTH_LOC[p.loc] && g >= 0 && g < 7;
+    });
   function deload() {
     const h = S.heights.slice().sort((a, b) => (a.d < b.d ? -1 : 1)),
       t = today();
@@ -822,6 +860,46 @@
     S.stage.up = key;
     return "Unlocked " + stageTxt(S.stage.plant);
   }
+  /* ---------- Max Touch gate (spec 03 §6.2, §4.2–4.3) ---------- */
+  // Max sessions already run in the same program week (S.ran[sid].mx is stamped at a max set).
+  function maxElsewhere(sid) {
+    const d = defOf(sid);
+    return weekSessions(d.phase, d.week).some((it) => it.sid !== sid && S.ran[it.sid] && S.ran[it.sid].mx);
+  }
+  // Why the max version is off today (null = on). Never overridable.
+  function maxHold(sid) {
+    const d = defOf(sid);
+    if (!d || (d.phase === "Phase 1" && d.week < 7)) return "Max from Week 7";
+    if (speedStage(sid) < 5) return MAXJ.earn;
+    if (level(sid) !== "green") return "Max needs Pain Green";
+    if (deload().active) return "Growth deload: no max";
+    if (ceilOf(sid) !== "FULL") return "Max needs a full day";
+    if (maxElsewhere(sid)) return "One max session a week";
+    if (prof() === "adult") {
+      const p = rollPlan().find((x) => x.sid === sid),
+        m = mondayOf(p && !S.ran[sid] ? p.eff : today());
+      if (gameSet(m, addDays(m, 6)).length >= 2) return "2+ games this week: sub-max";
+    }
+    return null;
+  }
+  // Best touch so far (tests + logged max touches), for the dunk gap and the aim line.
+  const bestTouch = () =>
+    Math.max(0, ...S.tests.map((x) => x.appTouch), ...S.touches.map((x) => x.cm)) || null;
+  // Youth single-leg contact cap (≈40 / session): trims the last single-leg sets first.
+  const SL_CAP = 40;
+  function slCap(sid, ex) {
+    if (prof() !== "youth" || !(ex.sl > 0)) return 99;
+    const d = defOf(sid);
+    if (!d) return 99;
+    let left = SL_CAP;
+    const run = d.ex.map((x) => effEx(sid, x)).filter((x) => x && x.sl > 0);
+    const caps = {};
+    for (const x of run) {
+      caps[x.o] = Math.max(0, Math.min(x.s, Math.floor(left / x.sl)));
+      left -= caps[x.o] * x.sl;
+    }
+    return caps[ex.o] != null ? caps[ex.o] : 99;
+  }
   const scaleNum = (t, f) =>
     f >= 1 ? String(t) : String(t).replace(/\d+/g, (n) => Math.max(1, Math.floor(n * f)));
   const isPlyo = (ex) => ex.c > 0;
@@ -830,9 +908,9 @@
   function exInfo(sid, ex0) {
     const ex1 = effEx(sid, ex0),
       skip = !ex1, // skipping in the session list arrives with scaleSession (§6.10 D)
-      ex = ex1 || ex0,
-      lv = level(sid),
-      plyo = isPlyo(ex);
+      lv = level(sid);
+    let ex = ex1 || ex0;
+    const plyo = isPlyo(ex);
     let f = 1;
     if (plyo) {
       if (lv === "amber") f = 0.5;
@@ -846,24 +924,26 @@
     // Tests need Green and no growth deload (never overridable); otherwise they move on.
     if (ex.test && !lock && (lv !== "green" || deload().active)) lock = "test";
     const extra = lv === "amber" && isHold(ex);
-    const dd = defOf(sid),
-      max = !!dd && dd.week >= 7 && ex.o === "2A" && lv === "green" && !deload().active;
+    const mh = ex.max && !ex.scaled && !ex.bwd ? maxHold(sid) : null,
+      max = !!ex.max && !ex.scaled && !ex.bwd && !mh;
+    if (max) ex = Object.assign({}, ex, ex.mx);
     return {
       e: ex,
+      maxWhy: mh,
       skip,
       lv,
       f,
       lock,
       extra,
       max,
-      name: max ? MAXJ.n : ex.n,
-      cue: max ? MAXJ.q : ex.q,
-      rest: max ? MAXJ.r : ex.r,
-      n: ex.s + (extra ? 1 : 0),
+      name: ex.n,
+      cue: ex.q,
+      rest: ex.r,
+      n: Math.min(ex.s + (extra ? 1 : 0), slCap(sid, ex)),
       tgt: plyo ? scaleNum(ex.t, f) : String(ex.t),
       cps: plyo ? Math.max(1, Math.floor(ex.c * f)) : 0,
       stage: ex.spd ? speedStage(sid) : 0,
-      tap: ex.gate === "stick" && !ex.scaled && !ex.bwd,
+      tap: (ex.gate === "stick" || ex.gate === "go") && !ex.scaled && !ex.bwd,
     };
   }
   function stats(sid, def) {
@@ -1231,7 +1311,8 @@
             : hold || "Clean → " + stageTxt(S.stage.plant + 1),
       b = (y, t, on) =>
         `<button data-act="clean" data-sid="${sid}" data-o="${esc(i.e.o)}" data-y="${y}" class="pbtn${on ? " pbtn-on" : ""}">${t}</button>`;
-    return `<div class="tap"><b>All reps stuck clean?</b><span class="tap-s">Frozen 2s, no extra step, knees over toes.</span><div class="tap-row">${b(1, "✓ Yes", v === true)}${b(0, "✗ Not yet", v === false)}</div><span class="tap-s">${esc(st)}</span></div>`;
+    const go = i.e.gate === "go";
+    return `<div class="tap"><b>${go ? "Every plant ahead, no stutter, landed quiet?" : "All reps stuck clean?"}</b><span class="tap-s">${go ? "Plant ahead, sink, drive up. Quiet 2-foot landing." : "Frozen 2s, no extra step, knees over toes."}</span><div class="tap-row">${b(1, "✓ Yes", v === true)}${b(0, "✗ Not yet", v === false)}</div><span class="tap-s">${esc(st)}</span></div>`;
   }
   function finishHTML(sid, def) {
     const st = stats(sid, def),
@@ -1241,6 +1322,23 @@
         .map((i) => cleanCard(sid, i))
         .join("");
     return `<div class="pl pl-fin"><div class="fin-ic">💪</div><h1 class="text-2xl font-extrabold">Session complete!</h1><p class="text-slate-300 mt-1">${st.done}/${st.total} sets${st.cDone ? " · " + st.cDone + " plyo contacts" : ""}</p><p class="text-sm text-slate-400 mt-2">Rest up, eat protein, sleep 8.5+ hours.</p>${taps ? `<div class="mt-4">${taps}</div>` : ""}<button data-act="finish" class="cta mt-4">Back to Home</button></div>`;
+  }
+  // Max Touch aim line (spec 03 §6.5.4): 2–5 cm above the best touch so far.
+  function aimTxt() {
+    const b = bestTouch();
+    return b ? MAXJ.aim + ": " + (b + 2) + "–" + (b + 5) + " cm (best " + b + ")" : MAXJ.none;
+  }
+  // Best-touch input after the last Max Touch set → S.touches (spec 03 §6.4).
+  function touchForm(sid, ex) {
+    const t = S.touches.find((x) => x.sid === sid && x.o === ex.o);
+    return `<label class="kgrow"><input id="touchCm" type="number" inputmode="decimal" step="0.5" min="150" max="400" placeholder="cm" value="${t ? t.cm : ""}" class="kgin"><span class="text-sm text-slate-400">best touch</span><button data-act="touch" data-sid="${sid}" data-o="${esc(ex.o)}" class="pbtn">${t ? "Update" : "Save"}</button></label>`;
+  }
+  function recordTouch(sid, ex, v) {
+    const cm = Math.round(parseFloat(String(v).replace(",", ".")) * 10) / 10;
+    if (!(cm >= 150 && cm <= 400)) return "Touch height: 150–400 cm";
+    S.touches = S.touches.filter((x) => !(x.sid === sid && x.o === ex.o));
+    S.touches.push({ d: today(), sid, o: ex.o, cm, foot: ex.foot || "2", ball: !!ex.ball });
+    return null;
   }
   // Test form (§6.5.5): reach, standing touch, approach touch; best of 3 each.
   function testForm(sid, ex) {
@@ -1317,6 +1415,9 @@
     else {
       low = `<div class="dots">${dots}</div>`;
       if (tapOpen(sid, i)) low += cleanCard(sid, i);
+      if (i.max) low += `<div class="aim">${esc(aimTxt())}</div>`;
+      else if (i.maxWhy && i.maxWhy !== "Max from Week 7") low += `<div class="aim aim-off">Sub-max today · ${esc(i.maxWhy)}</div>`;
+      if (i.max && i.e.touch && all) low += touchForm(sid, i.e);
       if (loaded)
         low += `<label class="kgrow"><input data-act="kg" data-sid="${sid}" data-o="${esc(ex.o)}" data-k="${k}" type="text" inputmode="decimal" autocomplete="off" placeholder="${esc(S.lastKg[ex.n] || ex.l)}" value="${esc(kgs[k] || "")}" class="kgin"><span class="text-sm text-slate-400">kg lifted</span></label>`;
     }
@@ -1447,15 +1548,21 @@
     if (!js)
       return h + `<p class="text-sm text-slate-400 mt-1">Your first test is in Week 1. It sets your dunk gap.</p></section>`;
     const st = (v, l) => `<div class="rounded-xl bg-panel2 p-2 text-center"><div class="text-2xl font-extrabold tnum">${v}</div><div class="text-xs text-slate-400">${l}</div></div>`;
-    h += `<div class="grid grid-cols-3 gap-2 mt-2">${st(js.gap <= 0 ? "✓" : js.gap, js.gap <= 0 ? "dunk line reached" : "cm dunk gap")}${st(js.best, "best touch cm")}${st(js.appJump, "approach jump cm")}</div>`;
+    h += `<div class="grid grid-cols-3 gap-2 mt-2">${st(js.gap <= 0 ? "✓" : js.gap, js.gap <= 0 ? "dunk line reached" : "cm dunk gap")}${st(js.best, "best touch cm")}${st(js.appJump == null ? "–" : js.appJump, "approach jump cm")}</div>`;
     if (js.gained > 0) h += `<p class="text-sm text-hoop mt-2">+${js.gained} cm since your first test</p>`;
+    const sg = (x) => (x > 0 ? "+" : "") + x;
+    js.deltas.forEach((x) => {
+      h += `<p class="text-sm text-slate-300 mt-1">Since Week ${x.wk}: standing jump <b class="tnum">${sg(x.stand)} cm</b> · approach jump <b class="tnum">${sg(x.app)} cm</b></p>`;
+    });
+    if (js.touches) h += `<p class="text-xs text-slate-400 mt-1">${js.touches} max touch${js.touches === 1 ? "" : "es"} logged</p>`;
     h += `<div class="mt-2 divide-y divide-line">${S.tests
       .slice()
       .sort((a, b) => (a.d < b.d ? 1 : -1))
-      .map((x) => `<div class="py-1 text-sm">${fmt(x.d)} · Wk ${x.wk} · reach ${x.reach} · stand ${Math.round((x.standTouch - x.reach) * 10) / 10} · approach <b>${Math.round((x.appTouch - x.reach) * 10) / 10}</b> cm</div>`)
+      .map((x) => `<div class="py-1 text-sm">${fmt(x.d)} · Wk ${x.wk} · reach ${x.reach} · stand ${r1(x.standTouch - x.reach)} · approach <b>${r1(x.appTouch - x.reach)}</b> cm</div>`)
       .join("")}</div></section>`;
     return h;
   }
+
   function viewProgress() {
     const pp = phaseProgress(),
       n = Object.keys(S.done).length,
@@ -1651,6 +1758,9 @@
       msg = `<p class="text-sm text-amber-300 mt-3 font-semibold">Amber — jump reps cut in half. Do the extra 45s holds.</p><p class="text-xs text-slate-400 mt-1">${esc(amberTxt)}</p>`;
     else
       msg = `<div class="mt-3 rounded-xl bg-red-500/20 border border-red-400 p-3"><p class="font-extrabold text-red-200">🛑 STOP — no jumping today</p><p class="text-sm text-red-100 mt-1">${esc(redTxt)}</p><p class="text-sm text-red-100 mt-1">Tell your parent or coach now.</p></div>`;
+    const LOCS = [["knee", "Knee bump"], ["heel", "Heel"], ["achilles", "Achilles"], ["other", "Other"]];
+    if (p && p.v >= 1 && p.v < 5)
+      msg += `<p class="text-sm text-slate-300 mt-3">Where is it?</p><div class="flex flex-wrap gap-2 mt-1">${LOCS.map((l) => `<button data-act="painloc" data-sid="${sid}" data-v="${l[0]}" class="pbtn${p.loc === l[0] ? " pbtn-on" : ""}">${l[1]}</button>`).join("")}</div>${prof() === "youth" ? `<p class="text-xs text-slate-400 mt-1">Heel or knee-bump pain: Amber, no single-leg pogos, bodyweight heel drops for a week.</p>` : `<p class="text-xs text-slate-400 mt-1">Achilles stiff (3+) this morning: no max jumps today.</p>`}`;
     return `<div class="flex items-center justify-between mb-2"><h2 class="text-lg font-extrabold">Pain check <span class="text-slate-400 font-normal text-sm">0–10</span></h2><button data-act="close" class="px-3 text-slate-400" aria-label="Close">✕</button></div><div class="grid grid-cols-6 gap-2" style="grid-auto-rows:44px">${chips}</div>${msg}<button data-act="close" class="mt-3 w-full rounded-xl font-extrabold text-lg ${lv ? "bg-hoop text-ink" : "bg-panel2 text-slate-300"}">${lv ? "Done" : "Skip for now"}</button>`;
   }
   function guideSheet(sid, o) {
@@ -1923,6 +2033,20 @@
         render(true);
         break;
       }
+      case "touch": {
+        const def = runDef(d.sid),
+          i = def && def.ex.map((x) => exInfo(d.sid, x)).find((x) => x.e.o === d.o);
+        if (!i || !i.max) break;
+        const err = recordTouch(d.sid, i.e, ($("#touchCm") || {}).value || "");
+        if (err) {
+          toast(err);
+          break;
+        }
+        save();
+        toast("Best touch " + bestTouch() + " cm · dunk gap " + gapTxt(bestTouch()));
+        render(true);
+        break;
+      }
       case "clean":
         toast(answerClean(d.sid, d.o, d.y === "1"));
         save();
@@ -1973,8 +2097,18 @@
         ui.sheet = { type: "pain", sid: d.sid };
         drawSheet();
         break;
+      case "painloc": {
+        const pn = S.pain[d.sid];
+        if (!pn) break;
+        if (pn.loc === d.v) delete pn.loc;
+        else pn.loc = d.v;
+        autoDone(d.sid);
+        save();
+        render(true);
+        break;
+      }
       case "pain":
-        S.pain[d.sid] = { v: +d.v, d: today() };
+        S.pain[d.sid] = Object.assign({ v: +d.v, d: today() }, S.pain[d.sid] && +d.v >= 1 && S.pain[d.sid].loc ? { loc: S.pain[d.sid].loc } : {});
         autoDone(d.sid);
         if (S.done[d.sid]) ui.focus = d.sid;
         save();
@@ -2248,6 +2382,12 @@
       carryTest,
       recordTest,
       jumpSummary,
+      maxHold,
+      bestTouch,
+      slCap,
+      recordTouch,
+      heelWeek,
+      level,
       runDef,
       toggleGame,
       stampRun,

@@ -327,6 +327,100 @@
   t("logged test → nothing owed", D.owedTest() === null && D.carryTest(W2M, "FULL") === null);
 
 
+  /* ---- spec 03: Block 2 ---- */
+  const addD = (s, k) => { const x = new Date(s + "T12:00"); x.setDate(x.getDate() + k); return liso(x); };
+  const dayNm = (s) => DAYS[(new Date(s + "T12:00").getDay() + 6) % 7];
+  const ex7 = (k, o) => DATA.sessions.find((s) => s.key === k).ex.find((e) => e.o === o);
+  const W7W = "P1-W7-Wed", T2 = ex7(W7W, "2T");
+  // A. max gating (§6.2)
+  fresh({ stage: { plant: 5 }, pain: green(W7W) });
+  let mi = D.exInfo(W7W, T2);
+  t("Wk 7: Stage 5 + Green + FULL → Max Touch", mi.max && mi.e.n === "Max Rim/Target Touch" && mi.n === 2 && mi.rest === 120, mi.maxWhy);
+  fresh({ stage: { plant: 4 }, pain: green(W7W) });
+  mi = D.exInfo(W7W, T2);
+  t("Stage 4 → sub-max + 'Earn the max'", !mi.max && mi.e.n === "2-Foot Approach Jump & Reach" && /Earn the max/.test(mi.maxWhy));
+  fresh({ stage: { plant: 5 }, pain: { [W7W]: { v: 3, d: td } } });
+  t("Amber → no max", !D.exInfo(W7W, T2).max);
+  fresh({ stage: { plant: 5 } });
+  t("no pain logged → no max (and gated)", !D.exInfo(W7W, T2).max && D.exInfo(W7W, T2).lock === "gate");
+  fresh({ stage: { plant: 5 }, pain: green(W7W), heights: [{ d: iso(new Date(d0 - 30 * 864e5)), cm: 160 }, { d: iso(back), cm: 161 }] });
+  t("growth deload → no max", !D.exInfo(W7W, T2).max);
+  const yd = addD(td, -1);
+  fresh({ stage: { plant: 5 }, pain: green(W7W), settings: { gameDates: [addD(td, 1)] }, ran: { [W7W]: { c: "FULL", d: yd } } });
+  t("game tomorrow → no max (not a FULL day)", !D.exInfo(W7W, T2).max);
+  fresh({ stage: { plant: 5 }, pain: green(W7W), ran: { "P1-W7-Mon": { c: "FULL", d: td, mx: 1 } } });
+  t("max already run this week → sub-max", /One max/.test(D.exInfo(W7W, T2).maxWhy || ""));
+  fresh({ stage: { plant: 5 }, pain: green("P1-W6-Wed") });
+  t("Wk 6 has no max version", !D.exInfo("P1-W6-Wed", ex7("P1-W6-Wed", "2T")).max);
+  fresh({ stage: { plant: 5 }, pain: green(W7W), sets: { [W7W]: { "2T": [3] } } });
+  D.stampRun(W7W);
+  t("a max set stamps ran.mx", D.getState().ran[W7W] && D.getState().ran[W7W].mx === 1);
+  t("idealOf Wk 7 Launch = FULL, Wk 5 = MOD", D.idealOf(W7W) === "FULL" && D.idealOf("P1-W5-Wed") === "MOD");
+  // adult: 2+ games in the session's week → sub-max (games placed so that today stays FULL)
+  const mon0 = addD(td, -((new Date(td + "T12:00").getDay() + 6) % 7)),
+    far = [0, 1, 2, 3, 4, 5, 6].map((k) => addD(mon0, k)).filter((x) => { const k = Math.round((new Date(x + "T12:00") - new Date(td + "T12:00")) / 864e5); return k <= -2 || k >= 3; });
+  fresh({ settings: { profile: "adult", gameDates: far.slice(0, 2) }, stage: { plant: 5 }, pain: green(W7W), ran: { [W7W]: { c: "FULL", d: yd } } });
+  t("adult: 2 games in the week → no max", far.length < 2 || /2\+ games/.test(D.exInfo(W7W, T2).maxWhy || ""), [far, D.exInfo(W7W, T2).maxWhy]);
+  fresh({ settings: { profile: "adult", gameDates: far.slice(0, 1) }, stage: { plant: 5 }, pain: green(W7W), ran: { [W7W]: { c: "FULL", d: yd } } });
+  t("adult: 1 game in the week → max allowed", far.length < 1 || D.exInfo(W7W, T2).max, D.exInfo(W7W, T2).maxWhy);
+  // B. stages 4–5 + Plant & Go tap
+  const PG = ex7("P1-W5-Mon", "1G");
+  fresh({ stage: { plant: 3 }, pain: green("P1-W5-Mon") });
+  t("Plant & Go has the progression tap", D.exInfo("P1-W5-Mon", PG).tap === true);
+  t("clean Plant & Go → Stage 4", /Stage 4/.test(D.answerClean("P1-W5-Mon", "1G", true, "FULL")) && D.getState().stage.plant === 4);
+  fresh({ stage: { plant: 4 }, pain: green("P1-W5-Mon") });
+  t("youth Wk 5 cap holds at 4", D.getState().stage.plant === 4 && !/Unlocked/.test(D.answerClean("P1-W5-Mon", "1G", true, "FULL")) && D.getState().stage.plant === 4);
+  fresh({ stage: { plant: 4 }, pain: green("P1-W7-Mon") });
+  D.answerClean("P1-W7-Mon", "1G", true, "MOD");
+  t("Wk 7: Stage 4 → 5 on a MOD day", D.getState().stage.plant === 5);
+  fresh({ settings: { profile: "adult" }, stage: { plant: 4 }, pain: green("P1-W5-Mon") });
+  D.answerClean("P1-W5-Mon", "1G", true, "FULL");
+  t("adult Wk 5 can reach Stage 5", D.getState().stage.plant === 5);
+  fresh({ stage: { plant: 4 }, pain: green("P1-W5-Mon") });
+  t("primer Plant & Go has no tap", D.exInfo("P1-W5-Mon", D.effEx("P1-W5-Mon", PG, "PRIMER")).tap === false);
+  // C. touches
+  fresh({ tests: [{ d: td, reach: 226, standTouch: 255, appTouch: 262, wk: 4, sid: "P1-W4-Fri" }] });
+  t("bad touch refused", D.recordTouch(W7W, T2, "90") !== null);
+  t("touch saved", D.recordTouch(W7W, T2, "266,5") === null && D.getState().touches[0].cm === 266.5 && D.getState().touches[0].foot === "2");
+  D.recordTouch(W7W, T2, 268);
+  t("touch re-save replaces", D.getState().touches.length === 1 && D.bestTouch() === 268);
+  t("dunk gap uses the best touch", D.jumpSummary().gap === 52);
+  n = D.normalize({ v: 1, touches: [{ d: "2027-02-03", sid: "P1-W7-Wed", cm: 268 }, { d: "x", cm: 2 }] });
+  t("normalize keeps valid touches", n.touches.length === 1);
+  // D. pain location + youth caps
+  fresh({ pain: { "P1-W5-Mon": { v: 1, d: td, loc: "heel" } } });
+  t("youth heel pain 1 → Amber", D.level("P1-W5-Mon") === "amber");
+  t("heel week: SL pogo removed", D.effEx("P1-W5-Mon", ex7("P1-W5-Mon", "2S"), "FULL") === null);
+  t("heel week: heel drop back to BW", D.effEx("P1-W6-Mon", ex7("P1-W6-Mon", "4H"), "FULL").l === "BW");
+  fresh();
+  t("no heel pain: Wk 6 heel drop ≤4 kg", D.effEx("P1-W6-Mon", ex7("P1-W6-Mon", "4H"), "FULL").l === "0-4");
+  fresh({ settings: { profile: "adult" }, pain: { "P1-W5-Mon": { v: 1, d: td, loc: "heel" } } });
+  t("adult heel pain 1 stays Green", D.level("P1-W5-Mon") === "green" && !D.heelWeek());
+  fresh({ pain: { "P1-W5-Mon": { v: 1, d: td, loc: "achilles" } } });
+  t("youth Achilles 1 stays Green", D.level("P1-W5-Mon") === "green");
+  fresh();
+  t("youth SL cap: Mon pogos untouched (32 ≤ 40)", D.slCap("P1-W5-Mon", ex7("P1-W5-Mon", "2S")) === 2);
+  const big = { o: "ZZ", n: "SL Bounds", s: 4, sl: 16, c: 16 };
+  DATA.sessions.find((s) => s.key === "P1-W5-Mon").ex.push(big);
+  t("youth SL cap trims the last single-leg sets", D.slCap("P1-W5-Mon", big) === 0 && D.slCap("P1-W5-Mon", ex7("P1-W5-Mon", "2S")) === 2);
+  DATA.sessions.find((s) => s.key === "P1-W5-Mon").ex.pop();
+  fresh({ settings: { profile: "adult" } });
+  t("adults have no SL cap", D.slCap("P1-W5-Mon", ex7("P1-W5-Mon", "2S")) === 99);
+  // E. Week 8 retest + deltas
+  fresh();
+  t("youth Wk 8 Fri is the retest", D.exInfo("P1-W8-Fri", ex7("P1-W8-Fri", "1B")).e.test === true);
+  fresh({ settings: { profile: "adult" } });
+  t("adult Wk 8 Wed is the retest, Fri is not", D.exInfo("P1-W8-Wed", ex7("P1-W8-Wed", "2T")).e.test === true && !D.exInfo("P1-W8-Fri", ex7("P1-W8-Fri", "1B")).e.test);
+  fresh({ tests: [
+    { d: "2027-01-08", reach: 226, standTouch: 250, appTouch: 258, wk: 1, sid: "P1-W1-Fri" },
+    { d: "2027-01-29", reach: 226, standTouch: 253, appTouch: 262, wk: 4, sid: "P1-W4-Fri" },
+    { d: "2027-02-26", reach: 227, standTouch: 258, appTouch: 270, wk: 8, sid: "P1-W8-Fri" }] });
+  js = D.jumpSummary();
+  t("Wk 8 Δ vs Wk 1 and Wk 4", js.deltas.length === 2 && js.deltas[0].stand === 7 && js.deltas[0].app === 11 && js.deltas[1].app === 7, js.deltas);
+  fresh({ done: { "P1-W8-Fri": td } });
+  t("missed Wk 8 retest is owed", (D.owedTest() || {}).sid === "P1-W8-Fri");
+
+  /* ---- regression: today's data is unchanged ---- */
   fresh();
   let same = true, bad = null;
   for (const set of [DATA, DATA_BASIC])

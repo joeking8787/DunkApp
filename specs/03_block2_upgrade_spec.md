@@ -1,7 +1,7 @@
 # 03 · Block 2 Upgrade Spec: Launch (Weeks 5–8)
 **Program:** Dunk Plan · Phase 1 · Block 2 (Weeks 5–8)
 **Builds on:** `01_liu_scientific_synthesis.md` (mechanics) · `02_block1_upgrade_spec.md` (Block 1, profiles, Dynamic Scheduling Engine)
-**Status:** Approved 17 Dec 2026 (see §7). No app code changed.
+**Status:** Approved 17 Dec 2026 (see §7). Built 17 Dec 2026 (§6.8 steps 1–6; sprites pending).
 **Date:** 17 Dec 2026
 
 ---
@@ -277,6 +277,17 @@ The Program Map plots `touches` between tests, so Weeks 7–8 show a live "best 
 1. **One-foot take-offs:** included (1-Foot Approach Jump & Reach, 1-Foot Gather Layup Jump), treated as skill practice outside Liu's two-foot data.
 2. **Max Touch target:** hoop/backboard when available, otherwise a wall mark or hanging target at best touch + 2–5 cm. Default accepted.
 3. **Phase 2:** written as `04_phase2_upgrade_spec.md`.
+
+### Build decisions for §6.8 (17 Dec 2026)
+4. **Data shape:** Block 2 sessions are written out per week (like Block 1), so the `wk` field isn't used. Titles **Brake & Bounce** (ideal `FULL`), **Launch** and **Game Speed** (ideal `MOD`; `FULL` in Wk 7–8 because they hold a max drill). Basic = Advanced except equipment names/loads (§5).
+5. **Contacts:** `c` counts both legs for per-leg drills (SL Pogo 8/leg = 16; 1-Foot Approach 3/leg = 6, not 3 as in the §3 table), so the pain scaling and caps see real totals. Youth weeks: 100 · 100 · 97 · 88 (≤ 120); single-leg per session ≤ 32 (≤ 40).
+6. **Wed calf slot:** youth Bent-Knee Calf Hold / adult Heavy Slow Calf Raise 3×8 added to Launch (as Block 1 decision 8), so adults keep heavy calf work weekly.
+7. **Week 8 retest:** youth on Fri (replaces Ball Gather, per §3), adults on Wed (replaces the 2-foot jump, as Block 1 decision 7); the adult Fri Ball Gather stays and can be the week's max. The "Test moved" carry (spec 02 decision 30) covers a missed retest.
+8. **Max gate** (§6.2) adds: at most **one max session per program week for both profiles** (the second shows sub-max), and adults get sub-max in a week with ≥ 2 games. The max version is never shown on a scaled or BW-swapped drill. Not overridable.
+9. **Touches:** the best-touch input shows only after the last set of an *active* max drill (sub-max jumps aren't logged), one entry per session:drill (re-saving replaces). Dunk gap uses the best of tests and touches.
+10. **Pain location:** chips appear for pain 1–4. Youth heel or knee-bump pain ≥ 1 counts as Amber (the app can't tell if it lasted overnight, so it errs safe); for 7 days SL Pogos are removed and gated heel drops return to BW. Achilles/Other follow the normal 0–10 levels (adult Achilles ≥ 3 is already Amber → no max).
+11. **Youth single-leg cap:** trims whole sets from the last single-leg drills in session order until Σ ≤ 40 (can trim a drill to 0 sets).
+12. **Δ view:** the Progress card shows Δ standing and approach jump of the latest test against Wk 1 and Wk 4 until the Program Map arrives. Max Touch uses the existing approach-max video; other new drills ship guide text only.
 
 ---
 
