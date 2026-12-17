@@ -2069,6 +2069,18 @@
   /* ---------- sheets ---------- */
   function openSheet(html, dismiss) {
     const s = $("#sheet");
+    // Already open: swap only the panel's content so the panel, backdrop and
+    // scroll position stay put (no collapse/flash on toggles).
+    const p = !s.classList.contains("hidden") && s.querySelector(".sheet-panel");
+    if (p) {
+      const bd = s.firstElementChild,
+        top = p.scrollTop;
+      if (dismiss) bd.setAttribute("data-act", "close");
+      else bd.removeAttribute("data-act");
+      p.innerHTML = `<div class="grab" aria-hidden="true"></div>${html}`;
+      p.scrollTop = top;
+      return;
+    }
     s.innerHTML = `<div ${dismiss ? 'data-act="close"' : ""} class="absolute inset-0 bg-black/60"></div><div class="sheet-panel dock-b" role="dialog" aria-modal="true"><div class="grab" aria-hidden="true"></div>${html}</div>`;
     s.classList.remove("hidden");
   }
