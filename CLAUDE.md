@@ -92,12 +92,16 @@ Each exercise carries one quality tag (`ql`), not each superset.
 DunkApp/                 ← repo root = what GitHub Pages serves
 ├── CLAUDE.md            this file
 ├── specs/               numbered specs (source of truth) + README index
-├── index.html           shell, meta, base64 icons, #main #dock #sheet #toast
+├── index.html           shell, meta, manifest link, court-line SVG, #main #dock #sheet #toast
 ├── styles.css           theme tokens (:root), utilities, app CSS
-├── data.js              DATA, DATA_BASIC, BW_MAP/BW_MATCH, DEMO_MAP/DEMO_MATCH, DAYS, PILLS, TEMPO, MAXJ
+├── data.js              DATA, DATA_BASIC, BW_MAP/BW_MATCH, DEMO_MAP/DEMO_MATCH, QUAL, WEEKS, DAYS, PILLS, TEMPO, MAXJ
 ├── app.js               one IIFE: state, dates, program model, pain/deload, timer, views, sheets, backup, events
+├── sw.js                service worker (versioned cache; bump VERSION when a cached file changes)
+├── manifest.webmanifest install manifest
 ├── ARCHITECTURE.md      current schema + invariant cheat sheet
-└── img/                 sheet_1.jpeg (strength/iso/core), sheet_2.jpeg (plyo/jumps/BW swaps): 3×3 sprite sheets
+├── fonts/               Barlow Condensed + Inter woff2, OFL licences
+├── tests/               data.test.html, engine.test.html (open via the local server)
+└── img/                 sheet_1–4.jpeg (3×3 sprite sheets, 1024 px, black/gold) + icon-192/512.png
 ```
 
 - Folder names are **lowercase** (`img/`): GitHub Pages is case-sensitive even though Windows is not.
@@ -113,6 +117,7 @@ DunkApp/                 ← repo root = what GitHub Pages serves
 - **Session IDs never renamed:** `P1-W1-Mon` … `P1-W8-Fri`, `P2-Micro_A`, `P2-Micro_B` (runtime `P2-W<n>-Micro_A/B`).
   Same keys in `DATA` (Advanced: KB/trap bar) and `DATA_BASIC` (Basic: DB/bands).
 - **Offline-first:** no CDNs, network fonts, fetch/XHR or analytics. Fonts self-hosted (woff2). YouTube demos degrade to a message offline.
+  `sw.js` caches same-origin files only: bump its `VERSION` (and extend `FILES`) whenever a cached file changes.
 - **Safety logic:** 0–10 pain check auto-prompts before any jump exercise (`c > 0`); Amber (3–4) −50% contacts + extra holds;
   Red (≥5 or limp) = no jumping/sprinting/deep knee flexion until cleared by a physio; growth ≥ 0.5 cm/month → −35% contacts.
   Profiles and the engine layer on top. They never remove these.
@@ -162,7 +167,7 @@ DunkApp/                 ← repo root = what GitHub Pages serves
 2. Spec 03 §6.8: Block 2 data → max gating (remove `2A` hook) → stages 4–5 → `touches` → pain location + youth single-leg cap → Wk 8 retest.
 3. Spec 04 §6.5: practices in `allowance()` → `placeWeekP2` + caps + rest-day → Micro A/B data → monthly check → in-season map →
    override + log + Holds routine.
-4. Black/gold restyle and Program Map (from the design canvas; confirm screens before coding).
+4. Black/gold restyle, Program Map, sprite sheets 3–4, offline/install (spec 05, done 17 Dec 2026).
 
 ---
 
