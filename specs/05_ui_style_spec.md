@@ -1,6 +1,6 @@
 # Spec 05: UI Style (Black & Gold), Exercise Art, Demo Video Register
 
-**Status:** Draft, 17 Dec 2026. Needs approval before coding (CLAUDE.md §9).
+**Status:** Approved, 17 Dec 2026 (D1–D5 accepted; offline §8 added).
 **Covers:** the black/gold restyle, Home / Program Map / Player / Week sheet layouts, sprite-sheet art briefs, and the YouTube demo register.
 **Source of truth:** this spec is the single source for styling. CLAUDE.md §7 summarises it. The UX canvas
 (https://claude.ai/artifact/USwhaMpvjUQi6983EhpmP1: Style tile, Home, Player, Program Map, Week detail) is the visual reference.
@@ -17,9 +17,10 @@ Where the canvas and this spec disagree, this spec wins. Program copy (week them
 3. Nav becomes `Home · Program · Settings`. The Program Map replaces the Progress tab.
 4. Redraw the exercise art in the new style (§6), and add sheets 3–4 for drills that have no art yet.
 5. Complete the demo video register (§7).
+6. Make the app work fully offline after the first visit and installable to the home screen (§8).
 
 **Non-goals.** No change to the program, the engine, safety logic, state shape, localStorage keys or session IDs (CLAUDE.md §5).
-No network fonts, CDNs or analytics.
+No network fonts, CDNs or analytics. The service worker (§8) caches only same-origin files.
 
 ---
 
@@ -158,6 +159,7 @@ artboard: build them from the components in §2.5 with no extra decoration.
 5. §3.2 Player.
 6. §6: drop in the new sprite sheets (CSS `.ex-sprite[data-s="3"|"4"]`, `sp` on the drills listed in §6.4).
 7. §7: fill the demo register.
+8. §8: service worker + web manifest.
 
 **Checks after each step:** works offline (fonts load with the network off); no emoji; the grep in §2.1 comes back empty after step 2;
 pain gate, Amber/deload scaling and override logging work as before; no cue ≥ 60 chars; every `DEMO_MATCH` id resolves;
@@ -173,6 +175,9 @@ contrast spot check; 390×844 Home fits without scrolling.
 | D2 | Court-line layer on every view, or Home and Map only? | Every view except the Player (keep focus) |
 | D3 | Thumb background for new art: black JPEG cells or transparent PNG? | JPEG, black ground (matches the ink background, smaller file) |
 | D4 | Demo start times | Not needed: §7.2 rule 4 picks only ≤ 60 s videos that start on the movement |
+| D5 | Sheet 3 figures are drawn in a slightly different style (no hair) | Ship as is (17 Dec 2026); redraw later if wanted |
+
+All proposals accepted 17 Dec 2026.
 
 ---
 
@@ -181,6 +186,7 @@ contrast spot check; 390×844 Home fits without scrolling.
 ### 6.1 Sheet format (all sheets)
 - **One image per sheet, 1024 × 1024 px, a 3 × 3 grid**, so each cell is ≈ 341 × 341 px. Cell `col,row` runs 0–2 from the top-left.
   The CSS uses `background-position: col·50% row·50%`, so cells must be **exactly equal** in size, with **no gutters, borders or labels** between them.
+- Delivered art may be larger (the 17 Dec sheets are 2048 px with thin grey cell lines on sheets 2 and 4): downscale to 1024 px and paint the cell lines ink before committing.
 - Save as JPEG (quality ≈ 80, under 450 KB) to `img/sheet_<n>.jpeg`. Sheets 1–2 keep their file names and cell positions.
 - Each cell shows one figure doing one movement at its **key moment**, centred, with ~8% padding. Figures must read at 48 × 48 px.
 
@@ -358,3 +364,27 @@ Rejected for embedding: `x8iyDWw8kPE` (glute bridge march, `playableInEmbed: fal
 > 4. Verify: every `DEMO_MATCH` id exists in `DEMO_MAP`; every non-empty `u` yields an 11-char id from `ytId()`; every exercise in
 >    `DATA`, `DATA_BASIC`, `BW_MAP`, `PRE_MAP` and `MONTHLY_EX` resolves to at least one demo id; the app still works offline (Demo shows the offline message).
 > 5. Commit as `spec05 §7: demo register`.
+
+---
+
+## 8. Offline and install (added 17 Dec 2026)
+
+**Goal.** After one online visit the whole app (shell, scripts, styles, fonts, sprite sheets, icons) opens and works with no network,
+and can be added to the home screen as a standalone app. YouTube demos still need the network and show the offline message (§7.1).
+
+**Service worker** (`sw.js`, repo root, registered from `app.js` with a relative path `./sw.js` so it works under the GitHub Pages sub-path):
+- One versioned cache, `dunk-<VERSION>` (`VERSION` is a constant at the top of `sw.js`; bump it in every commit that changes a cached file).
+- `install`: pre-cache the fixed list `./`, `index.html`, `styles.css`, `data.js`, `app.js`, `manifest.webmanifest`, `img/sheet_1–4.jpeg`, `img/icon-192.png`, `img/icon-512.png`, the `fonts/*.woff2`; then `skipWaiting()`.
+- `activate`: delete every other `dunk-*` cache; `clients.claim()`.
+- `fetch`: same-origin GET only. Navigations: network first, fall back to cached `index.html`. Other files: cache first, then network (and store the reply).
+  Cross-origin requests (YouTube) are never touched or cached.
+- No push, no background sync, no analytics. localStorage data is unaffected by cache updates.
+- Updates: a new version activates on the next load; the app shows the toast "App updated" once when the controller changes.
+
+**Manifest** (`manifest.webmanifest`, linked from `index.html`): `name` "Dunk Plan", `short_name` "Dunk Plan", `start_url` "./", `scope` "./",
+`display` "standalone", `background_color` and `theme_color` `#050505`, icons 192 and 512 PNG (gold ball line mark on ink, `purpose: "any maskable"`).
+The existing base64 apple-touch icon stays.
+
+**Checks.** Load once online, switch the network off, reload: the app opens, fonts and sprites show, a session can be run and logged.
+DevTools → Application shows the manifest as installable and one `dunk-*` cache. The `tests/` pages are not cached.
+
