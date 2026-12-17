@@ -1,0 +1,1651 @@
+/* ============================================================
+   Dunk Plan - app.js
+   Order: helpers -> state/storage -> BW swaps + guides -> profile -> program model -> pain/deload ->
+          progress -> timer ring -> UI helpers -> views (Home/Player/Plan/Progress/Settings) ->
+          sheets (move/pain/guide) -> render -> backup -> events -> init
+   Requires data.js to be loaded first.
+   ============================================================ */
+
+(function () {
+  "use strict";
+  // Constants (DAYS, PILLS, TEMPO, MAXJ, DEMO_MAP, DEMO_MATCH, BW_MAP, BW_MATCH) and the two program datasets (DATA, DATA_BASIC) are defined in data.js.
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) =>
+    String(s == null ? "" : s).replace(
+      /[&<>"']/g,
+      (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+    );
+
+  /* ---------- dates (local time) ---------- */
+  const pad = (n) => String(n).padStart(2, "0");
+  const iso = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  const parse = (s) => {
+    const a = s.split("-").map(Number);
+    return new Date(a[0], a[1] - 1, a[2]);
+  };
+  const addDays = (s, n) => {
+    const d = parse(s);
+    d.setDate(d.getDate() + n);
+    return iso(d);
+  };
+  const diffDays = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
+  const today = () => iso(new Date());
+  const mondayOf = (s) => {
+    const d = parse(s);
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    return iso(d);
+  };
+  const fmt = (s) =>
+    parse(s).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" });
+  const todayName = () => DAYS[(new Date().getDay() + 6) % 7];
+
+  /* ---------- state ---------- */
+  const defState = () => ({
+    v: 1,
+    started: false,
+    phase: "Phase 1",
+    week: 1,
+    weekStart: mondayOf(today()),
+    sets: {},
+    kg: {},
+    pain: {},
+    heights: [],
+    overrides: {},
+    done: {},
+    lastKg: {},
+    bw: {},
+    settings: { autoRest: true },
+  });
+  function normalize(r) {
+    const d = defState();
+    const o = Object.assign(d, r || {});
+    o.settings = Object.assign({ autoRest: true }, (r && r.settings) || {});
+    ["sets", "kg", "pain", "overrides", "done", "lastKg", "bw"].forEach((k) => {
+      if (!o[k] || typeof o[k] !== "object" || Array.isArray(o[k])) o[k] = d[k];
+    });
+    if (!Array.isArray(o.heights)) o.heights = [];
+    if (o.phase !== "Phase 1" && o.phase !== "Phase 2") o.phase = "Phase 1";
+    o.week = Math.max(1, parseInt(o.week, 10) || 1);
+    if (o.phase === "Phase 1") o.week = Math.min(8, o.week);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(o.weekStart || "")) o.weekStart = mondayOf(today());
+    delete o.athlete;
+    delete o.track;
+    return o;
+  }
+  /* ---------- athlete profile + namespaced storage ---------- */
+  const LEGACY_KEY = "haydyn_dunk_v1";
+  const TRACKS = {
+    basic: "Basic (Dumbbells & Bands)",
+    advanced: "Advanced (Kettlebells & Trap-Bar)",
+  };
+  const TRACKSHORT = { basic: "Basic · DB & Bands", advanced: "Advanced · KB & Trap-Bar" };
+  const lsGet = (k) => {
+    try {
+      return localStorage.getItem(k);
+    } catch (e) {
+      return null;
+    }
+  };
+  const lsSet = (k, v) => {
+    try {
+      localStorage.setItem(k, v);
+    } catch (e) {}
+  };
+  const lsDel = (k) => {
+    try {
+      localStorage.removeItem(k);
+    } catch (e) {}
+  };
+  const slugOf = (n) =>
+    String(n || "")
+      .toLowerCase()
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "") || "athlete";
+  const cleanName = (n) =>
+    String(n || "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 20);
+  const stateKey = (n, t) => "dunk_v1_" + slugOf(n) + "_" + t;
+  const P = { name: "", track: "advanced" };
+  const curKey = () => stateKey(P.name, P.track);
+  function readState(key) {
+    try {
+      const r = JSON.parse(localStorage.getItem(key));
+      if (r && r.v === 1) return normalize(r);
+    } catch (e) {}
+    return null;
+  }
+  function load() {
+    if (!P.name) return defState();
+    let s = readState(curKey());
+    if (!s && slugOf(P.name) === "haydyn" && P.track === "advanced") s = readState(LEGACY_KEY);
+    return s || defState();
+  }
+  (function initProfile() {
+    P.name = cleanName(lsGet("dunk_athlete_name"));
+    P.track = lsGet("dunk_track") === "basic" ? "basic" : "advanced";
+    if (!P.name) {
+      const lg = readState(LEGACY_KEY);
+      if (lg && lg.started) {
+        P.name = "Haydyn";
+        P.track = "advanced";
+        lsSet("dunk_athlete_name", P.name);
+        lsSet("dunk_track", P.track);
+      }
+    }
+  })();
+  let S = load();
+  function save() {
+    if (P.name) lsSet(curKey(), JSON.stringify(S));
+  }
+  const ui = { view: "home", focus: null, move: null, wel: null, pl: null, sheet: null };
+
+  /* ---------- bodyweight (BW) swaps ---------- */
+  const bwKey = (sid, o) => sid + ":" + o;
+  function bwDef(ex) {
+    for (const m of BW_MATCH) if (m[0].test(ex.n)) return BW_MAP[m[1]];
+    return null;
+  }
+  // The exercise as it is right now: the base move, or its bodyweight swap while BW is on.
+  function effEx(sid, ex) {
+    const b = S.bw[bwKey(sid, ex.o)] && bwDef(ex);
+    if (!b) return ex;
+    return Object.assign({}, ex, {
+      n: b.n,
+      t: b.t,
+      u: b.u,
+      c: b.c,
+      tp: b.tp,
+      q: b.q,
+      cat: b.cat,
+      sp: b.sp,
+      l: "BW",
+      per: b.per || "",
+      bwd: b,
+    });
+  }
+
+  /* ---------- demo videos + 1-rep guides ---------- */
+  const wl = (l) => (/^\d/.test(String(l)) ? l + " kg" : String(l).replace(/(\d[\d-]*)$/, "$1 kg"));
+  function demoIds(i) {
+    if (i.e.bwd) return []; // no bodyweight videos yet
+    if (i.max) return ["3-Step Approach Max Jump (Wks 7-8 Green)"];
+    for (const m of DEMO_MATCH) if (m[0].test(i.name)) return m[1];
+    return [];
+  }
+  const stepsOf = (txt) =>
+    String(txt)
+      .split(/\s+(?=\d\.\s)/)
+      .map((s) => s.replace(/^\d\.\s*/, ""));
+  function guideOf(i) {
+    if (i.e.bwd) return [{ id: "", steps: stepsOf(i.e.bwd.r), url: "" }];
+    return demoIds(i).map((id) => ({
+      id,
+      steps: stepsOf(DEMO_MAP[id].r),
+      url: DEMO_MAP[id].u,
+    }));
+  }
+  // 11-char video id from watch?v=, youtu.be/ and shorts/ URLs
+  const ytId = (url) => {
+    const m =
+      /(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/.exec(
+        String(url || ""),
+      );
+    return m ? m[1] : "";
+  };
+  const tempoOf = (i) => (i.e.bwd ? i.e.bwd.tl : TEMPO[i.e.tp] || i.e.tp);
+
+  /* ---------- athlete profile actions ---------- */
+  function updateMeta() {
+    document.title = P.name ? P.name + "’s Dunk Plan" : "Dunk Plan";
+    const m = $("#appTitle");
+    if (m) m.setAttribute("content", P.name ? P.name + " Dunk" : "Dunk Plan");
+  }
+  function mergeHeights(a, b) {
+    const m = {};
+    (a || []).concat(b || []).forEach((x) => {
+      m[x.d] = x;
+    });
+    return Object.values(m).sort((x, y) => (x.d < y.d ? -1 : 1));
+  }
+  function applyProfile(nm, tr, wk) {
+    P.name = nm;
+    P.track = tr;
+    lsSet("dunk_athlete_name", nm);
+    lsSet("dunk_track", tr);
+    S = load();
+    if (!S.started) {
+      S.started = true;
+      S.weekStart = wk;
+    }
+    save();
+    ui.focus = null;
+    ui.wel = null;
+    closeSheet();
+    updateMeta();
+    render();
+  }
+  function setTrack(t) {
+    if (t === P.track || (t !== "basic" && t !== "advanced")) return;
+    save();
+    const prev = S;
+    P.track = t;
+    lsSet("dunk_track", t);
+    const ns = load();
+    if (!ns.started) {
+      ns.started = true;
+      ns.phase = prev.phase;
+      ns.week = prev.week;
+      ns.weekStart = prev.weekStart;
+      ns.settings = Object.assign({}, prev.settings);
+    }
+    ns.heights = mergeHeights(ns.heights, prev.heights);
+    S = ns;
+    save();
+    ui.focus = null;
+    toast("Switched to " + TRACKS[t]);
+    updateMeta();
+    render(true);
+  }
+  function renameAthlete(raw) {
+    const nm = cleanName(raw);
+    if (!nm) {
+      toast("Enter a name");
+      return;
+    }
+    if (nm === P.name) {
+      toast("Name unchanged");
+      return;
+    }
+    save();
+    const oldSlug = slugOf(P.name);
+    let adopted = false;
+    if (oldSlug !== slugOf(nm)) {
+      ["advanced", "basic"].forEach((t) => {
+        const ok = stateKey(P.name, t),
+          nk = stateKey(nm, t),
+          v = lsGet(ok);
+        if (!v) return;
+        if (lsGet(nk)) {
+          adopted = true;
+          return;
+        }
+        lsSet(nk, v);
+        lsDel(ok);
+      });
+      if (oldSlug === "haydyn") lsDel(LEGACY_KEY);
+    }
+    P.name = nm;
+    lsSet("dunk_athlete_name", nm);
+    S = load();
+    ui.focus = null;
+    toast(adopted ? "Switched to saved progress for " + nm : "Name saved");
+    updateMeta();
+    render(true);
+  }
+  function profileCard() {
+    const tb = (t) =>
+      `<button data-act="settrack" data-t="${t}" class="w-full rounded-xl border px-3 py-2 mb-2 font-semibold ${P.track === t ? "bg-hoop text-ink border-hoop" : "bg-ink border-line"}" style="text-align:left;min-height:48px">${esc(TRACKS[t])}${P.track === t ? " ✓" : ""}</button>`;
+    return `<section class="rounded-2xl bg-panel border border-line p-3 mb-3"><h2 class="font-bold mb-2">Athlete name &amp; gear track</h2><div class="flex gap-2"><input id="setName" type="text" maxlength="20" autocomplete="off" autocapitalize="words" value="${esc(P.name)}" placeholder="First name" class="min-w-0 flex-1 rounded-xl bg-ink border border-line px-3 font-semibold" style="height:48px"><button data-act="rename" class="rounded-xl bg-hoop text-ink font-bold px-4">Save</button></div><div class="mt-3">${tb("basic")}${tb("advanced")}</div><p class="text-xs text-slate-400">Renaming keeps your progress. Each gear track saves its own sets, weights and pain scores.</p></section>`;
+  }
+
+  /* ---------- program model ---------- */
+  const activeData = () => (P.track === "basic" ? DATA_BASIC : DATA);
+  const BYKEY = { advanced: {}, basic: {} };
+  DATA.sessions.forEach((s) => (BYKEY.advanced[s.key] = s));
+  DATA_BASIC.sessions.forEach((s) => (BYKEY.basic[s.key] = s));
+  const defOf = (sid) => {
+    const m = /^P2-W\d+-(.+)$/.exec(sid);
+    return BYKEY[P.track][m ? "P2-" + m[1] : sid];
+  };
+  const sidOf = (s, w) => (s.phase === "Phase 1" ? s.key : s.key.replace("P2-", "P2-W" + w + "-"));
+  function weekSessions(phase, week) {
+    if (phase === "Phase 1") {
+      if (week < 1 || week > 8) return [];
+      return activeData()
+        .sessions.filter((s) => s.phase === "Phase 1" && s.week === week)
+        .map((s) => ({ sid: s.key, def: s, week, phase }));
+    }
+    return activeData()
+      .sessions.filter((s) => s.phase === "Phase 2")
+      .map((s) => ({ sid: sidOf(s, week), def: s, week, phase }));
+  }
+  function offFrom(it, rel, o) {
+    let d = it.def.day,
+      n = 0;
+    if (o) {
+      const p = String(o).split("+");
+      d = p[0];
+      n = p[1] ? 7 : 0;
+    }
+    return rel * 7 + Math.max(0, DAYS.indexOf(d)) + n;
+  }
+  const curItems = () =>
+    weekSessions(S.phase, S.week).map((it) =>
+      Object.assign({}, it, { off: offFrom(it, 0, S.overrides[it.sid]) }),
+    );
+  const dateOfOff = (off) => addDays(S.weekStart, off);
+  const sessTitle = (it) =>
+    it.phase === "Phase 1"
+      ? it.def.block + " · Week " + it.week
+      : it.def.title + " · Week " + it.week;
+  const weekLabel = () =>
+    S.phase === "Phase 1"
+      ? "Phase 1 · Week " + S.week + " of 8"
+      : "Phase 2 In-Season · Week " + S.week;
+  /* ---------- rolling queue (Up Next) ----------
+     Sessions are an ordered queue; weekdays are only suggestions. rollPlan() gives each unfinished
+     session an effective date: its normal day (or manual pin) but never before today, and with at
+     least 2 days (48h) after the previous session. Nothing is stored, so nothing can go stale. */
+  function queue() {
+    const out = [],
+      add = (ph, w, rel) =>
+        weekSessions(ph, w).forEach((it) => out.push(Object.assign({}, it, { rel })));
+    if (S.phase === "Phase 1") {
+      for (let w = S.week; w <= 8; w++) add("Phase 1", w, w - S.week);
+      for (let w = 1; w <= 2; w++) add("Phase 2", w, 8 - S.week + w);
+    } else for (let w = S.week; w <= S.week + 2; w++) add("Phase 2", w, w - S.week);
+    return out.filter((it) => !S.done[it.sid]);
+  }
+  function rollPlan() {
+    const t = today(),
+      dd = Object.keys(S.done)
+        .map((k) => S.done[k])
+        .sort(),
+      last = dd.length ? dd[dd.length - 1] : null;
+    let floor = t;
+    if (last && addDays(last, 2) > floor) floor = addDays(last, 2);
+    const list = queue()
+      .map((it, n) => {
+        const pin = !!S.overrides[it.sid];
+        return Object.assign(it, {
+          pin,
+          n,
+          base: addDays(S.weekStart, offFrom(it, it.rel, S.overrides[it.sid])),
+        });
+      })
+      .sort((x, y) => (x.base < y.base ? -1 : x.base > y.base ? 1 : x.n - y.n));
+    let prev = last;
+    return list.map((it) => {
+      let d = it.base < floor ? floor : it.base;
+      if (!it.pin && prev && diffDays(prev, d) < 2) d = addDays(prev, 2);
+      const warn = it.pin && !!prev && diffDays(prev, d) < 2;
+      prev = d;
+      return Object.assign(it, { eff: d, warn, off: diffDays(S.weekStart, d) });
+    });
+  }
+  const nextItem = () => rollPlan()[0] || null;
+  function spacingBad(sid, dt) {
+    const dates = Object.keys(S.done).map((k) => S.done[k]);
+    rollPlan().forEach((r) => {
+      if (r.sid !== sid) dates.push(r.eff);
+    });
+    return dates.some((x) => Math.abs(diffDays(x, dt)) < 2);
+  }
+  function advanceTo(ph, wk) {
+    S.phase = ph;
+    S.week = wk;
+    S.weekStart = mondayOf(today());
+    save();
+  }
+  // Once a calendar week is over: move to the next program week if it was finished, else just
+  // re-anchor the same week to this Monday so late sessions roll forward.
+  function syncWeek() {
+    const t = today();
+    if (!S.started || t < addDays(S.weekStart, 7)) return;
+    if (weekSessions(S.phase, S.week).every((i) => S.done[i.sid])) {
+      if (S.phase === "Phase 1" && S.week >= 8) {
+        S.phase = "Phase 2";
+        S.week = 1;
+      } else S.week++;
+    }
+    S.weekStart = mondayOf(t);
+    save();
+  }
+  function finishInfo() {
+    if (S.phase === "Phase 2") return { p2: true };
+    const rem = rollPlan().filter((x) => x.phase === "Phase 1");
+    if (!rem.length) {
+      let d = "";
+      for (let w = 1; w <= 8; w++)
+        weekSessions("Phase 1", w).forEach((i) => {
+          if (S.done[i.sid] && S.done[i.sid] > d) d = S.done[i.sid];
+        });
+      return { complete: true, date: d };
+    }
+    const date = rem[rem.length - 1].eff;
+    return { date, left: rem.length, weeks: Math.max(1, Math.ceil(diffDays(today(), date) / 7)) };
+  }
+
+  /* ---------- pain / growth rules ---------- */
+  function level(sid) {
+    const p = S.pain[sid];
+    if (!p) return null;
+    return p.v >= 5 ? "red" : p.v >= 3 ? "amber" : "green";
+  }
+  function deload() {
+    const h = S.heights.slice().sort((a, b) => (a.d < b.d ? -1 : 1)),
+      t = today();
+    for (let i = h.length - 1; i >= 1; i--) {
+      const gap = Math.max(1, diffDays(h[i - 1].d, h[i].d)),
+        gain = h[i].cm - h[i - 1].cm,
+        rate = gap <= 35 ? gain : (gain * 30) / gap;
+      if (rate >= 0.5 - 1e-9) {
+        const end = addDays(h[i].d, 14);
+        if (t >= h[i].d && t < end)
+          return { active: true, gain: Math.round(gain * 10) / 10, start: h[i].d, end };
+      }
+    }
+    return { active: false };
+  }
+  const scaleNum = (t, f) =>
+    f >= 1 ? String(t) : String(t).replace(/\d+/g, (n) => Math.max(1, Math.floor(n * f)));
+  const isPlyo = (ex) => ex.c > 0;
+  const isHold = (ex) => ex.tp === "Iso" && /wall sit|calf/i.test(ex.n);
+
+  function exInfo(sid, ex0) {
+    const ex = effEx(sid, ex0),
+      lv = level(sid),
+      plyo = isPlyo(ex);
+    let f = 1;
+    if (plyo) {
+      if (lv === "amber") f = 0.5;
+      if (deload().active) f = Math.min(f, 0.65);
+    }
+    let lock = null;
+    if (plyo) {
+      if (lv === "red") lock = "red";
+      else if (!lv) lock = "gate";
+    }
+    const extra = lv === "amber" && isHold(ex);
+    const dd = defOf(sid),
+      max = !!dd && dd.week >= 7 && ex.o === "2A" && lv === "green" && !deload().active;
+    return {
+      e: ex,
+      lv,
+      f,
+      lock,
+      extra,
+      max,
+      name: max ? MAXJ.n : ex.n,
+      cue: max ? MAXJ.q : ex.q,
+      rest: max ? MAXJ.r : ex.r,
+      n: ex.s + (extra ? 1 : 0),
+      tgt: plyo ? scaleNum(ex.t, f) : String(ex.t),
+      cps: plyo ? Math.max(1, Math.floor(ex.c * f)) : 0,
+    };
+  }
+  function stats(sid, def) {
+    let total = 0,
+      done = 0,
+      cPlan = 0,
+      cDone = 0;
+    const rec = S.sets[sid] || {};
+    for (const ex of def.ex) {
+      const i = exInfo(sid, ex);
+      if (i.lock === "red") continue;
+      const arr = rec[ex.o] || [];
+      for (let k = 0; k < i.n; k++) {
+        total++;
+        const v = arr[k] || 0;
+        if (isPlyo(i.e)) {
+          cPlan += i.cps;
+          if (v) {
+            done++;
+            cDone += v;
+          }
+        } else if (v) done++;
+      }
+    }
+    return { total, done, cPlan, cDone, pct: total ? done / total : 0 };
+  }
+  function autoDone(sid) {
+    const d = defOf(sid);
+    if (!d) return;
+    const st = stats(sid, d);
+    if (st.total && st.done === st.total) {
+      if (!S.done[sid]) S.done[sid] = today();
+    } else delete S.done[sid];
+  }
+  /* display helpers */
+  const shortN = (n) => String(n).replace(/\s*\([^)]*\)\s*$/, "");
+  const perTxt = (ex) => (ex.per ? "/" + ex.per : "");
+  const brief = (ex, i) => i.n + "×" + i.tgt + (ex.u === "sec" ? "s" : "") + perTxt(ex);
+  const setsOf = (sid, ex) => (S.sets[sid] || {})[ex.o] || [];
+
+  /* ---------- progress helpers ---------- */
+  function ordered() {
+    const o = [];
+    if (S.phase === "Phase 1") {
+      for (let w = 1; w <= S.week; w++) o.push(...weekSessions("Phase 1", w));
+    } else {
+      for (let w = 1; w <= 8; w++) o.push(...weekSessions("Phase 1", w));
+      for (let w = 1; w <= S.week; w++) o.push(...weekSessions("Phase 2", w));
+    }
+    return o;
+  }
+  function streak() {
+    const o = ordered();
+    let last = -1;
+    o.forEach((it, i) => {
+      if (S.done[it.sid]) last = i;
+    });
+    let n = 0;
+    for (let i = last; i >= 0 && S.done[o[i].sid]; i--) n++;
+    return n;
+  }
+  function totalContacts() {
+    let n = 0;
+    for (const sid in S.sets) {
+      const d = defOf(sid);
+      if (!d) continue;
+      for (const ex0 of d.ex) {
+        const ex = effEx(sid, ex0);
+        if (!(ex.c > 0)) continue;
+        (S.sets[sid][ex.o] || []).forEach((v) => {
+          n += v || 0;
+        });
+      }
+    }
+    return n;
+  }
+  function phaseProgress() {
+    if (S.phase === "Phase 1") {
+      let d = 0;
+      for (let w = 1; w <= 8; w++)
+        weekSessions("Phase 1", w).forEach((i) => {
+          if (S.done[i.sid]) d++;
+        });
+      return { done: d, total: 24, label: "Phase 1 · " + d + " of 24 sessions" };
+    }
+    let d = 0,
+      t = 0;
+    for (let w = 1; w <= S.week; w++)
+      weekSessions("Phase 2", w).forEach((i) => {
+        t++;
+        if (S.done[i.sid]) d++;
+      });
+    return {
+      done: d,
+      total: t,
+      label: "In-Season · Week " + S.week + " · " + d + " of " + t + " sessions",
+    };
+  }
+
+  /* ---------- rest-day advisory ---------- */
+  const ADVISORY = "Tip: 48h rest recommended between sessions";
+  const advisoryHTML = () =>
+    `<div class="rounded-xl bg-yellow-400/15 border border-yellow-400 text-yellow-200 px-3 py-2 text-sm font-semibold mb-3">⚠️ ${ADVISORY}</div>`;
+
+  /* ---------- timer (rest + hold ring in the player) ---------- */
+  const RC = 2 * Math.PI * 70;
+  const T = { end: 0, total: 0, mode: "rest", iv: null, ctx: null, flash: false };
+  function unlockAudio() {
+    try {
+      T.ctx = T.ctx || new (window.AudioContext || window.webkitAudioContext)();
+      if (T.ctx.state === "suspended") T.ctx.resume();
+    } catch (e) {}
+  }
+  function beep() {
+    const c = T.ctx;
+    if (!c) return;
+    [0, 0.28, 0.56].forEach((d, i) => {
+      const o = c.createOscillator(),
+        g = c.createGain(),
+        t = c.currentTime + d;
+      o.type = "sine";
+      o.frequency.value = i === 2 ? 1175 : 880;
+      o.connect(g);
+      g.connect(c.destination);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.45, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+      o.start(t);
+      o.stop(t + 0.24);
+    });
+  }
+  function startTimer(secs, mode) {
+    unlockAudio();
+    T.mode = mode || "rest";
+    T.total = secs;
+    T.flash = false;
+    T.end = Date.now() + secs * 1000;
+    clearInterval(T.iv);
+    T.iv = setInterval(tick, 250);
+    tick();
+  }
+  function stopTimer() {
+    clearInterval(T.iv);
+    T.iv = null;
+    T.end = 0;
+    T.flash = false;
+    drawTimer();
+  }
+  function tick() {
+    if (T.end && Date.now() >= T.end) {
+      beep();
+      T.end = 0;
+      clearInterval(T.iv);
+      T.iv = null;
+      T.flash = true;
+      drawTimer();
+      setTimeout(() => {
+        if (T.flash && !T.end) {
+          T.flash = false;
+          drawTimer();
+        }
+      }, 3000);
+      return;
+    }
+    drawTimer();
+  }
+  function drawTimer() {
+    const ring = $("#ring");
+    if (!ring) return;
+    const run = T.end > 0,
+      ms = run ? Math.max(0, T.end - Date.now()) : 0,
+      left = Math.ceil(ms / 1000);
+    $("#ringArc").setAttribute(
+      "stroke-dashoffset",
+      (RC * (1 - (run ? Math.min(1, ms / (T.total * 1000)) : 0))).toFixed(1),
+    );
+    ring.classList.toggle("ring-run", run);
+    ring.classList.toggle("ring-hold", run && T.mode === "hold");
+    ring.classList.toggle("ring-go", T.flash);
+    $("#ringTxt").textContent = run
+      ? Math.floor(left / 60) + ":" + pad(left % 60)
+      : T.flash
+        ? "Go!"
+        : ring.dataset.idle;
+    $("#ringSub").textContent = run
+      ? T.mode === "hold"
+        ? "HOLD"
+        : "REST"
+      : T.flash
+        ? "NEXT SET"
+        : ring.dataset.sub;
+  }
+
+  /* ---------- small UI helpers ---------- */
+  function toast(m) {
+    const t = $("#toast");
+    t.textContent = m;
+    t.classList.remove("opacity-0");
+    clearTimeout(toast.t);
+    toast.t = setTimeout(() => t.classList.add("opacity-0"), 2200);
+  }
+  const chip = (t, c) =>
+    `<span class="inline-block rounded-full px-2.5 py-1 text-xs font-semibold ${c || "bg-panel2 text-slate-300"}">${t}</span>`;
+  const CATS = { squat: "S", hinge: "H", plyo: "P", jump: "J", iso: "I", core: "C" };
+  // Sprite cell from img/sheet_<n>.jpeg (3x3) over a CSS letter badge that shows if the sheet is missing.
+  const thumb = (e, big) => {
+    const p = e.sp;
+    return `<span class="ex-thumb-wrap${big ? " ex-thumb-lg" : ""}" data-cat="${esc(CATS[e.cat] || "?")}">${p ? `<span class="ex-sprite" data-s="${p.sheet}" style="--c:${p.col};--r:${p.row}"></span>` : ""}</span>`;
+  };
+  const icon = (p) =>
+    `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+  const NAV = [
+    ["home", "Home", icon('<path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/>')],
+    ["progress", "Progress", icon('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>')],
+    [
+      "settings",
+      "Settings",
+      icon(
+        '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+      ),
+    ],
+  ];
+  function drawNav() {
+    const cur = ui.view === "plan" ? "home" : ui.view;
+    $("#nav").innerHTML = NAV.map(
+      (n) =>
+        `<button data-act="tab" data-v="${n[0]}" class="flex flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-semibold ${cur === n[0] ? "text-hoop" : "text-slate-400"}" style="min-height:52px">${n[2]}${n[1]}</button>`,
+    ).join("");
+    $("#dock").style.display = ui.view === "player" ? "none" : "";
+  }
+  const h1 = (t, s) =>
+    `<h1 class="text-2xl font-extrabold tracking-tight">${t}</h1>${s ? `<p class="text-sm text-slate-400 mb-3">${s}</p>` : '<div class="mb-3"></div>'}`;
+
+  /* ---------- views ---------- */
+  /* ---------- HOME ---------- */
+  const homeSession = () => {
+    if (ui.focus) {
+      const r = rollPlan().find((x) => x.sid === ui.focus);
+      if (r) return r;
+      const c = curItems().find((x) => x.sid === ui.focus);
+      if (c) return Object.assign({}, c, { eff: S.done[c.sid] || dateOfOff(c.off), base: "" });
+    }
+    return nextItem();
+  };
+  const lvTxt = { green: "Green", amber: "Amber", red: "Red" };
+  function painPill(sid) {
+    const lv = level(sid),
+      p = S.pain[sid];
+    return `<button data-act="painsheet" data-sid="${sid}" class="pain-pill pain-${lv || "none"}">${lv ? "Pain " + p.v + " · " + lvTxt[lv] : "Pain?"}</button>`;
+  }
+  function goalStrip(items) {
+    const t = today(),
+      n = items.filter((i) => S.done[i.sid]).length,
+      roll = rollPlan().filter((i) => i.week === S.week && i.phase === S.phase);
+    const dots = "MTWTFSS"
+      .split("")
+      .map((l, k) => {
+        const dt = addDays(S.weekStart, k),
+          done = items.some((i) => S.done[i.sid] === dt),
+          plan = roll.some((i) => i.eff === dt);
+        return `<div class="gd-col"><span class="gd ${done ? "gd-done" : plan ? "gd-plan" : ""} ${dt === t ? "gd-today" : ""}">${done ? "✓" : ""}</span><span class="gd-l">${l}</span></div>`;
+      })
+      .join("");
+    return `<section class="goal"><div class="goal-h"><b>Weekly goal</b><span class="tnum">${n}/${items.length}</span></div><div class="goal-row">${dots}</div></section>`;
+  }
+  function viewHome() {
+    const items = curItems(),
+      it = homeSession();
+    const top = `<div class="top"><div class="who"><span class="nm">🏀 ${esc(P.name || "Athlete")}</span><button data-act="tab" data-v="settings" class="trk">${esc(TRACKSHORT[P.track])}</button></div>${it ? painPill(it.sid) : ""}</div>`;
+    if (!it) return `<div class="home">${top}${goalStrip(items)}${weekDoneHTML()}</div>`;
+    const sid = it.sid,
+      def = it.def,
+      st = stats(sid, def),
+      dt = it.eff,
+      t = today(),
+      done = !!S.done[sid],
+      dl = deload();
+    const when = done
+      ? "Done ✓"
+      : dt <= t
+        ? "Ready today"
+        : dt === addDays(t, 1)
+          ? "Rest day · ready tomorrow"
+          : "Rest day · ready " + fmt(dt);
+    const rows = def.ex
+      .map((ex) => {
+        const i = exInfo(sid, ex),
+          e = i.e,
+          full = setsOf(sid, e).filter(Boolean).length >= i.n;
+        return `<li class="ck${ex.ss ? " ck-ss" : ""}${full ? " ck-done" : ""}">${thumb(e)}<span class="ck-g">${esc(ex.g)}</span><span class="ck-n">${esc(shortN(i.name))}</span><span class="ck-t tnum">${i.lock === "red" ? "🔒" : full ? "✓" : brief(e, i)}</span></li>`;
+      })
+      .join("");
+    const btn = done ? "Review" : st.done > 0 ? "Resume" : "Begin Workout";
+    let banners = "";
+    if (dl.active)
+      banners += `<div class="note-amber">Growth deload · jumps −35% until ${fmt(dl.end)}</div>`;
+    if (rollPlan().some((x) => x.warn)) banners += `<div class="note-yellow">⚠️ ${ADVISORY}</div>`;
+    const back =
+      ui.focus && ui.focus === sid && (!nextItem() || nextItem().sid !== sid)
+        ? `<button data-act="unfocus" class="lnk">← Next up</button>`
+        : "";
+    return `<div class="home">${top}${goalStrip(items)}${banners}<section class="today"><div class="today-h"><div class="min-w-0"><div class="today-t">${esc(sessTitle(it))}</div><div class="today-s">${esc(when)}${S.overrides[sid] ? " · moved" : !done && it.base && it.eff > it.base ? (it.eff > t ? " · spaced for rest" : " · rolled forward") : ""}</div></div>${chip(def.mins + " min", "bg-hoop/20 text-hoop")}</div><ul class="cks">${rows}</ul><div class="gear">🎒 ${esc(def.eq)}</div><button data-act="begin" data-sid="${sid}" class="cta">${btn}</button><div class="links">${back}<button data-act="tab" data-v="plan" class="lnk">📅 Plan &amp; move day</button></div></section></div>`;
+  }
+
+  /* ---------- PLAYER (one exercise per screen) ---------- */
+  const firstOpenSet = (arr, n) => {
+    for (let k = 0; k < n; k++) if (!arr[k]) return k;
+    return -1;
+  };
+  function isOpen(sid, def, j) {
+    const i = exInfo(sid, def.ex[j]);
+    return i.lock !== "red" && firstOpenSet(setsOf(sid, i.e), i.n) >= 0;
+  }
+  function firstOpenEx(sid, def) {
+    for (let j = 0; j < def.ex.length; j++) if (isOpen(sid, def, j)) return j;
+    return 0;
+  }
+  // Where to go after finishing a set: superset partner (no rest), else rest + next round / next exercise.
+  function afterSet(sid, def, idx) {
+    const ex = def.ex,
+      mem = ex.map((e, j) => (e.g === ex[idx].g ? j : -1)).filter((j) => j >= 0),
+      ss = !!ex[idx].ss && mem.length > 1;
+    if (ss) {
+      const nx = mem.find((j) => j > idx && isOpen(sid, def, j));
+      if (nx !== undefined) return { idx: nx, rest: 0 };
+    }
+    const rest =
+      exInfo(sid, ex[idx]).rest ||
+      Math.max.apply(
+        null,
+        mem.map((j) => ex[j].r),
+      );
+    let t;
+    if (ss) t = mem.find((j) => isOpen(sid, def, j));
+    else if (isOpen(sid, def, idx)) t = idx;
+    else t = mem.find((j) => j > idx && isOpen(sid, def, j));
+    for (let j = mem[mem.length - 1] + 1; t === undefined && j < ex.length; j++)
+      if (isOpen(sid, def, j)) t = j;
+    for (let j = 0; t === undefined && j < ex.length; j++) if (isOpen(sid, def, j)) t = j;
+    return { idx: t === undefined ? idx : t, rest };
+  }
+  function finishHTML(sid, def) {
+    const st = stats(sid, def);
+    return `<div class="pl pl-fin"><div class="fin-ic">💪</div><h1 class="text-2xl font-extrabold">Session complete!</h1><p class="text-slate-300 mt-1">${st.done}/${st.total} sets${st.cDone ? " · " + st.cDone + " plyo contacts" : ""}</p><p class="text-sm text-slate-400 mt-2">Rest up, eat protein, sleep 8.5+ hours.</p><button data-act="finish" class="cta mt-4">Back to Home</button></div>`;
+  }
+  function viewPlayer() {
+    const pl = ui.pl,
+      def = pl && defOf(pl.sid);
+    if (!def) {
+      ui.view = "home";
+      return viewHome();
+    }
+    const sid = pl.sid,
+      N = def.ex.length;
+    pl.idx = Math.max(0, Math.min(N - 1, pl.idx | 0));
+    if (pl.fin) return finishHTML(sid, def);
+    const ex0 = def.ex[pl.idx],
+      i = exInfo(sid, ex0),
+      ex = i.e,
+      rec = setsOf(sid, ex),
+      kgs = (S.kg[sid] || {})[ex.o] || [];
+    let k = firstOpenSet(rec, i.n);
+    const all = k < 0;
+    if (all) k = i.n - 1;
+    const sec = ex.u === "sec",
+      loaded = /\d/.test(String(ex.l)),
+      locked = !!i.lock,
+      canBw = !!bwDef(ex0),
+      ids = demoIds(i);
+    const chips = [chip((ex.ss ? "Superset " : "Block ") + esc(ex.g), "bg-panel2 text-slate-300")];
+    if (ex.bwd) chips.push(chip("Bodyweight mode", "bg-emerald-500/20 text-emerald-300"));
+    if (i.max) chips.push(chip("MAX INTENT", "bg-hoop text-ink"));
+    if (i.extra) chips.push(chip("Extra 45s hold", "bg-amber-400 text-ink"));
+    if (isPlyo(ex)) chips.push(chip(i.cps + " contacts/set", "bg-hoop/20 text-hoop"));
+    if (tempoOf(i)) chips.push(chip(esc(tempoOf(i))));
+    if (loaded) chips.push(chip("Target: " + esc(wl(ex.l))));
+    else if (ex.l && ex.l !== "BW") chips.push(chip(esc(ex.l)));
+    const idle = locked
+      ? ["🔒", "LOCKED"]
+      : sec
+        ? [i.tgt + "s", "TAP TO HOLD"]
+        : i.rest > 0
+          ? [i.rest + "s", "REST"]
+          : ["→", "NO REST"];
+    const arcC = RC.toFixed(1);
+    const ringHTML = `<button id="ring" data-act="ring" data-idle="${esc(idle[0])}" data-sub="${idle[1]}" class="ring-btn" aria-label="Timer"><svg viewBox="0 0 176 176" width="176" height="176"><circle cx="88" cy="88" r="70" class="ring-track"/><circle id="ringArc" cx="88" cy="88" r="70" class="ring-arc" stroke-dasharray="${arcC}" stroke-dashoffset="${arcC}" transform="rotate(-90 88 88)"/></svg><span id="ringTxt" class="ring-txt tnum">${esc(idle[0])}</span><span id="ringSub" class="ring-sub">${idle[1]}</span></button>`;
+    const tgtBox = `<div class="pbox"><div class="pbox-l">TARGET</div><div class="pbox-v tnum">${i.f < 1 ? `<s class="pbox-old">${esc(ex.t)}</s>` : ""}${esc(i.tgt)}</div><div class="pbox-u">${sec ? "sec" : "reps"}${ex.per ? " / " + esc(ex.per) : ""}</div></div>`;
+    const setBox = `<div class="pbox"><div class="pbox-l">${k >= ex.s ? "EXTRA" : "SET"}</div><div class="pbox-v tnum">${k + 1}/${i.n}</div><div class="pbox-u">${all ? "all done ✓" : "to go: " + (i.n - rec.filter(Boolean).length)}</div></div>`;
+    const dots = Array.from(
+      { length: i.n },
+      (_, j) =>
+        `<button data-act="dot" data-k="${j}" class="sdot${rec[j] ? " sdot-on" : ""}${j === k && !all ? " sdot-cur" : ""}" aria-label="Set ${j + 1}"><span></span></button>`,
+    ).join("");
+    let low = "";
+    if (i.lock === "red")
+      low = `<div class="stop"><b>🛑 STOP — no jumping today</b><span>${esc((activeData().guardrails.find((g) => g.l === "Red") || {}).a || "")}</span><span>Tell your parent or coach now.</span></div>`;
+    else if (i.lock === "gate")
+      low = `<div class="gate">🔒 Log your pain check to unlock jumps.<button data-act="painsheet" data-sid="${sid}" class="pbtn">Pain?</button></div>`;
+    else {
+      low = `<div class="dots">${dots}</div>`;
+      if (loaded)
+        low += `<label class="kgrow"><input data-act="kg" data-sid="${sid}" data-o="${esc(ex.o)}" data-k="${k}" type="text" inputmode="decimal" autocomplete="off" placeholder="${esc(S.lastKg[ex.n] || ex.l)}" value="${esc(kgs[k] || "")}" class="kgin"><span class="text-sm text-slate-400">kg lifted</span></label>`;
+    }
+    const pills = `${ids.length ? `<button data-act="demo" data-k="0" class="pbtn">▶ Demo</button>` : ""}${canBw ? `<button data-act="bw" class="pbtn${ex.bwd ? " pbtn-on" : ""}">BW</button>` : ""}<button data-act="guide" class="pbtn">ⓘ Guide</button>`;
+    const pre = PILLS.map(
+      (p) => `<button data-act="timer" data-p="${p}" class="pre">${p}s</button>`,
+    ).join("");
+    const main = i.lock === "red" ? "Locked" : all ? "Next ▸" : "Complete Set";
+    return `<div class="pl"><div class="pl-top"><button data-act="plback" class="pl-back" aria-label="Back">←</button><div class="pl-title">${esc(shortN(i.name))}</div><div class="pl-cnt tnum">${pl.idx + 1} of ${N}</div></div><div class="pl-head"><div class="flex flex-wrap justify-center gap-1.5">${chips.join("")}</div><p class="pl-cue">${esc(i.cue)}</p></div><div class="pl-art">${thumb(ex, 1)}</div><div class="pl-mid">${tgtBox}${ringHTML}${setBox}</div>${low}<div class="pl-pills">${pills}</div><div class="pl-pre"><span>Rest</span>${pre}</div></div><div class="pl-bar dock-b"><button data-act="plprev" class="bar-s" ${pl.idx === 0 ? "disabled" : ""}>◂ Prev</button><button data-act="plset" class="bar-p${i.lock === "red" ? " bar-off" : ""}">${main}</button><button data-act="plnext" class="bar-s" ${pl.idx >= N - 1 ? "disabled" : ""}>Next ▸</button></div>`;
+  }
+
+  function weekDoneHTML() {
+    const last = S.phase === "Phase 1" && S.week >= 8;
+    const btn = last ? "Start Phase 2 · In-Season" : "Start Week " + (S.week + 1);
+    return `${h1("Week done 🎉", weekLabel())}<div class="rounded-2xl bg-panel border border-line p-5 text-center"><div class="text-5xl mb-2">🏀</div><p class="font-semibold">Every session this week is finished.</p><p class="text-sm text-slate-400 mt-1">Rest up, eat protein, sleep 8.5+ hours.</p><button data-act="nextweek" class="mt-4 w-full rounded-xl bg-hoop text-ink font-extrabold text-lg">${btn}</button></div>`;
+  }
+
+  /* ---------- PLAN ---------- */
+  function roadmapHTML() {
+    const fi = finishInfo(),
+      p1 = S.phase === "Phase 1";
+    const wk = Array.from({ length: 8 }, (_, i) => {
+      const w = i + 1,
+        full = weekSessions("Phase 1", w).every((x) => S.done[x.sid]),
+        cur = p1 && S.week === w;
+      return `<span class="rw${full ? " rw-done" : ""}${cur ? " rw-cur" : ""}">${full ? "✓" : w}${w >= 7 ? '<i class="rw-max">⚡</i>' : ""}</span>`;
+    }).join("");
+    const fin = fi.p2
+      ? `<div class="road-fin"><span>In-season</span><b>Week ${S.week} · keep 2 short sessions</b></div>`
+      : fi.complete
+        ? `<div class="road-fin"><span>Phase 1 finished</span><b>${fi.date ? fmt(fi.date) : "🎉"} 🎉</b></div>`
+        : `<div class="road-fin"><span>Projected finish</span><b>${fmt(fi.date)}</b><em>${fi.left} session${fi.left === 1 ? "" : "s"} left · about ${fi.weeks} wk${fi.weeks === 1 ? "" : "s"}</em></div>`;
+    return `<section class="road"><div class="road-h"><b>Roadmap</b><span>${esc(weekLabel())}</span></div><div class="road-blocks"><span>Block 1 · build</span><span>Block 2 · jump ⚡ = max test</span></div><div class="road-grid">${wk}</div>${fin}<div class="road-p2">Then Phase 2 in-season: Micro A + Micro B, 13 min each, every week.</div></section>`;
+  }
+  function viewPlan() {
+    const roll = rollPlan(),
+      rm = {},
+      t = today();
+    roll.forEach((r) => (rm[r.sid] = r));
+    const items = curItems().map((it) => {
+      const d = S.done[it.sid],
+        off = d
+          ? Math.min(6, Math.max(0, diffDays(S.weekStart, d)))
+          : rm[it.sid]
+            ? rm[it.sid].off
+            : it.off;
+      return Object.assign({}, it, { off });
+    });
+    let h = h1(
+      "Plan",
+      weekLabel() + " · " + fmt(S.weekStart) + " – " + fmt(addDays(S.weekStart, 6)),
+    );
+    h =
+      `<button data-act="tab" data-v="home" class="lnk" style="margin-bottom:4px">← Home</button>` +
+      h;
+    h += roadmapHTML();
+    if (roll.some((x) => x.warn)) h += advisoryHTML();
+    const card = (it) => {
+      const st = stats(it.sid, it.def),
+        dt = dateOfOff(it.off),
+        done = !!S.done[it.sid];
+      const s = done
+        ? ["Done ✓", "bg-emerald-500/20 text-emerald-300"]
+        : st.done > 0
+          ? ["In progress", "bg-hoop/20 text-hoop"]
+          : dt <= t
+            ? ["Ready", "bg-hoop/20 text-hoop"]
+            : ["Planned", "bg-panel text-slate-300"];
+      const moved = S.overrides[it.sid] ? " · moved" : "";
+      return `<div class="rounded-xl bg-panel2 p-3"><div class="flex items-start justify-between gap-2"><div class="min-w-0"><div class="font-bold leading-tight">${esc(it.phase === "Phase 1" ? it.def.block + " · Wk " + it.week : it.def.title)}</div><div class="text-xs text-slate-400 mt-0.5">${it.def.mins} min · ${it.def.pc} plyo contacts${moved}</div><div class="text-xs text-slate-400 mt-1">🎒 ${esc(it.def.eq)}</div></div>${chip(s[0], s[1])}</div><div class="flex gap-2 mt-2"><button data-act="open" data-sid="${it.sid}" class="flex-1 rounded-xl bg-hoop text-ink font-bold">${done ? "View" : "Open"}</button>${done ? "" : `<button data-act="move" data-sid="${it.sid}" class="flex-1 rounded-xl border border-line bg-ink font-semibold">Move Day</button>`}</div></div>`;
+    };
+    const row = (off) => {
+      const dt = dateOfOff(off),
+        dn = DAYS[off % 7],
+        its = items.filter((i) => i.off === off);
+      const cal =
+        off < 7
+          ? activeData().schedule.filter((s) => s.p === S.phase && s.d === dn && s.ty !== "Workout")
+          : [];
+      let inner = its.map(card).join("");
+      cal.forEach((c) => {
+        inner += `<div class="text-xs text-slate-400 px-1"><b class="text-slate-200">${esc(c.ty)}${c.m ? " · " + c.m + "m" : ""}</b>${c.ty === "Rest" ? "" : " — " + esc(c.n)}</div>`;
+      });
+      if (!its.length && !cal.length)
+        inner = `<div class="text-xs text-slate-500 px-1 pt-1">Free day</div>`;
+      return `<div class="flex gap-3 rounded-2xl bg-panel border ${dt === t ? "border-hoop" : "border-line"} p-3 mb-2"><div class="w-12 shrink-0 text-center"><div class="text-xs text-slate-400">${dn}</div><div class="text-2xl font-extrabold ${dt === t ? "text-hoop" : ""}">${parse(dt).getDate()}</div></div><div class="flex-1 min-w-0 space-y-2">${inner}</div></div>`;
+    };
+    for (let k = 0; k < 7; k++) h += row(k);
+    const nxt = [...new Set(items.filter((i) => i.off >= 7).map((i) => i.off))].sort(
+      (a, b) => a - b,
+    );
+    if (nxt.length) {
+      h += `<h2 class="font-bold mt-4 mb-2">Next week</h2>`;
+      nxt.forEach((o) => {
+        h += row(o);
+      });
+    }
+    return h;
+  }
+
+  /* ---------- PROGRESS ---------- */
+  function spark(h) {
+    if (h.length < 2) return "";
+    const v = h.slice(-12),
+      mn = Math.min(...v.map((x) => x.cm)),
+      mx = Math.max(...v.map((x) => x.cm)),
+      rg = Math.max(mx - mn, 0.5),
+      W = 320,
+      H = 80,
+      p = 10;
+    const pts = v.map((x, i) => [
+      p + (i * (W - 2 * p)) / (v.length - 1),
+      H - p - ((x.cm - mn) / rg) * (H - 2 * p),
+    ]);
+    return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-20 mt-2"><polyline fill="none" stroke="#ff7a1a" stroke-width="3" stroke-linejoin="round" points="${pts.map((q) => q[0].toFixed(1) + "," + q[1].toFixed(1)).join(" ")}"/>${pts.map((q) => `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="4" fill="#ff7a1a"/>`).join("")}</svg>`;
+  }
+  function viewProgress() {
+    const pp = phaseProgress(),
+      n = Object.keys(S.done).length,
+      dl = deload();
+    const hs = S.heights.slice().sort((a, b) => (a.d < b.d ? -1 : 1)),
+      last = hs[hs.length - 1];
+    const due = !last || diffDays(last.d, today()) >= 30;
+    const stat = (v, l, e) =>
+      `<div class="rounded-2xl bg-panel border border-line p-3"><div class="text-3xl font-extrabold tnum">${v}</div><div class="text-xs text-slate-400 mt-0.5">${l}</div></div>`;
+    let h = h1("Progress", weekLabel());
+    h += `<div class="grid grid-cols-3 gap-2 mb-3">${stat("🔥" + streak(), "in a row")}${stat(n, "sessions")}${stat(totalContacts(), "plyo contacts")}</div>`;
+    h += `<section class="rounded-2xl bg-panel border border-line p-3 mb-3"><div class="flex justify-between text-sm mb-2"><b>${esc(pp.label)}</b><span class="text-slate-400 tnum">${pp.total ? Math.round((pp.done / pp.total) * 100) : 0}%</span></div><div class="h-3 rounded-full bg-panel2 overflow-hidden"><div class="h-full bg-hoop rounded-full" style="width:${pp.total ? (pp.done / pp.total) * 100 : 0}%"></div></div></section>`;
+    h += `<section class="rounded-2xl bg-panel border border-line p-3 mb-3"><h2 class="font-bold">Height tracker</h2><p class="text-xs text-slate-400">Measure once a month, same time of day, shoes off.</p>`;
+    if (dl.active)
+      h += `<div class="rounded-xl bg-amber-400/15 border border-amber-400 text-amber-200 px-3 py-2 text-sm mt-2"><b>Deload on:</b> grew ${dl.gain} cm. Plyo cut 35% for 2 weeks (until ${fmt(dl.end)}).</div>`;
+    else if (due)
+      h += `<div class="rounded-xl bg-panel2 text-sm px-3 py-2 mt-2">${last ? "Time for this month’s measurement." : "Log your height to switch on growth checks."}</div>`;
+    h += `<div class="flex gap-2 mt-3"><input id="hcm" type="number" step="0.1" min="100" max="230" inputmode="decimal" placeholder="cm" class="min-w-0 w-24 rounded-xl bg-ink border border-line text-center font-semibold" style="height:48px"><input id="hdate" type="date" value="${today()}" max="${today()}" class="min-w-0 flex-1 rounded-xl bg-ink border border-line px-2" style="height:48px"><button data-act="hadd" class="rounded-xl bg-hoop text-ink font-bold px-4">Add</button></div>`;
+    h += spark(hs);
+    if (hs.length)
+      h += `<div class="mt-2 divide-y divide-line">${hs
+        .slice()
+        .reverse()
+        .map((x, i, a) => {
+          const prev = a[i + 1];
+          const g = prev ? Math.round((x.cm - prev.cm) * 10) / 10 : null;
+          return `<div class="flex items-center justify-between py-1"><span class="text-sm">${fmt(x.d)} · <b>${x.cm} cm</b>${g !== null ? ` <span class="${g >= 0.5 ? "text-amber-300" : "text-slate-400"} text-xs">${g > 0 ? "+" : ""}${g}</span>` : ""}</span><button data-act="hdel" data-d="${x.d}" class="text-slate-400 px-3" aria-label="Delete">✕</button></div>`;
+        })
+        .join("")}</div>`;
+    h += `</section><section class="rounded-2xl bg-panel border border-line p-3"><h2 class="font-bold mb-2">Recovery targets</h2>${activeData()
+      .guardrails.filter((g) => g.c === "Recovery")
+      .map(
+        (g) =>
+          `<div class="py-2 border-t border-line first:border-0"><div class="text-sm font-semibold">${esc(g.t)}</div><div class="text-sm text-slate-300">${esc(g.a)}</div></div>`,
+      )
+      .join("")}</section>`;
+    return h;
+  }
+
+  /* ---------- SETTINGS ---------- */
+  function viewSettings() {
+    const maxW = S.phase === "Phase 1" ? 8 : 30;
+    const weeks = Array.from(
+      { length: maxW },
+      (_, i) =>
+        `<option value="${i + 1}" ${S.week === i + 1 ? "selected" : ""}>Week ${i + 1}</option>`,
+    ).join("");
+    const sel = "rounded-xl bg-ink border border-line px-3 font-semibold";
+    return (
+      h1("Settings") +
+      profileCard() +
+      `<section class="rounded-2xl bg-panel border border-line p-3 mb-3"><h2 class="font-bold mb-2">Program position</h2><div class="grid grid-cols-2 gap-2"><select id="selPhase" class="${sel}" style="height:48px"><option value="Phase 1" ${S.phase === "Phase 1" ? "selected" : ""}>Phase 1</option><option value="Phase 2" ${S.phase === "Phase 2" ? "selected" : ""}>Phase 2 In-Season</option></select><select id="selWeek" class="${sel}" style="height:48px">${weeks}</select></div><button data-act="setpos" class="mt-2 w-full rounded-xl bg-panel2 border border-line font-semibold">Jump here (week starts this Monday)</button><p class="text-xs text-slate-400 mt-2">Week runs ${fmt(S.weekStart)} – ${fmt(addDays(S.weekStart, 6))}. Your logged sets are kept.</p></section>` +
+      `<section class="rounded-2xl bg-panel border border-line p-3 mb-3"><label class="flex items-center justify-between gap-3" style="min-height:44px"><span><b>Auto-start rest timer</b><br><span class="text-xs text-slate-400">Starts when you complete a set</span></span><input id="autoRest" type="checkbox" class="w-7 h-7 accent-orange-500" ${S.settings.autoRest ? "checked" : ""}></label></section>` +
+      `<section class="rounded-2xl bg-panel border border-line p-3 mb-3"><h2 class="font-bold mb-2">Backup</h2><div class="grid grid-cols-2 gap-2"><button data-act="export" class="rounded-xl bg-hoop text-ink font-bold">Export</button><button data-act="copy" class="rounded-xl bg-panel2 border border-line font-semibold">Copy</button></div><label class="mt-2 flex items-center justify-center rounded-xl bg-panel2 border border-line font-semibold" style="min-height:44px">Import file<input id="impFile" type="file" accept="application/json,.json" class="hidden"></label><textarea id="impTxt" rows="3" placeholder="…or paste backup JSON here" class="mt-2 w-full rounded-xl bg-ink border border-line p-2 text-sm"></textarea><button data-act="import" class="mt-2 w-full rounded-xl bg-panel2 border border-line font-semibold">Import pasted backup</button></section>` +
+      `<section class="rounded-2xl bg-panel border border-red-500/40 p-3 mb-3"><button data-act="reset" class="w-full rounded-xl bg-red-500/20 text-red-300 font-bold">Erase all data</button></section><p class="text-center text-xs text-slate-500">Data lives on this device (${curKey()}).</p>`
+    );
+  }
+
+  /* ---------- sheets ---------- */
+  function openSheet(html, dismiss) {
+    const s = $("#sheet");
+    s.innerHTML = `<div ${dismiss ? 'data-act="close"' : ""} class="absolute inset-0 bg-black/60"></div><div class="absolute inset-x-0 bottom-0 max-w-md mx-auto rounded-t-3xl bg-panel border-t border-line p-4 dock-b" style="max-height:88vh;overflow:auto">${html}</div>`;
+    s.classList.remove("hidden");
+  }
+  function closeSheet() {
+    $("#sheet").classList.add("hidden");
+    $("#sheet")
+      .querySelectorAll("iframe")
+      .forEach((f) => (f.src = "about:blank"));
+    $("#sheet").innerHTML = "";
+    ui.move = null;
+    ui.sheet = null;
+  }
+  function moveSheet() {
+    const m = ui.move,
+      it = curItems().find((x) => x.sid === m.sid);
+    if (!it) {
+      closeSheet();
+      return;
+    }
+    const t = today(),
+      rp = rollPlan().find((x) => x.sid === it.sid),
+      cur = rp ? rp.off : offFrom(it, 0, S.overrides[it.sid]);
+    const warn = m.sel && spacingBad(it.sid, dateOfOff(m.w * 7 + DAYS.indexOf(m.sel.d)));
+    const grid = DAYS.map((d, k) => {
+      const off = m.w * 7 + k,
+        dt = dateOfOff(off),
+        past = dt < t,
+        sel = m.sel && m.sel.w === m.w && m.sel.d === d,
+        isCur = cur === off,
+        tight = !past && spacingBad(it.sid, dt);
+      const mk = activeData()
+        .schedule.filter(
+          (s) => s.p === S.phase && s.d === d && (s.ty === "Game" || s.ty === "Practice"),
+        )
+        .map((s) => (s.ty === "Game" ? "Game" : "Prac"))
+        .join("/");
+      return `<button ${past ? "disabled" : ""} data-act="mvday" data-d="${d}" class="rounded-xl border flex flex-col items-center justify-center ${sel ? "bg-hoop text-ink border-hoop" : isCur ? "border-hoop text-hoop bg-ink" : tight ? "border-amber-400 text-amber-300 bg-ink" : "border-line bg-ink"} ${past ? "opacity-30" : ""}" style="min-height:62px"><span class="text-xs">${d}</span><span class="text-lg font-extrabold leading-none">${parse(dt).getDate()}</span><span class="text-[9px] leading-tight h-3 ${sel ? "text-ink" : "text-slate-400"}">${mk || (tight ? "&lt;48h" : "")}</span></button>`;
+    }).join("");
+    const seg = (w, l) =>
+      `<button data-act="mvweek" data-w="${w}" class="flex-1 rounded-lg font-semibold ${m.w === w ? "bg-hoop text-ink" : "text-slate-300"}">${l}</button>`;
+    return `<div class="flex items-center justify-between mb-2"><h2 class="text-lg font-extrabold">Move session</h2><button data-act="close" class="px-3 text-slate-400" aria-label="Close">✕</button></div><p class="text-sm text-slate-400 mb-3">${esc(sessTitle(it))} — now on <b class="text-white">${DAYS[cur % 7]}</b></p><div class="flex gap-1 p-1 rounded-xl bg-ink mb-3">${seg(0, "This week")}${seg(1, "Next week")}</div><div class="grid grid-cols-7 gap-1.5">${grid}</div>${warn ? `<div class="mt-3">${advisoryHTML()}</div>` : ""}<button data-act="mvgo" ${m.sel ? "" : "disabled"} class="mt-3 w-full rounded-xl font-extrabold text-lg ${m.sel ? "bg-hoop text-ink" : "bg-panel2 text-slate-500"}">${m.sel ? "Move to " + m.sel.d + " " + fmt(dateOfOff(m.w * 7 + DAYS.indexOf(m.sel.d))).replace(/^\w+ /, "") : "Pick a day"}</button>${S.overrides[it.sid] ? `<button data-act="mvreset" class="mt-2 w-full rounded-xl border border-line font-semibold">Back to original day (${it.def.day})</button>` : ""}`;
+  }
+  function showMove() {
+    ui.sheet = { type: "move" };
+    openSheet(moveSheet(), true);
+  }
+  function showWelcome() {
+    ui.wel = { name: P.name, track: P.name ? P.track : null };
+    drawWelcome();
+  }
+  function drawWelcome() {
+    const w = ui.wel,
+      nm = cleanName(w.name),
+      mon = mondayOf(today()),
+      nxt = addDays(mon, 7);
+    const tb = (t, d) =>
+      `<button data-act="weltrack" data-t="${t}" class="w-full rounded-xl border px-3 py-2 mb-2 ${w.track === t ? "bg-hoop text-ink border-hoop" : "bg-ink border-line"}" style="text-align:left;min-height:56px"><div class="font-bold">${esc(TRACKS[t])}</div><div class="text-xs ${w.track === t ? "text-ink" : "text-slate-400"}">${d}</div></button>`;
+    openSheet(
+      `<div class="text-center"><div class="text-5xl mb-2">🏀</div><h2 id="welHey" class="text-2xl font-extrabold">Hey ${esc(nm || "there")}!</h2><p class="text-slate-300 mt-1 mb-4">Let’s set up your dunk plan.</p></div>` +
+        `<div class="text-sm font-semibold text-slate-300 mb-2">Enter your first name</div><input id="welName" type="text" maxlength="20" autocomplete="off" autocapitalize="words" placeholder="First name" value="${esc(w.name)}" class="w-full rounded-xl bg-ink border border-line px-3 font-semibold" style="height:48px">` +
+        `<div class="text-sm font-semibold text-slate-300 mt-4 mb-2">Choose your gear track</div>${tb("basic", "Wall, step/bench, dumbbells, resistance band")}${tb("advanced", "Kettlebells, trap bar, box, step, band")}` +
+        `<div class="text-sm font-semibold text-slate-300 mt-4 mb-2">When does Week 1 start?</div><button data-act="start" data-w="${mon}" class="w-full rounded-xl bg-hoop text-ink font-extrabold text-lg">This week (from ${fmt(mon)})</button><button data-act="start" data-w="${nxt}" class="mt-2 w-full rounded-xl bg-panel2 border border-line font-bold">Next Monday (${fmt(nxt)})</button>`,
+      false,
+    );
+  }
+
+  /* ---------- modals: pain + guide ---------- */
+  function painSheet(sid) {
+    const p = S.pain[sid],
+      lv = level(sid);
+    const cols = (v) => (v >= 5 ? "red" : v >= 3 ? "amber" : "green");
+    const chips = Array.from({ length: 11 }, (_, v) => {
+      const sel = p && p.v === v,
+        c = cols(v);
+      const cls = sel
+        ? c === "green"
+          ? "bg-emerald-500 text-ink border-emerald-300"
+          : c === "amber"
+            ? "bg-amber-400 text-ink border-amber-200"
+            : "bg-red-500 text-white border-red-300"
+        : "bg-ink border-line " +
+          (c === "green" ? "text-emerald-300" : c === "amber" ? "text-amber-300" : "text-red-300");
+      return `<button data-act="pain" data-sid="${sid}" data-v="${v}" class="rounded-xl border font-bold text-lg ${cls}">${v}</button>`;
+    }).join("");
+    const redTxt = (activeData().guardrails.find((g) => g.l === "Red") || {}).a || "";
+    const amberTxt =
+      (activeData().guardrails.find((g) => g.l === "Amber" && g.c === "Pain") || {}).a || "";
+    let msg;
+    if (!lv)
+      msg = `<p class="text-sm text-slate-300 mt-3">How do your knees, ankles and feet feel right now? Jumps unlock after this.</p>`;
+    else if (lv === "green")
+      msg = `<p class="text-sm text-emerald-300 mt-3 font-semibold">Green — good to go. Tell a coach if it gets worse.</p>`;
+    else if (lv === "amber")
+      msg = `<p class="text-sm text-amber-300 mt-3 font-semibold">Amber — jump reps cut in half. Do the extra 45s holds.</p><p class="text-xs text-slate-400 mt-1">${esc(amberTxt)}</p>`;
+    else
+      msg = `<div class="mt-3 rounded-xl bg-red-500/20 border border-red-400 p-3"><p class="font-extrabold text-red-200">🛑 STOP — no jumping today</p><p class="text-sm text-red-100 mt-1">${esc(redTxt)}</p><p class="text-sm text-red-100 mt-1">Tell your parent or coach now.</p></div>`;
+    return `<div class="flex items-center justify-between mb-2"><h2 class="text-lg font-extrabold">Pain check <span class="text-slate-400 font-normal text-sm">0–10</span></h2><button data-act="close" class="px-3 text-slate-400" aria-label="Close">✕</button></div><div class="grid grid-cols-6 gap-2" style="grid-auto-rows:44px">${chips}</div>${msg}<button data-act="close" class="mt-3 w-full rounded-xl font-extrabold text-lg ${lv ? "bg-hoop text-ink" : "bg-panel2 text-slate-300"}">${lv ? "Done" : "Skip for now"}</button>`;
+  }
+  function guideSheet(sid, o) {
+    const def = defOf(sid),
+      ex0 = def && def.ex.find((x) => String(x.o) === String(o));
+    if (!ex0) return "";
+    const i = exInfo(sid, ex0),
+      gs = guideOf(i),
+      multi = gs.length > 1;
+    const body = gs
+      .map(
+        (g) =>
+          `${multi ? `<div class="font-bold text-sm mt-2">${esc(g.id)}</div>` : ""}<ol class="gsteps">${g.steps.map((s, n) => `<li><span>${n + 1}</span>${esc(s)}</li>`).join("")}</ol>${g.url ? `<button data-act="demo" data-k="${gs.indexOf(g)}" class="pbtn mt-2">▶ Demo${multi ? ": " + esc(g.id) : ""}</button>` : ""}`,
+      )
+      .join("");
+    return `<div class="flex items-center justify-between mb-2"><h2 class="text-lg font-extrabold leading-tight">${esc(shortN(i.name))}</h2><button data-act="close" class="px-3 text-slate-400" aria-label="Close">✕</button></div><div class="flex items-center gap-3 mb-2">${thumb(i.e)}<p class="text-sm text-slate-200">${esc(i.cue)}</p></div><div class="flex flex-wrap gap-1.5 mb-1">${chip("1-rep guide", "bg-hoop/20 text-hoop")}${tempoOf(i) ? chip(esc(tempoOf(i))) : ""}${i.e.bwd ? chip("Bodyweight mode", "bg-emerald-500/20 text-emerald-300") : ""}</div>${body || '<p class="text-sm text-slate-400 mt-2">Move smoothly and stop with 2-3 reps left.</p>'}`;
+  }
+  function demoSheet(sid, o, k) {
+    const def = defOf(sid),
+      ex0 = def && def.ex.find((x) => String(x.o) === String(o));
+    if (!ex0) return "";
+    const i = exInfo(sid, ex0),
+      ids = demoIds(i);
+    if (!ids.length) return "";
+    k = Math.min(Math.max(0, k | 0), ids.length - 1);
+    const url = DEMO_MAP[ids[k]].u,
+      id = ytId(url);
+    const tabs =
+      ids.length > 1
+        ? `<div class="flex flex-wrap gap-2 mb-2">${ids.map((x, j) => `<button data-act="demok" data-k="${j}" class="pbtn${j === k ? " pbtn-on" : ""}">${esc(x)}</button>`).join("")}</div>`
+        : "";
+    let body;
+    if (navigator.onLine === false)
+      body = `<div class="yt-off"><b>You’re offline</b><span>The video needs internet. The 1-rep guide still works without it.</span><button data-act="guide" class="pbtn">ⓘ Open guide</button></div>`;
+    else if (!id)
+      body = `<div class="yt-off"><b>Video unavailable</b><span>This link can’t be embedded.</span></div>`;
+    else
+      body = `<div class="yt-wrap"><iframe src="https://www.youtube-nocookie.com/embed/${id}?rel=0&playsinline=1&modestbranding=1" title="${esc(shortN(i.name))} demo" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe></div>`;
+    const fileNote =
+      location.protocol === "file:"
+        ? `<p class="yt-note">YouTube blocks embedded videos on file:// pages. Tap “Open in YouTube ↗” below, or open the app from GitHub Pages or localhost.</p>`
+        : "";
+    return `<div class="flex items-center justify-between mb-2"><h2 class="text-lg font-extrabold leading-tight">${esc(shortN(i.name))}</h2><button data-act="close" class="px-3 text-slate-400" aria-label="Close">✕</button></div>${tabs}${fileNote}${body}${navigator.onLine === false ? "" : `<a href="${esc(url)}" target="_blank" rel="noopener" class="yt-open">Open in YouTube ↗</a>`}`;
+  }
+  function drawSheet() {
+    const s = ui.sheet;
+    if (!s) return;
+    if (s.type === "move") openSheet(moveSheet(), true);
+    else if (s.type === "pain") openSheet(painSheet(s.sid), true);
+    else if (s.type === "guide") openSheet(guideSheet(s.sid, s.o), true);
+    else if (s.type === "demo") openSheet(demoSheet(s.sid, s.o, s.k), true);
+  }
+
+  /* ---------- render ---------- */
+  function render(keepScroll) {
+    const y = window.scrollY;
+    updateMeta();
+    const v = ui.view;
+    document.body.classList.toggle("is-player", v === "player");
+    $("#main").innerHTML =
+      v === "player"
+        ? viewPlayer()
+        : v === "plan"
+          ? viewPlan()
+          : v === "progress"
+            ? viewProgress()
+            : v === "settings"
+              ? viewSettings()
+              : viewHome();
+    drawNav();
+    drawTimer();
+    if (ui.sheet && ui.sheet.type !== "demo" && !$("#sheet").classList.contains("hidden"))
+      drawSheet();
+    window.scrollTo(0, keepScroll ? y : 0);
+  }
+  // Entering a jump step with no pain score logged opens the pain sheet.
+  function enterStep() {
+    const pl = ui.pl;
+    if (ui.view !== "player" || !pl || pl.fin) return;
+    const def = defOf(pl.sid);
+    if (def && exInfo(pl.sid, def.ex[pl.idx]).lock === "gate") {
+      ui.sheet = { type: "pain", sid: pl.sid };
+      drawSheet();
+    }
+  }
+  function leavePlayer(view) {
+    stopTimer();
+    ui.view = view || "home";
+    ui.pl = null;
+  }
+  function completeSet() {
+    const pl = ui.pl,
+      sid = pl.sid,
+      def = defOf(sid),
+      i = exInfo(sid, def.ex[pl.idx]),
+      ex = i.e;
+    if (i.lock === "red") return toast("Locked — pain 5+. No jumping.");
+    if (i.lock === "gate") {
+      ui.sheet = { type: "pain", sid };
+      return drawSheet();
+    }
+    S.sets[sid] = S.sets[sid] || {};
+    const arr = (S.sets[sid][ex.o] = S.sets[sid][ex.o] || []),
+      k = firstOpenSet(arr, i.n);
+    if (k < 0) {
+      if (pl.idx < def.ex.length - 1) pl.idx++;
+      render();
+      return enterStep();
+    }
+    arr[k] = isPlyo(ex) ? i.cps : 1;
+    autoDone(sid);
+    save();
+    if (S.done[sid]) {
+      ui.focus = sid;
+      pl.fin = true;
+      stopTimer();
+      return render();
+    }
+    const nx = afterSet(sid, def, pl.idx);
+    pl.idx = nx.idx;
+    if (nx.rest && S.settings.autoRest) startTimer(nx.rest, "rest");
+    else if (!nx.rest) stopTimer();
+    render();
+    enterStep();
+  }
+
+  /* ---------- backup ---------- */
+  const stamp = () => slugOf(P.name) + "_" + P.track + "_dunk_backup_" + today() + ".json";
+  async function exportBackup() {
+    const txt = JSON.stringify(Object.assign({ athlete: P.name, track: P.track }, S), null, 1),
+      file = new File([txt], stamp(), { type: "application/json" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: stamp() });
+        return;
+      } catch (e) {
+        if (e && e.name === "AbortError") return;
+      }
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(file);
+    a.download = stamp();
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    toast("Backup exported");
+  }
+  async function copyBackup() {
+    const txt = JSON.stringify(Object.assign({ athlete: P.name, track: P.track }, S));
+    try {
+      await navigator.clipboard.writeText(txt);
+      toast("Backup copied");
+    } catch (e) {
+      const ta = $("#impTxt");
+      if (ta) {
+        ta.value = txt;
+        ta.select();
+        toast("Select all and copy");
+      }
+    }
+  }
+  function importText(txt) {
+    try {
+      const r = JSON.parse(txt);
+      if (!r || r.v !== 1 || typeof r !== "object") throw new Error("bad");
+      S = normalize(r);
+      S.started = true;
+      save();
+      ui.focus = null;
+      toast("Backup imported");
+      render();
+    } catch (e) {
+      toast("Not a valid backup file");
+    }
+  }
+
+  /* ---------- events ---------- */
+  function step(d) {
+    const pl = ui.pl,
+      def = defOf(pl.sid);
+    pl.idx = Math.max(0, Math.min(def.ex.length - 1, pl.idx + d));
+    render();
+    enterStep();
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-act]");
+    if (!b || b.tagName === "INPUT") return;
+    const a = b.dataset.act,
+      d = b.dataset;
+    switch (a) {
+      case "tab":
+        if (ui.view === "player") leavePlayer(d.v);
+        ui.view = d.v;
+        render();
+        break;
+      case "begin": {
+        const def = defOf(d.sid);
+        if (!def) break;
+        const rq = rollPlan().find((x) => x.sid === d.sid);
+        if (rq && (rq.phase !== S.phase || rq.week !== S.week)) advanceTo(rq.phase, rq.week);
+        ui.pl = { sid: d.sid, idx: S.done[d.sid] ? 0 : firstOpenEx(d.sid, def), fin: false };
+        ui.view = "player";
+        render();
+        enterStep();
+        break;
+      }
+      case "plback":
+      case "finish":
+        leavePlayer("home");
+        render();
+        break;
+      case "plprev":
+        step(-1);
+        break;
+      case "plnext":
+        step(1);
+        break;
+      case "plset":
+        completeSet();
+        break;
+      case "dot": {
+        const pl = ui.pl,
+          sid = pl.sid,
+          i = exInfo(sid, defOf(sid).ex[pl.idx]);
+        if (i.lock) break;
+        S.sets[sid] = S.sets[sid] || {};
+        const arr = (S.sets[sid][i.e.o] = S.sets[sid][i.e.o] || []),
+          k = +d.k;
+        arr[k] = arr[k] ? 0 : isPlyo(i.e) ? i.cps : 1;
+        autoDone(sid);
+        if (S.done[sid]) ui.focus = sid;
+        save();
+        render(true);
+        break;
+      }
+      case "ring": {
+        const pl = ui.pl,
+          i = exInfo(pl.sid, defOf(pl.sid).ex[pl.idx]);
+        if (T.end) stopTimer();
+        else if (i.lock) break;
+        else if (i.e.u === "sec") startTimer(Math.max(5, parseInt(i.tgt, 10) || 30), "hold");
+        else startTimer(i.rest || 60, "rest");
+        break;
+      }
+      case "timer":
+        startTimer(+d.p, "rest");
+        break;
+      case "bw": {
+        const pl = ui.pl,
+          sid = pl.sid,
+          ex0 = defOf(sid).ex[pl.idx];
+        if (!bwDef(ex0)) break;
+        if (setsOf(sid, ex0).some(Boolean)) {
+          toast("Undo this move’s sets to switch");
+          break;
+        }
+        const key = bwKey(sid, ex0.o);
+        S.bw[key] = !S.bw[key];
+        save();
+        render(true);
+        toast(S.bw[key] ? "Bodyweight mode on" : "Equipment mode on");
+        enterStep();
+        break;
+      }
+      case "demo":
+      case "demok": {
+        const pl = ui.pl;
+        if (!pl) break;
+        ui.sheet = { type: "demo", sid: pl.sid, o: defOf(pl.sid).ex[pl.idx].o, k: +d.k || 0 };
+        drawSheet();
+        break;
+      }
+      case "guide":
+        ui.sheet = { type: "guide", sid: ui.pl.sid, o: defOf(ui.pl.sid).ex[ui.pl.idx].o };
+        drawSheet();
+        break;
+      case "painsheet":
+        ui.sheet = { type: "pain", sid: d.sid };
+        drawSheet();
+        break;
+      case "pain":
+        S.pain[d.sid] = { v: +d.v, d: today() };
+        autoDone(d.sid);
+        if (S.done[d.sid]) ui.focus = d.sid;
+        save();
+        render(true);
+        break;
+      case "open":
+        ui.focus = d.sid;
+        ui.view = "home";
+        render();
+        break;
+      case "unfocus":
+        ui.focus = null;
+        render();
+        break;
+      case "move":
+        ui.move = { sid: d.sid, w: 0, sel: null };
+        showMove();
+        break;
+      case "mvweek":
+        ui.move.w = +d.w;
+        showMove();
+        break;
+      case "mvday":
+        ui.move.sel = { w: ui.move.w, d: d.d };
+        showMove();
+        break;
+      case "mvgo": {
+        const m = ui.move;
+        if (!m || !m.sel) break;
+        const it = curItems().find((x) => x.sid === m.sid);
+        if (!it) break;
+        if (m.sel.d === it.def.day && !m.sel.w) delete S.overrides[m.sid];
+        else S.overrides[m.sid] = m.sel.d + (m.sel.w ? "+1w" : "");
+        save();
+        closeSheet();
+        toast("Session moved");
+        render(true);
+        break;
+      }
+      case "mvreset":
+        delete S.overrides[ui.move.sid];
+        save();
+        closeSheet();
+        toast("Back on original day");
+        render(true);
+        break;
+      case "close":
+        closeSheet();
+        break;
+      case "weltrack":
+        ui.wel.track = d.t;
+        drawWelcome();
+        break;
+      case "start": {
+        const w = ui.wel || {},
+          nm = cleanName(w.name);
+        if (!nm) {
+          toast("Enter your first name");
+          break;
+        }
+        if (!w.track) {
+          toast("Choose your gear track");
+          break;
+        }
+        applyProfile(nm, w.track, d.w);
+        break;
+      }
+      case "rename":
+        renameAthlete($("#setName").value);
+        break;
+      case "settrack":
+        setTrack(d.t);
+        break;
+      case "nextweek": {
+        if (S.phase === "Phase 1" && S.week >= 8) {
+          S.phase = "Phase 2";
+          S.week = 1;
+        } else S.week++;
+        const nm = addDays(S.weekStart, 7),
+          cm = mondayOf(today());
+        S.weekStart = nm > cm ? nm : cm;
+        ui.focus = null;
+        save();
+        render();
+        break;
+      }
+      case "setpos": {
+        const p = $("#selPhase").value,
+          w = +$("#selWeek").value;
+        S.phase = p;
+        S.week = p === "Phase 1" ? Math.min(8, w) : w;
+        S.weekStart = mondayOf(today());
+        ui.focus = null;
+        save();
+        toast("Position updated");
+        render();
+        break;
+      }
+      case "hadd": {
+        const cm = parseFloat($("#hcm").value),
+          dt = $("#hdate").value;
+        if (!(cm >= 100 && cm <= 230) || !/^\d{4}-\d{2}-\d{2}$/.test(dt)) {
+          toast("Enter height in cm (100–230)");
+          break;
+        }
+        S.heights = S.heights.filter((x) => x.d !== dt);
+        S.heights.push({ d: dt, cm: Math.round(cm * 10) / 10 });
+        S.heights.sort((x, y) => (x.d < y.d ? -1 : 1));
+        save();
+        toast(deload().active ? "Growth spurt — deload on" : "Height saved");
+        render(true);
+        break;
+      }
+      case "hdel":
+        S.heights = S.heights.filter((x) => x.d !== d.d);
+        save();
+        render(true);
+        break;
+      case "export":
+        exportBackup();
+        break;
+      case "copy":
+        copyBackup();
+        break;
+      case "import": {
+        const v = $("#impTxt").value.trim();
+        if (!v) {
+          toast("Paste a backup first");
+          break;
+        }
+        importText(v);
+        break;
+      }
+      case "reset":
+        if (
+          confirm(
+            "Erase ALL progress for " +
+              P.name +
+              " (both gear tracks) on this device? This cannot be undone.",
+          )
+        ) {
+          ["advanced", "basic"].forEach((t) => lsDel(stateKey(P.name, t)));
+          if (slugOf(P.name) === "haydyn") lsDel(LEGACY_KEY);
+          S = defState();
+          ui.focus = null;
+          ui.view = "home";
+          render();
+          showWelcome();
+        }
+        break;
+    }
+  });
+  document.addEventListener("input", (e) => {
+    const el = e.target;
+    if (el.dataset && el.dataset.act === "kg") {
+      const sid = el.dataset.sid,
+        o = el.dataset.o,
+        k = +el.dataset.k,
+        v = el.value.replace(",", ".").trim();
+      S.kg[sid] = S.kg[sid] || {};
+      const arr = (S.kg[sid][o] = S.kg[sid][o] || []);
+      arr[k] = v;
+      const def = defOf(sid),
+        ex = def && def.ex.find((x) => String(x.o) === o);
+      if (ex && v) S.lastKg[ex.n] = v;
+      save();
+    }
+  });
+  document.addEventListener("input", (e) => {
+    const el = e.target;
+    if (el.id === "welName" && ui.wel) {
+      ui.wel.name = el.value;
+      const hy = $("#welHey");
+      if (hy) hy.textContent = "Hey " + (cleanName(el.value) || "there") + "!";
+    }
+  });
+  document.addEventListener(
+    "toggle",
+    (e) => {
+      const t = e.target;
+      if (t && t.dataset && t.dataset.gk) {
+        if (t.open) ui.open[t.dataset.gk] = 1;
+        else delete ui.open[t.dataset.gk];
+      }
+    },
+    true,
+  );
+  document.addEventListener("change", (e) => {
+    const el = e.target;
+    if (el.id === "autoRest") {
+      S.settings.autoRest = el.checked;
+      save();
+    } else if (el.id === "selPhase") {
+      const w = $("#selWeek");
+      const max = el.value === "Phase 1" ? 8 : 30;
+      w.innerHTML = Array.from(
+        { length: max },
+        (_, i) => `<option value="${i + 1}">Week ${i + 1}</option>`,
+      ).join("");
+    } else if (el.id === "impFile" && el.files && el.files[0]) {
+      const r = new FileReader();
+      r.onload = () => importText(String(r.result));
+      r.readAsText(el.files[0]);
+    }
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) return;
+    if (T.end) tick();
+    else drawTimer();
+    syncWeek();
+    const a = document.activeElement;
+    if (!a || (a.tagName !== "INPUT" && a.tagName !== "TEXTAREA")) render(true);
+  });
+
+  /* ---------- init ---------- */
+  syncWeek();
+  render();
+  if (!S.started) showWelcome();
+})();
