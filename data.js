@@ -1424,62 +1424,62 @@ const ALLOW_TXT = { NONE: "Game day", ISO: "Holds", PRIMER: "Primer", MOD: "Mode
 
 /* Demo videos (YouTube) + 1-rep guides, and exercise-name -> demo id matching */
 const DEMO_MAP = {
-  /* Block 1 drills (spec 02 §6.6): 1-rep guide text only; video URLs TBC (empty u = no Demo pill) */
+  /* Block 1 drills (spec 02 §6.6): videos per spec 05 §7.3 */
   "Approach Footwork": {
-    u: "",
+    u: "https://youtu.be/AAokfpVLD00",
     r: "1. Mark a take-off spot. 2. Walk or jog in, make the last step long and low. 3. Land the first foot ahead of your hips, then switch lead leg = 1 rep.",
   },
   "Plant & Stick": {
-    u: "",
+    u: "https://youtu.be/aZl5jzW0HcY",
     r: "1. Approach at today's stage speed. 2. Long last step, plant the first foot ahead, second foot blocks. 3. Sink hips and freeze 2s, knees out = 1 rep.",
   },
   "Approach Jump & Reach": {
-    u: "",
+    u: "https://youtu.be/vTrZF7MOk9w",
     r: "1. Approach at today's stage speed. 2. Plant ahead, sink, then drive up through both legs. 3. Reach high at the stated effort, land soft on 2 feet = 1 rep.",
   },
   "Ball Gather": {
-    u: "",
+    u: "https://youtu.be/dCL9BvAT_KI",
     r: "1. Dribble in at today's pace. 2. Gather the ball to your chest as you plant both feet. 3. Freeze 2s (or jump with the ball from Week 3) = 1 rep.",
   },
   "Slow Eccentric Step-Down": {
-    u: "",
+    u: "https://youtu.be/FAZpljV-n9w",
     r: "1. Stand on a 15-20 cm step on one leg. 2. Lower for 3s until the other heel taps the floor, knee over toes. 3. Stand back up = 1 rep.",
   },
   "Split-Stance Plant Iso": {
-    u: "",
+    u: "https://youtu.be/zoq3_Evm0Uk",
     r: "1. Step into a long split stance, front foot ahead of your hips. 2. Sink your hips low, chest up. 3. Push both feet into the floor and hold for the timer.",
   },
   "Heavy Slow Calf Raise": {
-    u: "",
+    u: "https://youtu.be/iwkeoXrKXdk",
     r: "1. Balls of both feet on a step edge, hold a weight if loaded. 2. Rise for 3s to full height. 3. Lower for 3s below the step = 1 rep. Stop if the Achilles feels tight.",
   },
   "Jump-and-Reach Test": {
-    u: "",
+    u: "https://youtu.be/je0I9Ro-ruU",
     r: "1. Side-on to a wall, flat feet, reach one arm up and mark it. 2. Standing jump and touch: best of 3, 60s rest. 3. Approach jump and touch at your stage: best of 3, 90s rest.",
   },
-  /* Block 2 drills (spec 03 §6.6): guide text only; video URLs TBC except Max Touch */
+  /* Block 2 drills (spec 03 §6.6): videos per spec 05 §7.3 */
   "Plant & Go": {
-    u: "",
+    u: "https://youtu.be/fJ1_CjRKr_E",
     r: "1. Approach at today's stage speed. 2. Long last step, plant ahead, sink. 3. Drive straight up hard and reach high, land soft = 1 rep.",
   },
   "Low Box Rebound Jump": {
-    u: "",
+    u: "https://youtu.be/qHt7MmlCGRY",
     r: "1. Step off a low box (20 cm youth, 30 cm adult). 2. Land on 2 feet and sink a little. 3. Drive straight up hard, land soft = 1 rep.",
   },
   "1-Foot Approach Jump": {
-    u: "",
+    u: "https://youtu.be/jqhnITL9gJg",
     r: "1. Approach like a layup. 2. Quick last step, plant one foot, drive the other knee up. 3. Reach high, land on 2 feet. Switch legs = 1 rep.",
   },
   "1-Foot Gather Layup Jump": {
-    u: "",
+    u: "https://youtu.be/jqhnITL9gJg",
     r: "1. Dribble in. 2. Gather on the last two steps, take off from one foot. 3. Knee up, ball high, land soft on 2 feet = 1 rep.",
   },
   "Ball Gather Jump": {
-    u: "",
+    u: "https://youtu.be/qGUAWY2iFyw",
     r: "1. Dribble in at today's pace. 2. Gather the ball as you plant both feet ahead. 3. Sink, then rise with the ball and reach high = 1 rep.",
   },
   "Loaded Plant-Position Iso": {
-    u: "",
+    u: "https://youtu.be/5hVaPNJUvLs",
     r: "1. Hold dumbbells (or a loaded backpack). 2. Step into a long split stance, front foot ahead, hips low. 3. Push both feet down and hold for the timer.",
   },
   "Max Rim/Target Touch": {
@@ -1578,23 +1578,90 @@ const DEMO_MAP = {
     u: "https://youtu.be/vCMmKAnkE70",
     r: "1. Stand sideways to anchored band. 2. Press straight out at chest height. 3. Hold still resisting twist for full timer = 1 rep.",
   },
+  /* Bodyweight swaps (spec 05 §7.3) */
+  "Tempo Squat": {
+    u: "https://youtu.be/-NXefli_faE",
+    r: "1. Feet shoulder-width, chest tall. 2. Sit down for 3s, pause 3s at the bottom. 3. Stand up fast = 1 rep.",
+  },
+  "SL Good Morning": {
+    u: "https://youtu.be/MMvgOrX7At4",
+    r: "1. Stand on one leg, hands on hips, knee soft. 2. Hinge forward, back leg straight behind, flat back. 3. Stand tall = 1 rep.",
+  },
+  "Snap-Down to Stick": {
+    u: "https://youtu.be/ZPXOms4Qoso",
+    r: "1. Rise tall on your toes, arms high. 2. Snap arms down and drop into a quarter-squat. 3. Land quiet, freeze 2s = 1 rep.",
+  },
+  "Glute Bridge March": {
+    u: "https://youtu.be/_VPcIP3usHQ",
+    r: "1. Lie on your back, bridge your hips up. 2. Lift one knee and hold 2s, hips level. 3. Switch legs = 1 rep.",
+  },
+  "Broad Jump to Stick": {
+    u: "https://youtu.be/Fhz-s_Hqo8I",
+    r: "1. Feet hip-width, swing arms back and sink. 2. Jump forward as far as you can. 3. Land soft on 2 feet, freeze 3s = 1 rep.",
+  },
+  "Tall-Kneeling Press": {
+    u: "https://youtu.be/6xwSx5CmACk",
+    r: "1. Kneel tall, hips squeezed, side-on to the anchor. 2. Press hands straight out from your chest. 3. Hold still, no twisting, for the timer.",
+  },
+  "Approach Footwork · Explainer": {
+    u: "https://youtu.be/7NqL8OelCR4",
+    r: "1. Mark a take-off spot. 2. Walk or jog in, make the last step long and low. 3. Land the first foot ahead of your hips, then switch lead leg = 1 rep.",
+  },
+  "Plant & Stick · Explainer": {
+    u: "https://youtu.be/risKwf7fbis",
+    r: "1. Approach at today's stage speed. 2. Long last step, plant the first foot ahead, second foot blocks. 3. Sink hips and freeze 2s, knees out = 1 rep.",
+  },
+  "Approach Jump & Reach · Explainer": {
+    u: "https://youtu.be/payi-29Q7nE",
+    r: "1. Approach at today's stage speed. 2. Plant ahead, sink, then drive up through both legs. 3. Reach high at the stated effort, land soft on 2 feet = 1 rep.",
+  },
+  "Plant & Go · Explainer": {
+    u: "https://youtu.be/dllhCH2pSnc",
+    r: "1. Approach at today's stage speed. 2. Long last step, plant ahead, sink. 3. Drive straight up hard and reach high, land soft = 1 rep.",
+  },
+  "Ball Gather · Explainer": {
+    u: "https://youtu.be/CGdY7tC3uAo",
+    r: "1. Dribble in at today's pace. 2. Gather the ball to your chest as you plant both feet. 3. Freeze 2s (or jump with the ball from Week 3) = 1 rep.",
+  },
+  "Ball Gather Jump · Explainer": {
+    u: "https://youtu.be/YzSXr6uNNVQ",
+    r: "1. Dribble in at today's pace. 2. Gather the ball as you plant both feet ahead. 3. Sink, then rise with the ball and reach high = 1 rep.",
+  },
+  "1-Foot Approach Jump · Explainer": {
+    u: "https://youtu.be/o4BZJSmzyjc",
+    r: "1. Approach like a layup. 2. Quick last step, plant one foot, drive the other knee up. 3. Reach high, land on 2 feet. Switch legs = 1 rep.",
+  },
+  "1-Foot Gather Layup Jump · Explainer": {
+    u: "https://youtu.be/N0yqOFD1ELQ",
+    r: "1. Dribble in. 2. Gather on the last two steps, take off from one foot. 3. Knee up, ball high, land soft on 2 feet = 1 rep.",
+  },
+  "Jump-and-Reach Test · Explainer": {
+    u: "https://youtu.be/5mI2ztFC4RA",
+    r: "1. Side-on to a wall, flat feet, reach one arm up and mark it. 2. Standing jump and touch: best of 3, 60s rest. 3. Approach jump and touch at your stage: best of 3, 90s rest.",
+  },
 };
 const DEMO_MATCH = [
+  [/tempo squat/i, ["Tempo Squat"]],
+  [/good morning/i, ["SL Good Morning"]],
+  [/snap-down/i, ["Snap-Down to Stick"]],
+  [/bridge march/i, ["Glute Bridge March"]],
+  [/broad jump/i, ["Broad Jump to Stick"]],
+  [/tall-kneeling/i, ["Tall-Kneeling Press"]],
   /* Block 2 drills first (spec 03), then Block 1: they must win over the generic rows below */
   [/max (rim|ball)/i, ["Max Rim/Target Touch"]],
-  [/plant & go/i, ["Plant & Go"]],
+  [/plant & go/i, ["Plant & Go", "Plant & Go · Explainer"]],
   [/rebound jump/i, ["Low Box Rebound Jump"]],
-  [/gather layup/i, ["1-Foot Gather Layup Jump"]],
-  [/1-foot approach/i, ["1-Foot Approach Jump"]],
-  [/ball gather (→|jump)/i, ["Ball Gather Jump"]],
+  [/gather layup/i, ["1-Foot Gather Layup Jump", "1-Foot Gather Layup Jump · Explainer"]],
+  [/1-foot approach/i, ["1-Foot Approach Jump", "1-Foot Approach Jump · Explainer"]],
+  [/ball gather (jump|→ (2-foot )?jump)/i, ["Ball Gather Jump", "Ball Gather Jump · Explainer"]],
   [/loaded plant/i, ["Loaded Plant-Position Iso"]],
-  [/2-foot approach/i, ["Approach Jump & Reach"]],
-  [/retest/i, ["Jump-and-Reach Test"]],
-  [/footwork/i, ["Approach Footwork"]],
-  [/ball gather/i, ["Ball Gather"]],
-  [/plant & stick/i, ["Plant & Stick"]],
-  [/jump-and-reach test/i, ["Jump-and-Reach Test"]],
-  [/sub-max approach/i, ["Approach Jump & Reach"]],
+  [/2-foot approach/i, ["Approach Jump & Reach", "Approach Jump & Reach · Explainer"]],
+  [/retest/i, ["Jump-and-Reach Test", "Jump-and-Reach Test · Explainer"]],
+  [/footwork/i, ["Approach Footwork", "Approach Footwork · Explainer"]],
+  [/ball gather/i, ["Ball Gather", "Ball Gather · Explainer"]],
+  [/plant & stick/i, ["Plant & Stick", "Plant & Stick · Explainer"]],
+  [/jump-and-reach (test|check)/i, ["Jump-and-Reach Test", "Jump-and-Reach Test · Explainer"]],
+  [/sub-max approach/i, ["Approach Jump & Reach", "Approach Jump & Reach · Explainer"]],
   [/step-down/i, ["Slow Eccentric Step-Down"]],
   [/split-stance/i, ["Split-Stance Plant Iso"]],
   [/calf raise/i, ["Heavy Slow Calf Raise"]],

@@ -263,18 +263,20 @@
   /* ---------- demo videos + 1-rep guides ---------- */
   const wl = (l) => (/^\d/.test(String(l)) ? l + " kg" : String(l).replace(/(\d[\d-]*)$/, "$1 kg"));
   function demoIds(i) {
-    if (i.e.bwd) return []; // no bodyweight videos yet
-    if (i.max) return ["3-Step Approach Max Jump (Wks 7-8 Green)"];
-    for (const m of DEMO_MATCH) if (m[0].test(i.name)) return m[1];
+    if (i.max && !i.e.bwd) return ["3-Step Approach Max Jump (Wks 7-8 Green)"];
+    const nm = i.e.bwd ? i.e.bwd.n : i.name; // BW swaps match on their own name (spec 05 §7.3)
+    for (const m of DEMO_MATCH) if (m[0].test(nm)) return m[1];
     return [];
   }
   const stepsOf = (txt) =>
     String(txt)
       .split(/\s+(?=\d\.\s)/)
       .map((s) => s.replace(/^\d\.\s*/, ""));
+  const isExpl = (id) => / · Explainer$/.test(id);
   function guideOf(i) {
-    if (i.e.bwd) return [{ id: "", steps: stepsOf(i.e.bwd.r), url: "" }];
-    return demoIds(i).map((id) => ({
+    const ids = demoIds(i).filter((id) => !isExpl(id)); // explainers share their demo's guide
+    if (i.e.bwd) return [{ id: ids[0] || "", steps: stepsOf(i.e.bwd.r), url: ids[0] ? DEMO_MAP[ids[0]].u : "" }];
+    return ids.map((id) => ({
       id,
       steps: stepsOf(DEMO_MAP[id].r),
       url: DEMO_MAP[id].u,
@@ -2137,7 +2139,7 @@
       id = ytId(url);
     const tabs =
       ids.length > 1
-        ? `<div class="flex flex-wrap gap-2 mb-2">${ids.map((x, j) => `<button data-act="demok" data-k="${j}" class="pbtn${j === k ? " pbtn-on" : ""}">${esc(x)}</button>`).join("")}</div>`
+        ? `<div class="flex flex-wrap gap-2 mb-2">${ids.map((x, j) => `<button data-act="demok" data-k="${j}" class="pbtn${j === k ? " pbtn-on" : ""}">${esc(isExpl(x) ? "Explainer" : ids.some(isExpl) ? "Demo" : x)}</button>`).join("")}</div>`
         : "";
     let body;
     if (navigator.onLine === false)
