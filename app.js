@@ -384,8 +384,8 @@
   }
   function profileCard() {
     const tb = (t) =>
-      `<button data-act="settrack" data-t="${t}" class="w-full rounded-xl border px-3 py-2 mb-2 font-semibold ${P.track === t ? "bg-hoop text-ink border-hoop" : "bg-ink border-line"}" style="text-align:left;min-height:48px">${esc(TRACKS[t])}${P.track === t ? " ✓" : ""}</button>`;
-    return `<section class="rounded-2xl bg-panel border border-line p-3 mb-3"><h2 class="font-bold mb-2">Athlete name &amp; gear track</h2><div class="flex gap-2"><input id="setName" type="text" maxlength="20" autocomplete="off" autocapitalize="words" value="${esc(P.name)}" placeholder="First name" class="min-w-0 flex-1 rounded-xl bg-ink border border-line px-3 font-semibold" style="height:48px"><button data-act="rename" class="rounded-xl bg-hoop text-ink font-bold px-4">Save</button></div><div class="mt-3">${tb("basic")}${tb("advanced")}</div><p class="text-xs text-slate-400">Renaming keeps your progress. Each gear track saves its own sets, weights and pain scores.</p></section>`;
+      `<button data-act="settrack" data-t="${t}" class="w-full rounded-xl border px-3 py-2 mb-2 font-semibold ${P.track === t ? "bg-gold text-ink border-gold" : "bg-ink border-trim"}" style="text-align:left;min-height:48px">${esc(TRACKS[t])}${P.track === t ? " " + ic("check", 14) : ""}</button>`;
+    return `<section class="rounded-2xl bg-glass border border-trim p-3 mb-3"><h2 class="font-bold mb-2">Athlete name &amp; gear track</h2><div class="flex gap-2"><input id="setName" type="text" maxlength="20" autocomplete="off" autocapitalize="words" value="${esc(P.name)}" placeholder="First name" class="min-w-0 flex-1 rounded-xl bg-ink border border-trim px-3 font-semibold" style="height:48px"><button data-act="rename" class="rounded-xl bg-gold text-ink font-bold px-4">Save</button></div><div class="mt-3">${tb("basic")}${tb("advanced")}</div><p class="text-xs text-ash">Renaming keeps your progress. Each gear track saves its own sets, weights and pain scores.</p></section>`;
   }
 
   /* ---------- program model ---------- */
@@ -1322,7 +1322,7 @@
   /* ---------- rest-day advisory ---------- */
   const ADVISORY = "Tip: 48h rest recommended between sessions";
   const advisoryHTML = () =>
-    `<div class="rounded-xl bg-yellow-400/15 border border-yellow-400 text-yellow-200 px-3 py-2 text-sm font-semibold mb-3">⚠️ ${ADVISORY}</div>`;
+    `<div class="rounded-xl bg-pamber/15 border border-pamber text-pamber px-3 py-2 text-sm font-semibold mb-3">${ic("warn", 14)} ${ADVISORY}</div>`;
 
   /* ---------- timer (rest + hold ring in the player) ---------- */
   const RC = 2 * Math.PI * 70;
@@ -1422,36 +1422,57 @@
     toast.t = setTimeout(() => t.classList.add("opacity-0"), 2200);
   }
   const chip = (t, c) =>
-    `<span class="inline-block rounded-full px-2.5 py-1 text-xs font-semibold ${c || "bg-panel2 text-slate-300"}">${t}</span>`;
+    `<span class="inline-block rounded-full px-2.5 py-1 text-xs font-semibold ${c || "bg-glass2 text-bone2"}">${t}</span>`;
   const CATS = { squat: "S", hinge: "H", plyo: "P", jump: "J", iso: "I", core: "C" };
   // Sprite cell from img/sheet_<n>.jpeg (3x3) over a CSS letter badge that shows if the sheet is missing.
   const thumb = (e, big) => {
     const p = e.sp;
     return `<span class="ex-thumb-wrap${big ? " ex-thumb-lg" : ""}" data-cat="${esc(CATS[e.cat] || "?")}">${p ? `<span class="ex-sprite" data-s="${p.sheet}" style="--c:${p.col};--r:${p.row}"></span>` : ""}</span>`;
   };
-  const icon = (p) =>
-    `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+  // Inline stroke icons (spec 05 §2.4): one map, no emoji anywhere in the UI.
+  const ICONS = {
+    absorb: '<path d="M7 4h10M7 20h10"/><path d="M8 7l8 2.5L8 12l8 2.5L8 17"/>',
+    bounce: '<path d="M3 19c2.5-11 8.5-11 11 0"/><circle cx="18.5" cy="17" r="2.2"/>',
+    engine: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+    core: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+    home: '<path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/>',
+    road: '<path d="M8 3 4 21M16 3l4 18"/><path d="M12 4v3M12 11v3M12 18v3"/>',
+    sliders: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+    close: '<path d="M6 6l12 12M18 6 6 18"/>',
+    back: '<path d="M15 5l-7 7 7 7"/>',
+    next: '<path d="M9 5l7 7-7 7"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+    play: '<path d="M8 5v14l11-7z"/>',
+    lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    warn: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/>',
+    stop: '<path d="M8 3h8l5 5v8l-5 5H8l-5-5V8z"/><path d="M8 12h8"/>',
+    game: '<circle cx="12" cy="12" r="5" fill="currentColor"/>',
+    prac: '<circle cx="12" cy="12" r="5"/><path d="M12 7a5 5 0 0 0 0 10z" fill="currentColor"/>',
+    star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+    bag: '<rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/>',
+    cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    ball: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18"/><path d="M5.6 5.6c3 3 3 9.8 0 12.8M18.4 5.6c-3 3-3 9.8 0 12.8"/>',
+    rise: '<path d="M12 20V5M6 11l6-6 6 6"/>',
+    ext: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  };
+  const ic = (k, sz, cls) =>
+    `<svg class="ic${cls ? " " + cls : ""}" width="${sz || 18}" height="${sz || 18}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k] || ""}</svg>`;
   const NAV = [
-    ["home", "Home", icon('<path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/>')],
-    ["progress", "Progress", icon('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>')],
-    [
-      "settings",
-      "Settings",
-      icon(
-        '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
-      ),
-    ],
+    ["home", "Home", "home"],
+    ["program", "Program", "road"],
+    ["settings", "Settings", "sliders"],
   ];
   function drawNav() {
-    const cur = ui.view === "plan" ? "home" : ui.view;
+    const cur = ui.view === "plan" ? "program" : ui.view;
     $("#nav").innerHTML = NAV.map(
       (n) =>
-        `<button data-act="tab" data-v="${n[0]}" class="flex flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-semibold ${cur === n[0] ? "text-hoop" : "text-slate-400"}" style="min-height:52px">${n[2]}${n[1]}</button>`,
+        `<button data-act="tab" data-v="${n[0]}" class="nav-b${cur === n[0] ? " nav-on" : ""}"${cur === n[0] ? ' aria-current="page"' : ""}>${ic(n[2], 22)}<span>${n[1]}</span></button>`,
     ).join("");
     $("#dock").style.display = ui.view === "player" ? "none" : "";
   }
   const h1 = (t, s) =>
-    `<h1 class="text-2xl font-extrabold tracking-tight">${t}</h1>${s ? `<p class="text-sm text-slate-400 mb-3">${s}</p>` : '<div class="mb-3"></div>'}`;
+    `<h1 class="h1">${t}</h1>${s ? `<p class="text-sm text-ash mb-3">${s}</p>` : '<div class="mb-3"></div>'}`;
 
   /* ---------- views ---------- */
   /* ---------- HOME ---------- */
@@ -1470,10 +1491,14 @@
       p = S.pain[sid];
     return `<button data-act="painsheet" data-sid="${sid}" class="pain-pill pain-${lv || "none"}">${lv ? "Pain " + p.v + " · " + lvTxt[lv] : "Pain?"}</button>`;
   }
+  // Week strip (spec 05 §3.1): tappable → Program Map. Week, theme, done count, the week's qualities, Mon–Sun ticks.
   function goalStrip(items) {
     const t = today(),
       n = items.filter((i) => S.done[i.sid]).length,
-      roll = rollPlan().filter((i) => i.week === S.week && i.phase === S.phase);
+      roll = rollPlan().filter((i) => i.week === S.week && i.phase === S.phase),
+      p2 = S.phase === "Phase 2",
+      th = !p2 && items[0] ? items[0].def.theme : "",
+      qs = Object.keys(QUAL).filter((q) => items.some((i) => i.def.ex.some((ex) => ex.ql === q)));
     const dots = "MTWTFSS"
       .split("")
       .map((l, k) => {
@@ -1482,20 +1507,36 @@
           plan = roll.some((i) => i.eff === dt),
           game = isGame(dt),
           prac = !game && isPractice(dt);
-        return `<div class="gd-col"><span class="gd ${done ? "gd-done" : plan ? "gd-plan" : game ? "gd-game" : prac ? "gd-prac" : ""} ${dt === t ? "gd-today" : ""}">${done ? "✓" : !plan && game ? "G" : !plan && prac ? "P" : ""}</span><span class="gd-l">${l}</span></div>`;
+        return `<span class="gd-col"><span class="gd ${done ? "gd-done" : plan ? "gd-plan" : game ? "gd-game" : prac ? "gd-prac" : ""} ${dt === t ? "gd-today" : ""}">${done ? ic("check", 14) : game ? ic("game", 12) : prac ? ic("prac", 12) : ""}</span><span class="gd-l">${l}</span></span>`;
       })
       .join("");
-    const js = S.phase === "Phase 2" ? jumpSummary() : null,
-      head =
-        S.phase === "Phase 2"
-          ? "Season week " + S.week + (js ? " · best " + js.best + " cm · gap " + gapTxt(js.best) : "")
-          : "Weekly goal";
-    return `<section class="goal"><div class="goal-h"><b>${esc(head)}</b><span class="tnum">${n}/${items.length}</span></div><div class="goal-row">${dots}</div></section>`;
+    const js = p2 ? jumpSummary() : null,
+      head = p2 ? "Season week " + S.week + (js ? " · best " + js.best + " cm" : "") : "Week " + S.week + " of 8" + (th ? " · " + th : "");
+    return `<button data-act="tab" data-v="program" class="goal" aria-label="Open the Program Map"><span class="goal-h"><b class="eyebrow">${esc(head)}</b><span class="goal-n tnum">${n}/${items.length}${ic("next", 14)}</span></span><span class="goal-q">${qs.map((q) => `<span class="goal-qi" title="${esc(QUAL[q].n)}">${ic(q, 15)}<i>${esc(QUAL[q].n)}</i></span>`).join("")}</span><span class="goal-row">${dots}</span></button>`;
+  }
+  // Quality rows (spec 05 §3.1 item 4): one row per quality, the day's exercises listed under it.
+  function qualRows(sid, def) {
+    const g = {};
+    def.ex.forEach((ex) => {
+      const i = exInfo(sid, ex),
+        q = QUAL[i.e.ql] ? i.e.ql : QUAL[ex.ql] ? ex.ql : "core";
+      (g[q] = g[q] || []).push({ i, full: setsOf(sid, i.e).filter(Boolean).length >= i.n });
+    });
+    return Object.keys(QUAL)
+      .filter((q) => g[q])
+      .map((q) => {
+        const xs = g[q],
+          all = xs.every((x) => x.full),
+          lock = xs.some((x) => x.i.lock === "red" || x.i.lock === "test"),
+          nx = xs.filter((x) => x.full).length;
+        return `<li class="qrow${all ? " q-done" : ""}"><span class="q-ic">${ic(q, 20)}</span><span class="q-b"><b>${esc(QUAL[q].n)}</b><span>${xs.map((x) => esc(shortN(x.i.name))).join(" · ")}</span></span><span class="q-st tnum">${all ? ic("check", 16) + "Done" : lock ? ic("lock", 16) : nx + "/" + xs.length}</span></li>`;
+      })
+      .join("");
   }
   function viewHome() {
     const items = curItems(),
       it = homeSession();
-    const top = `<div class="top"><div class="who"><span class="nm">🏀 ${esc(P.name || "Athlete")}</span><button data-act="tab" data-v="settings" class="trk">${esc(TRACKSHORT[P.track])}</button></div>${it ? painPill(it.sid) : ""}</div>`;
+    const top = `<div class="top"><div class="who"><span class="nm">${esc(P.name || "Athlete")}</span><button data-act="tab" data-v="settings" class="trk">${esc(TRACKSHORT[P.track])}</button></div>${it ? painPill(it.sid) : ""}</div>`;
     if (!it) return `<div class="home">${top}${goalStrip(items)}${weekDoneHTML()}</div>`;
     if (it.holds && !S.done[it.sid]) return `<div class="home">${top}${goalStrip(items)}${holdsCard(it)}</div>`;
     const sid = it.sid,
@@ -1506,47 +1547,42 @@
       done = !!S.done[sid],
       dl = deload();
     const when = done
-      ? "Done ✓"
+      ? "Done"
       : dt <= t
         ? "Ready today"
         : dt === addDays(t, 1)
           ? "Rest day · ready tomorrow"
           : "Rest day · ready " + fmt(dt);
-    const rows = def.ex
-      .map((ex) => {
-        const i = exInfo(sid, ex),
-          e = i.e,
-          full = setsOf(sid, e).filter(Boolean).length >= i.n;
-        return `<li class="ck${ex.ss ? " ck-ss" : ""}${full ? " ck-done" : ""}">${thumb(e)}<span class="ck-g">${esc(ex.g)}</span><span class="ck-n">${esc(shortN(i.name))}</span><span class="ck-t tnum">${i.lock === "red" || i.lock === "test" ? "🔒" : full ? "✓" : brief(e, i)}</span></li>`;
-      })
-      .join("");
     const gday = !done && ceilOf(sid) === "NONE",
-      why = done
+      scaled = done
         ? ""
         : gday
           ? "Game day · no session here. Move it."
           : [def.sc.moved ? "Week " + defOf(def.sc.moved).week + " test moved here" : "", forced(sid) ? "Full session (your override)" : scaleWhy(it, def.sc)]
               .filter(Boolean)
               .join(" · "),
-      btn = done ? "Review" : st.done > 0 ? "Resume" : "Begin Workout",
+      btn = done ? "Review" : st.done > 0 ? "Resume workout" : "Begin workout",
       spd = def.ex.some((ex) => withProfile(ex).spd) ? speedStage(sid) : 0;
     let banners = "";
-    if (dl.active)
-      banners += `<div class="note-amber">Growth deload · jumps −35% until ${fmt(dl.end)}</div>`;
-    if (rollPlan().some((x) => x.warn)) banners += `<div class="note-yellow">⚠️ ${ADVISORY}</div>`;
+    if (dl.active) banners += `<div class="note-amber">Growth deload · jumps −35% until ${fmt(dl.end)}</div>`;
+    if (rollPlan().some((x) => x.warn)) banners += `<div class="note-yellow">${ic("warn", 14)} ${ADVISORY}</div>`;
     if (isGame(t)) banners += `<div class="note-game">Game day today · no training. Play well!</div>`;
     else if (isPractice(t)) banners += `<div class="note-game">Practice today · only a primer, before practice.</div>`;
     if (def.monthly && !done) banners += `<div class="note-game">Monthly check today${heightDue() ? " · log your height too" : ""}</div>`;
     // Override (spec 04 §4.4): only a load-management scale-down, never a game day or a safety rule.
     const canForce = !done && !gday && def.sc.scaled && !forced(sid) && dt <= t && ceilOf(sid, true, true) !== "FULL",
       extra =
-        (canForce ? `<button data-act="force" data-sid="${sid}" class="lnk">Do full session anyway</button>` : "") +
-        (!done && S.phase === "Phase 2" && def.sc.ceil === "ISO" ? `<button data-act="begin" data-sid="${holdsSid(S.week)}" class="lnk">8-min Holds routine</button>` : "");
+        (canForce ? `<button data-act="force" data-sid="${sid}" class="lnk lnk-gold">Do full session anyway</button>` : "") +
+        (!done && S.phase === "Phase 2" && def.sc.ceil === "ISO" ? `<button data-act="begin" data-sid="${holdsSid(S.week)}" class="lnk lnk-gold">8-min Holds routine</button>` : "");
     const back =
       ui.focus && ui.focus === sid && (!nextItem() || nextItem().sid !== sid)
-        ? `<button data-act="unfocus" class="lnk">← Next up</button>`
+        ? `<button data-act="unfocus" class="lnk">${ic("back", 14)} Next up</button>`
         : "";
-    return `<div class="home">${top}${goalStrip(items)}${banners}<section class="today"><div class="today-h"><div class="min-w-0"><div class="today-t">${esc(sessTitle(it))}</div><div class="today-s">${esc(when)}${S.overrides[sid] ? " · moved" : !done && it.base && it.eff > it.base ? (it.eff > t ? " · spaced for rest" : " · rolled forward") : ""}</div></div>${chip(def.mins + " min", "bg-hoop/20 text-hoop")}</div>${why ? `<div class="today-why">${esc(why)}</div>` : ""}<ul class="cks">${rows}</ul>${spd ? `<div class="gear">Approach speed · ${esc(stageTxt(spd))}</div>` : ""}<div class="gear">🎒 ${esc(def.eq)}</div>${gday ? `<button data-act="move" data-sid="${sid}" class="cta">Move day</button>` : `<button data-act="begin" data-sid="${sid}" class="cta">${btn}</button>`}<div class="links">${extra}${back}<button data-act="tab" data-v="plan" class="lnk">📅 Plan &amp; move day</button><button data-act="games" class="lnk">🏀 Games &amp; practices</button></div></section></div>`;
+    const pos = ordered().findIndex((x) => x.sid === sid) + 1,
+      eyebrow = S.phase === "Phase 1" && pos > 0 ? "Today · session " + pos + " of 24" : "Today · season week " + S.week,
+      pills = [def.mins + " min", st.cPlan ? st.cPlan + " jumps" : "", def.eq].filter(Boolean).map((x) => `<span class="pill">${esc(x)}</span>`).join(""),
+      note = !done && !gday ? String(def.note || "").split(/(?<=\.)\s/)[0] : "";
+    return `<div class="home">${top}${goalStrip(items)}${banners}<section class="today"><div class="eyebrow">${esc(eyebrow)} · ${esc(when)}${S.overrides[sid] ? " · moved" : !done && it.base && it.eff > it.base ? (it.eff > t ? " · spaced for rest" : " · rolled forward") : ""}</div><div class="today-t">${esc(def.title || sessTitle(it))}</div><div class="pills">${pills}</div>${note ? `<p class="today-note">${esc(note)}</p>` : ""}${scaled ? `<div class="today-why">${ic("warn", 14)} ${esc(scaled)}</div>` : ""}${extra ? `<div class="links links-l">${extra}</div>` : ""}<ul class="qrows">${qualRows(sid, def)}</ul>${spd ? `<div class="gear">Approach speed · ${esc(stageTxt(spd))}</div>` : ""}${gday ? `<button data-act="move" data-sid="${sid}" class="cta">Move day</button>` : `<button data-act="begin" data-sid="${sid}" class="cta">${btn}</button>`}<div class="links">${back}<button data-act="tab" data-v="plan" class="lnk">${ic("cal", 14)} Plan &amp; move days</button><button data-act="games" class="lnk">${ic("ball", 14)} Games &amp; practices</button></div></section></div>`;
   }
 
   // Full week (spec 04 §4.2 step 5): no day fits Micro A, so the week runs as the 8-min Holds routine.
@@ -1554,7 +1590,7 @@
     const hs = holdsSid(it.week),
       done = !!S.done[hs],
       rows = HOLDS.ex.map((ex) => `<li class="ck">${thumb(ex)}<span class="ck-g">${esc(ex.g)}</span><span class="ck-n">${esc(shortN(ex.n))}</span><span class="ck-t tnum">${ex.s}×${ex.t}s${perTxt(ex)}</span></li>`).join("");
-    return `<section class="today"><div class="today-h"><div class="min-w-0"><div class="today-t">Full week · holds only</div><div class="today-s">Season week ${it.week} · games and practices fill every day</div></div>${chip(HOLDS.mins + " min", "bg-hoop/20 text-hoop")}</div><div class="today-why">${done ? "Holds done ✓ · rest up for the games" : "Keep the tendons loaded without adding jumps"}</div><ul class="cks">${rows}</ul><button data-act="begin" data-sid="${hs}" class="cta">${done ? "Review" : "Begin Holds"}</button><div class="links"><button data-act="move" data-sid="${it.sid}" class="lnk">Move Micro A anyway</button><button data-act="games" class="lnk">🏀 Games &amp; practices</button></div></section>`;
+    return `<section class="today"><div class="today-h"><div class="min-w-0"><div class="today-t">Full week · holds only</div><div class="today-s">Season week ${it.week} · games and practices fill every day</div></div>${chip(HOLDS.mins + " min", "bg-gold/20 text-gold-hi")}</div><div class="today-why">${done ? "Holds done · rest up for the games" : "Keep the tendons loaded without adding jumps"}</div><ul class="cks">${rows}</ul><button data-act="begin" data-sid="${hs}" class="cta">${done ? "Review" : "Begin Holds"}</button><div class="links"><button data-act="move" data-sid="${it.sid}" class="lnk">Move Micro A anyway</button><button data-act="games" class="lnk">${ic("ball", 14)} Games &amp; practices</button></div></section>`;
   }
   const heightDue = () => {
     const h = S.heights.slice().sort((a, b) => (a.d < b.d ? -1 : 1)).pop();
@@ -1564,7 +1600,7 @@
     const p = rollPlan().find((x) => x.sid === sid),
       c = ceilOf(sid, true, true),
       why = (p && p.eff === today() && p.why) || allowance(today()).why || "Lighter day";
-    return `<div class="flex items-center justify-between mb-2"><h2 class="text-lg font-extrabold">Load warning</h2><button data-act="close" class="px-3 text-slate-400" aria-label="Close">✕</button></div><p class="text-sm text-slate-300">${esc(why)}: the engine set today to the <b>${esc(ALLOW_TXT[c])}</b> version. Continue with the full session?</p><p class="text-xs text-slate-400 mt-2">This is logged. Pain checks, the growth deload, tests and Max Touch gates still apply.</p><div class="grid grid-cols-2 gap-2 mt-3"><button data-act="close" class="rounded-xl border border-line font-semibold" style="min-height:48px">Cancel</button><button data-act="forcego" data-sid="${sid}" class="rounded-xl bg-hoop text-ink font-bold" style="min-height:48px">Continue</button></div>`;
+    return `<div class="flex items-center justify-between mb-2"><h2 class="text-lg font-extrabold">Load warning</h2><button data-act="close" class="sh-x" aria-label="Close">${ic("close", 20)}</button></div><p class="text-sm text-bone2">${esc(why)}: the engine set today to the <b>${esc(ALLOW_TXT[c])}</b> version. Continue with the full session?</p><p class="text-xs text-ash mt-2">This is logged. Pain checks, the growth deload, tests and Max Touch gates still apply.</p><div class="grid grid-cols-2 gap-2 mt-3"><button data-act="close" class="rounded-xl border border-trim font-semibold" style="min-height:48px">Cancel</button><button data-act="forcego" data-sid="${sid}" class="rounded-xl bg-gold text-ink font-bold" style="min-height:48px">Continue</button></div>`;
   }
 
   /* ---------- PLAYER (one exercise per screen) ---------- */
@@ -1620,7 +1656,7 @@
       b = (y, t, on) =>
         `<button data-act="clean" data-sid="${sid}" data-o="${esc(i.e.o)}" data-y="${y}" class="pbtn${on ? " pbtn-on" : ""}">${t}</button>`;
     const go = i.e.gate === "go";
-    return `<div class="tap"><b>${go ? "Every plant ahead, no stutter, landed quiet?" : "All reps stuck clean?"}</b><span class="tap-s">${go ? "Plant ahead, sink, drive up. Quiet 2-foot landing." : "Frozen 2s, no extra step, knees over toes."}</span><div class="tap-row">${b(1, "✓ Yes", v === true)}${b(0, "✗ Not yet", v === false)}</div><span class="tap-s">${esc(st)}</span></div>`;
+    return `<div class="tap"><b>${go ? "Every plant ahead, no stutter, landed quiet?" : "All reps stuck clean?"}</b><span class="tap-s">${go ? "Plant ahead, sink, drive up. Quiet 2-foot landing." : "Frozen 2s, no extra step, knees over toes."}</span><div class="tap-row">${b(1, ic("check", 16) + " Yes", v === true)}${b(0, ic("close", 16) + " Not yet", v === false)}</div><span class="tap-s">${esc(st)}</span></div>`;
   }
   function finishHTML(sid, def) {
     const st = stats(sid, def),
@@ -1629,7 +1665,7 @@
         .filter((i) => tapOpen(sid, i) && S.clean[bwKey(sid, i.e.o)] === undefined)
         .map((i) => cleanCard(sid, i))
         .join("");
-    return `<div class="pl pl-fin"><div class="fin-ic">💪</div><h1 class="text-2xl font-extrabold">Session complete!</h1><p class="text-slate-300 mt-1">${st.done}/${st.total} sets${st.cDone ? " · " + st.cDone + " plyo contacts" : ""}</p><p class="text-sm text-slate-400 mt-2">Rest up, eat protein, sleep 8.5+ hours.</p>${taps ? `<div class="mt-4">${taps}</div>` : ""}<button data-act="finish" class="cta mt-4">Back to Home</button></div>`;
+    return `<div class="pl pl-fin"><div class="fin-ic">${ic("star", 44)}</div><h1 class="h1">Session complete</h1><p class="text-bone2 mt-1">${st.done}/${st.total} sets${st.cDone ? " · " + st.cDone + " plyo contacts" : ""}</p><p class="text-sm text-ash mt-2">Rest up, eat protein, sleep 8.5+ hours.</p>${taps ? `<div class="mt-4">${taps}</div>` : ""}<button data-act="finish" class="cta mt-4">Back to Home</button></div>`;
   }
   // Max Touch aim line (spec 03 §6.5.4): 2–5 cm above the best touch so far.
   function aimTxt() {
@@ -1639,7 +1675,7 @@
   // Best-touch input after the last Max Touch set → S.touches (spec 03 §6.4).
   function touchForm(sid, ex) {
     const t = S.touches.find((x) => x.sid === sid && x.o === ex.o);
-    return `<label class="kgrow"><input id="touchCm" type="number" inputmode="decimal" step="0.5" min="150" max="400" placeholder="cm" value="${t ? t.cm : ""}" class="kgin"><span class="text-sm text-slate-400">best touch</span><button data-act="touch" data-sid="${sid}" data-o="${esc(ex.o)}" class="pbtn">${t ? "Update" : "Save"}</button></label>`;
+    return `<label class="kgrow"><input id="touchCm" type="number" inputmode="decimal" step="0.5" min="150" max="400" placeholder="cm" value="${t ? t.cm : ""}" class="kgin"><span class="text-sm text-ash">best touch</span><button data-act="touch" data-sid="${sid}" data-o="${esc(ex.o)}" class="pbtn">${t ? "Update" : "Save"}</button></label>`;
   }
   function recordTouch(sid, ex, v) {
     const cm = Math.round(parseFloat(String(v).replace(",", ".")) * 10) / 10;
@@ -1687,17 +1723,17 @@
       locked = !!i.lock,
       canBw = !!bwDef(ex0),
       ids = demoIds(i);
-    const chips = [chip((ex.ss ? "Superset " : "Block ") + esc(ex.g), "bg-panel2 text-slate-300")];
-    if (ex.bwd) chips.push(chip("Bodyweight mode", "bg-emerald-500/20 text-emerald-300"));
-    if (i.max) chips.push(chip("MAX INTENT", "bg-hoop text-ink"));
-    if (i.stage) chips.push(chip(esc(stageTxt(i.stage)), "bg-hoop/20 text-hoop"));
-    if (i.extra) chips.push(chip("Extra 45s hold", "bg-amber-400 text-ink"));
-    if (isPlyo(ex)) chips.push(chip(i.cps + " contacts/set", "bg-hoop/20 text-hoop"));
+    const chips = [chip((ex.ss ? "Superset " : "Block ") + esc(ex.g), "bg-glass2 text-bone2")];
+    if (ex.bwd) chips.push(chip("Bodyweight mode", "bg-pgreen/20 text-pgreen"));
+    if (i.max) chips.push(chip("MAX INTENT", "bg-gold text-ink"));
+    if (i.stage) chips.push(chip(esc(stageTxt(i.stage)), "bg-gold/20 text-gold-hi"));
+    if (i.extra) chips.push(chip("Extra 45s hold", "bg-pamber text-ink"));
+    if (isPlyo(ex)) chips.push(chip(i.cps + " contacts/set", "bg-gold/20 text-gold-hi"));
     if (tempoOf(i)) chips.push(chip(esc(tempoOf(i))));
     if (loaded) chips.push(chip("Target: " + esc(wl(ex.l))));
     else if (ex.l && ex.l !== "BW") chips.push(chip(esc(ex.l)));
     const idle = locked
-      ? ["🔒", "LOCKED"]
+      ? ["–", "LOCKED"]
       : sec
         ? [i.tgt + "s", "TAP TO HOLD"]
         : i.rest > 0
@@ -1706,7 +1742,7 @@
     const arcC = RC.toFixed(1);
     const ringHTML = `<button id="ring" data-act="ring" data-idle="${esc(idle[0])}" data-sub="${idle[1]}" class="ring-btn" aria-label="Timer"><svg viewBox="0 0 176 176" width="176" height="176"><circle cx="88" cy="88" r="70" class="ring-track"/><circle id="ringArc" cx="88" cy="88" r="70" class="ring-arc" stroke-dasharray="${arcC}" stroke-dashoffset="${arcC}" transform="rotate(-90 88 88)"/></svg><span id="ringTxt" class="ring-txt tnum">${esc(idle[0])}</span><span id="ringSub" class="ring-sub">${idle[1]}</span></button>`;
     const tgtBox = `<div class="pbox"><div class="pbox-l">TARGET</div><div class="pbox-v tnum">${i.f < 1 ? `<s class="pbox-old">${esc(ex.t)}</s>` : ""}${esc(i.tgt)}</div><div class="pbox-u">${sec ? "sec" : "reps"}${ex.per ? " / " + esc(ex.per) : ""}</div></div>`;
-    const setBox = `<div class="pbox"><div class="pbox-l">${k >= ex.s ? "EXTRA" : "SET"}</div><div class="pbox-v tnum">${k + 1}/${i.n}</div><div class="pbox-u">${all ? "all done ✓" : "to go: " + (i.n - rec.filter(Boolean).length)}</div></div>`;
+    const setBox = `<div class="pbox"><div class="pbox-l">${k >= ex.s ? "EXTRA" : "SET"}</div><div class="pbox-v tnum">${k + 1}/${i.n}</div><div class="pbox-u">${all ? "all done" : "to go: " + (i.n - rec.filter(Boolean).length)}</div></div>`;
     const dots = Array.from(
       { length: i.n },
       (_, j) =>
@@ -1714,11 +1750,11 @@
     ).join("");
     let low = "";
     if (i.lock === "red")
-      low = `<div class="stop"><b>🛑 STOP — no jumping today</b><span>${esc((activeData().guardrails.find((g) => g.l === "Red") || {}).a || "")}</span><span>Tell your parent or coach now.</span></div>`;
+      low = `<div class="stop"><b>${ic("stop", 18)} Stop: no jumping today</b><span>${esc((activeData().guardrails.find((g) => g.l === "Red") || {}).a || "")}</span><span>Tell your parent or coach now.</span></div>`;
     else if (i.lock === "gate")
-      low = `<div class="gate">🔒 Log your pain check to unlock jumps.<button data-act="painsheet" data-sid="${sid}" class="pbtn">Pain?</button></div>`;
+      low = `<div class="gate">${ic("lock", 16)} Log your pain check to unlock jumps.<button data-act="painsheet" data-sid="${sid}" class="pbtn">Pain?</button></div>`;
     else if (i.lock === "test")
-      low = `<div class="gate">🔒 ${deload().active ? "Growth deload on" : "Pain must be Green"}: no test today. It moves to your next full day.</div>`;
+      low = `<div class="gate">${ic("lock", 16)} ${deload().active ? "Growth deload on" : "Pain must be Green"}: no test today. It moves to your next full day.</div>`;
     else if (ex.test) low = testForm(sid, ex);
     else {
       low = `<div class="dots">${dots}</div>`;
@@ -1727,40 +1763,102 @@
       else if (i.maxWhy && i.maxWhy !== "Max from Week 7") low += `<div class="aim aim-off">Sub-max today · ${esc(i.maxWhy)}</div>`;
       if (i.max && i.e.touch && all) low += touchForm(sid, i.e);
       if (loaded)
-        low += `<label class="kgrow"><input data-act="kg" data-sid="${sid}" data-o="${esc(ex.o)}" data-k="${k}" type="text" inputmode="decimal" autocomplete="off" placeholder="${esc(S.lastKg[ex.n] || ex.l)}" value="${esc(kgs[k] || "")}" class="kgin"><span class="text-sm text-slate-400">kg lifted</span></label>`;
+        low += `<label class="kgrow"><input data-act="kg" data-sid="${sid}" data-o="${esc(ex.o)}" data-k="${k}" type="text" inputmode="decimal" autocomplete="off" placeholder="${esc(S.lastKg[ex.n] || ex.l)}" value="${esc(kgs[k] || "")}" class="kgin"><span class="text-sm text-ash">kg lifted</span></label>`;
     }
     const vid = ids.findIndex((id) => DEMO_MAP[id].u); // guide-only drills (no URL yet) get no Demo pill
-    const pills = `${vid >= 0 ? `<button data-act="demo" data-k="${vid}" class="pbtn">▶ Demo</button>` : ""}${canBw ? `<button data-act="bw" class="pbtn${ex.bwd ? " pbtn-on" : ""}">BW</button>` : ""}<button data-act="guide" class="pbtn">ⓘ Guide</button>`;
+    const pills = `${vid >= 0 ? `<button data-act="demo" data-k="${vid}" class="pbtn">${ic("play", 14)} Demo</button>` : ""}${canBw ? `<button data-act="bw" class="pbtn${ex.bwd ? " pbtn-on" : ""}">BW</button>` : ""}<button data-act="guide" class="pbtn">${ic("info", 14)} Guide</button>`;
     const pre = PILLS.map(
       (p) => `<button data-act="timer" data-p="${p}" class="pre">${p}s</button>`,
     ).join("");
-    const main = i.lock === "red" ? "Locked" : all ? "Next ▸" : ex.test && !locked ? "Save Test" : "Complete Set";
-    return `<div class="pl"><div class="pl-top"><button data-act="plback" class="pl-back" aria-label="Back">←</button><div class="pl-title">${esc(shortN(i.name))}</div><div class="pl-cnt tnum">${pl.idx + 1} of ${N}</div></div><div class="pl-head"><div class="flex flex-wrap justify-center gap-1.5">${chips.join("")}</div><p class="pl-cue">${esc(i.cue)}</p></div><div class="pl-art">${thumb(ex, 1)}</div><div class="pl-mid">${tgtBox}${ringHTML}${setBox}</div>${low}<div class="pl-pills">${pills}</div><div class="pl-pre"><span>Rest</span>${pre}</div></div><div class="pl-bar dock-b"><button data-act="plprev" class="bar-s" ${pl.idx === 0 ? "disabled" : ""}>◂ Prev</button><button data-act="plset" class="bar-p${i.lock === "red" ? " bar-off" : ""}">${main}</button><button data-act="plnext" class="bar-s" ${pl.idx >= N - 1 ? "disabled" : ""}>Next ▸</button></div>`;
+    const main = i.lock === "red" ? "Locked" : all ? "Next" : ex.test && !locked ? "Save Test" : "Complete Set";
+    const qk = QUAL[ex.ql] ? ex.ql : QUAL[ex0.ql] ? ex0.ql : "",
+      d0 = defOf(sid),
+      ctx = d0 ? (d0.phase === "Phase 1" ? "Week " + d0.week + " · " + d0.theme : d0.title) : "",
+      nx0 = def.ex[pl.idx + 1],
+      nx = nx0 && exInfo(sid, nx0),
+      upnext = nx ? `<div class="upnext">${thumb(nx.e)}<span class="upnext-b"><span class="eyebrow">Up next</span><b>${esc(shortN(nx.name))}</b></span><span class="upnext-t tnum">${esc(brief(nx.e, nx))}</span></div>` : "";
+    return `<div class="pl"><div class="pl-top"><button data-act="plback" class="pl-back" aria-label="Back">${ic("back", 24)}</button><div class="pl-ctx eyebrow">${esc(ctx)}</div><div class="pl-cnt tnum">${pl.idx + 1} of ${N}</div></div><div class="pl-head">${qk ? `<div class="pl-q">${ic(qk, 16)}<span>${esc(QUAL[qk].n)}</span></div>` : ""}<h1 class="pl-title">${esc(shortN(i.name))}</h1>${qk ? `<p class="pl-court"><b>On court:</b> ${esc(QUAL[qk].court)}</p>` : ""}<div class="flex flex-wrap justify-center gap-1.5 mt-2">${chips.join("")}</div></div><div class="pl-art">${thumb(ex, 1)}</div><div class="pl-mid">${tgtBox}${ringHTML}${setBox}</div><div class="pl-pills">${pills}</div><p class="pl-cue">${esc(i.cue)}</p>${low}<div class="pl-pre"><span>Rest</span>${pre}</div>${upnext}</div><div class="pl-bar dock-b"><button data-act="plprev" class="bar-s" ${pl.idx === 0 ? "disabled" : ""}>${ic("back", 16)} Prev</button><button data-act="plset" class="bar-p${i.lock === "red" ? " bar-off" : ""}">${main}</button><button data-act="plnext" class="bar-s" ${pl.idx >= N - 1 ? "disabled" : ""}>Next ${ic("next", 16)}</button></div>`;
   }
 
   function weekDoneHTML() {
     const last = S.phase === "Phase 1" && S.week >= 8;
     const btn = last ? "Start Phase 2 · In-Season" : "Start Week " + (S.week + 1);
-    return `${h1("Week done 🎉", weekLabel())}<div class="rounded-2xl bg-panel border border-line p-5 text-center"><div class="text-5xl mb-2">🏀</div><p class="font-semibold">Every session this week is finished.</p><p class="text-sm text-slate-400 mt-1">Rest up, eat protein, sleep 8.5+ hours.</p><button data-act="nextweek" class="mt-4 w-full rounded-xl bg-hoop text-ink font-extrabold text-lg">${btn}</button></div>`;
+    return `${h1("Week done", weekLabel())}<div class="glass p-5 text-center"><div class="big-ic">${ic("ball", 48)}</div><p class="font-semibold">Every session this week is finished.</p><p class="text-sm text-ash mt-1">Rest up, eat protein, sleep 8.5+ hours.</p><button data-act="nextweek" class="cta mt-4">${btn}</button></div>`;
   }
 
-  /* ---------- PLAN ---------- */
-  function roadmapHTML() {
-    const fi = finishInfo(),
-      p1 = S.phase === "Phase 1";
-    const wk = Array.from({ length: 8 }, (_, i) => {
-      const w = i + 1,
-        full = weekSessions("Phase 1", w).every((x) => S.done[x.sid]),
-        cur = p1 && S.week === w;
-      return `<span class="rw${full ? " rw-done" : ""}${cur ? " rw-cur" : ""}">${full ? "✓" : w}${w >= 7 ? '<i class="rw-max">⚡</i>' : ""}</span>`;
-    }).join("");
-    if (fi.p2) return seasonMapHTML();
-    const fin = fi.p2
-      ? ""
-      : fi.complete
-        ? `<div class="road-fin"><span>Phase 1 finished</span><b>${fi.date ? fmt(fi.date) : "🎉"} 🎉</b></div>`
-        : `<div class="road-fin"><span>Projected finish</span><b>${fmt(fi.date)}</b><em>${fi.left} session${fi.left === 1 ? "" : "s"} left · about ${fi.weeks} wk${fi.weeks === 1 ? "" : "s"}</em></div>`;
-    return `<section class="road"><div class="road-h"><b>Roadmap</b><span>${esc(weekLabel())}</span></div><div class="road-blocks"><span>Block 1 · build</span><span>Block 2 · jump ⚡ = max test</span></div><div class="road-grid">${wk}</div>${fin}<div class="road-p2">Then Phase 2 in-season: Micro A + Micro B, 13 min each, every week.</div></section>`;
+  /* ---------- PROGRAM MAP (spec 05 §3.3) ---------- */
+  // Quality meters: logged sets / planned sets per quality across the phase so far.
+  function qualMeters() {
+    const tot = {},
+      dn = {};
+    ordered().forEach((it) =>
+      it.def.ex.forEach((ex) => {
+        const q = ex.ql;
+        if (!QUAL[q]) return;
+        tot[q] = (tot[q] || 0) + (ex.s || 1);
+        dn[q] = (dn[q] || 0) + Math.min(ex.s || 1, ((S.sets[it.sid] || {})[ex.o] || []).filter(Boolean).length);
+      }),
+    );
+    return Object.keys(QUAL)
+      .map((q) => {
+        const p = tot[q] ? Math.round((100 * (dn[q] || 0)) / tot[q]) : 0;
+        return `<div class="qm"><div class="qm-h">${ic(q, 18)}<b>${esc(QUAL[q].n)}</b><span class="tnum">${p}%</span></div><div class="meter"><i style="width:${p}%"></i></div><p>${esc(QUAL[q].court)}</p></div>`;
+      })
+      .join("");
+  }
+  function weekRow(w) {
+    const ss = weekSessions("Phase 1", w),
+      nd = ss.filter((x) => S.done[x.sid]).length,
+      full = nd === ss.length,
+      p1 = S.phase === "Phase 1",
+      cur = p1 && S.week === w,
+      locked = p1 && w > S.week,
+      W = WEEKS[w] || {};
+    return `<button data-act="week" data-w="${w}" class="wk-row${cur ? " wk-cur" : ""}${locked ? " wk-lock" : ""}"><span class="wk-n${full ? " wk-done" : ""}">${full ? ic("check", 16) : w}</span><span class="wk-b"><b>${esc(ss[0].def.theme)}</b><span>${esc(W.goal || "")}</span>${W.lock && !full ? `<em>${ic("lock", 12)} ${esc(W.lock)}</em>` : ""}</span><span class="wk-r tnum">${nd}/${ss.length}${ic("next", 14)}</span></button>`;
+  }
+  function viewProgram() {
+    const pp = phaseProgress(),
+      fi = finishInfo(),
+      p2 = S.phase === "Phase 2",
+      cw = weekSessions("Phase 1", S.week)[0],
+      th = !p2 && cw ? cw.def.theme : "";
+    const stat = (v, l) => `<div class="stat"><b class="tnum">${v}</b><span>${esc(l)}</span></div>`;
+    let h = `<div class="eyebrow">Program</div><h1 class="h1">The road to the rim</h1>`;
+    h += `<div class="stats">${stat(p2 ? "Wk " + S.week : S.week + "<i>/8</i>", p2 ? "Season week" : th || "Week")}${stat(pp.done + "<i>/" + pp.total + "</i>", "Sessions done")}${p2 ? stat(streak(), "In a row") : stat(fi.complete ? "Done" : esc(fmt(fi.date)), fi.complete ? "Phase 1" : "Finish date")}</div>`;
+    h += `<section class="glass p-3 mb-3"><h2 class="h2 mb-2">Your four qualities</h2><div class="qms">${qualMeters()}</div></section>`;
+    h += jumpCard();
+    if (p2) h += seasonMapHTML();
+    h += `<section class="glass p-3 mb-3"><h2 class="h2">Block 1 · Build</h2><div class="wk-list">${[1, 2, 3, 4].map(weekRow).join("")}</div><h2 class="h2 mt-3">Block 2 · Launch</h2><div class="wk-list">${[5, 6, 7, 8].map(weekRow).join("")}</div><h2 class="h2 mt-3">Phase 2 · In-season</h2><p class="text-sm text-ash mt-1">${p2 ? "Micro A keeps the engine, Micro B primes before practice. Max week every second week." : "After Week 8: Micro A + Micro B, about 15 min each, every week of the season."}</p></section>`;
+    h += `<div class="links mb-3"><button data-act="tab" data-v="plan" class="lnk">${ic("cal", 14)} Day-by-day plan</button><button data-act="games" class="lnk">${ic("ball", 14)} Plan &amp; move days</button></div>`;
+    h += heightCard() + recoveryCard();
+    return h;
+  }
+  // Week detail sheet (spec 05 §3.4).
+  function weekSheet(w) {
+    const ss = weekSessions("Phase 1", w);
+    if (!ss.length) return "";
+    const W = WEEKS[w] || {},
+      d0 = ss[0].def,
+      t = today(),
+      roll = rollPlan(),
+      cur = S.phase === "Phase 1" && S.week === w,
+      qs = Object.keys(QUAL).filter((q) => ss.some((x) => x.def.ex.some((ex) => ex.ql === q))),
+      nx = weekSessions("Phase 1", w + 1)[0];
+    const rows = ss
+      .map((it) => {
+        const done = S.done[it.sid],
+          r = roll.find((x) => x.sid === it.sid),
+          st = stats(it.sid, runDef(it.sid)),
+          date = done || (r && r.eff) || "",
+          status = done ? "Done" : st.done > 0 ? "In progress" : r ? (r.eff <= t ? "Ready" : "Planned") : S.phase === "Phase 1" && w > S.week ? "Locked" : "Not done",
+          open = cur || r;
+        const btns =
+          (open ? `<button data-act="open" data-sid="${it.sid}" class="btn-s">${st.done > 0 && !done ? "Resume" : "View"}</button>` : "") +
+          (r && !done ? `<button data-act="move" data-sid="${it.sid}" class="btn-s">Move</button>` : "");
+        return `<div class="ws-row"><div class="ws-d"><b>${esc(it.def.day)}</b><span>${date ? esc(fmt(date)) : ""}</span></div><div class="ws-m"><b>${esc(it.def.title)}</b><span class="${done ? "text-gold-hi" : "text-ash"}">${done ? ic("check", 12) + " " : ""}${status}</span></div><div class="ws-b">${btns}</div></div>`;
+      })
+      .join("");
+    return `<div class="sh-h"><div><div class="eyebrow">Week ${w} · ${esc(d0.block)}</div><h2 class="sh-t">${esc(d0.theme)}</h2></div><button data-act="close" class="sh-x" aria-label="Close">${ic("close", 20)}</button></div><div class="pills mb-3">${qs.map((q) => `<span class="pill">${ic(q, 13)} ${esc(QUAL[q].n)}</span>`).join("")}</div><h3 class="h3">What changes</h3><p class="text-sm text-bone2 mb-3">${esc(W.changes || "")}</p><h3 class="h3">On court</h3><p class="text-sm text-bone2 mb-3">${esc(W.court || "")}</p>${W.lock ? `<p class="text-xs text-ash mb-3">${ic("lock", 12)} ${esc(W.lock)}</p>` : ""}<div class="ws">${rows}</div>${nx ? `<p class="text-sm text-ash mt-3">Next week · <b class="text-bone">${esc(nx.def.theme)}</b></p>` : `<p class="text-sm text-ash mt-3">Next · Phase 2 in-season</p>`}`;
   }
   // In-season map (spec 04 §6.4.5): this week and the next 2, game ● / practice ◐ / session ★ per day,
   // ⚠ where an override was logged; header = season week · best touch · dunk gap.
@@ -1777,12 +1875,12 @@
       const cells = DAYS.map((dn, j) => {
         const d = addDays(mon, j),
           sess = Object.keys(S.done).some((x) => S.done[x] === d) || roll.some((r) => r.eff === d && !r.holds),
-          ic = (isGame(d) ? "●" : "") + (isPractice(d) ? "◐" : "") + (sess ? "★" : "") + (ov.has(d) ? "⚠" : "");
-        return `<span class="sm-d${d === t ? " sm-today" : ""}"><i>${dn[0]}</i><b>${ic || "·"}</b></span>`;
+          ics = (isGame(d) ? ic("game", 12) : "") + (isPractice(d) ? ic("prac", 12) : "") + (sess ? ic("star", 12, "ic-gold") : "") + (ov.has(d) ? ic("warn", 12, "ic-amber") : "");
+        return `<span class="sm-d${d === t ? " sm-today" : ""}"><i>${dn[0]}</i><b>${ics || "·"}</b></span>`;
       }).join("");
       return `<div class="sm-w"><div class="sm-h"><b>Week ${w}</b><span>${mx ? "Max week" : "Sub-max week"}${mo ? " · monthly check" : ""}</span></div><div class="sm-g">${cells}</div></div>`;
     };
-    return `<section class="road"><div class="road-h"><b>Season week ${S.week}</b><span>${js ? "Best " + js.best + " cm · gap " + gapTxt(js.best) : "No touch logged yet"}</span></div>${[0, 1, 2].map(wkRow).join("")}<div class="road-p2">● game · ◐ practice · ★ session · ⚠ override. Micro A keeps the engine, Micro B primes before practice.</div></section>`;
+    return `<section class="road glass"><div class="road-h"><b class="h2">Season week ${S.week}</b><span>${js ? "Best " + js.best + " cm · gap " + gapTxt(js.best) : "No touch logged yet"}</span></div>${[0, 1, 2].map(wkRow).join("")}<div class="road-p2">${ic("game", 12)} game · ${ic("prac", 12)} practice · ${ic("star", 12)} session · ${ic("warn", 12)} override</div></section>`;
   }
   function viewPlan() {
     const roll = rollPlan(),
@@ -1803,9 +1901,8 @@
       weekLabel() + " · " + fmt(S.weekStart) + " – " + fmt(addDays(S.weekStart, 6)),
     );
     h =
-      `<button data-act="tab" data-v="home" class="lnk" style="margin-bottom:4px">← Home</button>` +
+      `<button data-act="tab" data-v="program" class="lnk" style="margin-bottom:4px">${ic("back", 14)} Program</button>` +
       h;
-    h += roadmapHTML();
     if (roll.some((x) => x.warn)) h += advisoryHTML();
     const card = (it) => {
       const rd = runDef(it.sid),
@@ -1814,14 +1911,14 @@
         done = !!S.done[it.sid],
         ver = rd.sc.scaled ? " · " + ALLOW_TXT[rd.sc.ceil] + " version" : "";
       const s = done
-        ? ["Done ✓", "bg-emerald-500/20 text-emerald-300"]
+        ? ["Done", "bg-gold/20 text-gold-hi"]
         : st.done > 0
-          ? ["In progress", "bg-hoop/20 text-hoop"]
+          ? ["In progress", "bg-gold/20 text-gold-hi"]
           : dt <= t
-            ? ["Ready", "bg-hoop/20 text-hoop"]
-            : ["Planned", "bg-panel text-slate-300"];
-      const moved = (S.overrides[it.sid] ? " · moved" : "") + (rd.sc.moved ? " · test moved here" : "") + (!done && rm[it.sid] && rm[it.sid].low ? " ⚠" : "");
-      return `<div class="rounded-xl bg-panel2 p-3"><div class="flex items-start justify-between gap-2"><div class="min-w-0"><div class="font-bold leading-tight">${esc(it.phase === "Phase 1" ? it.def.block + " · Wk " + it.week : it.def.title)}</div><div class="text-xs text-slate-400 mt-0.5">${rd.mins} min${ver} · ${it.def.pc} plyo contacts${moved}</div><div class="text-xs text-slate-400 mt-1">🎒 ${esc(it.def.eq)}</div></div>${chip(s[0], s[1])}</div><div class="flex gap-2 mt-2"><button data-act="open" data-sid="${it.sid}" class="flex-1 rounded-xl bg-hoop text-ink font-bold">${done ? "View" : "Open"}</button>${done ? "" : `<button data-act="move" data-sid="${it.sid}" class="flex-1 rounded-xl border border-line bg-ink font-semibold">Move Day</button>`}</div></div>`;
+            ? ["Ready", "bg-gold/20 text-gold-hi"]
+            : ["Planned", "bg-glass text-bone2"];
+      const moved = (S.overrides[it.sid] ? " · moved" : "") + (rd.sc.moved ? " · test moved here" : "") + (!done && rm[it.sid] && rm[it.sid].low ? " · low" : "");
+      return `<div class="rounded-xl bg-glass2 border border-trim p-3"><div class="flex items-start justify-between gap-2"><div class="min-w-0"><div class="font-bold leading-tight">${esc(it.phase === "Phase 1" ? it.def.block + " · Wk " + it.week : it.def.title)}</div><div class="text-xs text-ash mt-0.5">${rd.mins} min${ver} · ${it.def.pc} plyo contacts${moved}</div><div class="text-xs text-ash mt-1">${ic("bag", 12)} ${esc(it.def.eq)}</div></div>${chip(s[0], s[1])}</div><div class="flex gap-2 mt-2"><button data-act="open" data-sid="${it.sid}" class="flex-1 btn-p">${done ? "View" : "Open"}</button>${done ? "" : `<button data-act="move" data-sid="${it.sid}" class="flex-1 rounded-xl border border-trim bg-ink font-semibold">Move Day</button>`}</div></div>`;
     };
     const row = (off) => {
       const dt = dateOfOff(off),
@@ -1830,14 +1927,14 @@
       // Games and practices come from the engine settings (spec 04 §4.1).
       const cal = (isGame(dt) ? [{ ty: "Game", m: 0, n: "No session today" }] : [])
         .concat(!isGame(dt) && isPractice(dt) ? [{ ty: "Practice", m: 0, n: "Primer only, before practice" }] : [])
-        .concat(S.overrideLog.some((x) => x.d === dt) ? [{ ty: "⚠ Override", m: 0, n: "Full session by choice" }] : []);
+        .concat(S.overrideLog.some((x) => x.d === dt) ? [{ ty: "Override", m: 0, n: "Full session by choice" }] : []);
       let inner = its.map(card).join("");
       cal.forEach((c) => {
-        inner += `<div class="text-xs text-slate-400 px-1"><b class="text-slate-200">${esc(c.ty)}${c.m ? " · " + c.m + "m" : ""}</b>${c.ty === "Rest" ? "" : " — " + esc(c.n)}</div>`;
+        inner += `<div class="text-xs text-ash px-1"><b class="text-bone">${esc(c.ty)}${c.m ? " · " + c.m + "m" : ""}</b>${c.ty === "Rest" ? "" : " — " + esc(c.n)}</div>`;
       });
       if (!its.length && !cal.length)
-        inner = `<div class="text-xs text-slate-500 px-1 pt-1">Free day</div>`;
-      return `<div class="flex gap-3 rounded-2xl bg-panel border ${dt === t ? "border-hoop" : "border-line"} p-3 mb-2"><div class="w-12 shrink-0 text-center"><div class="text-xs text-slate-400">${dn}</div><div class="text-2xl font-extrabold ${dt === t ? "text-hoop" : ""}">${parse(dt).getDate()}</div></div><div class="flex-1 min-w-0 space-y-2">${inner}</div></div>`;
+        inner = `<div class="text-xs text-ash2 px-1 pt-1">Free day</div>`;
+      return `<div class="flex gap-3 rounded-2xl bg-glass border ${dt === t ? "border-gold" : "border-trim"} p-3 mb-2"><div class="w-12 shrink-0 text-center"><div class="text-xs text-ash">${dn}</div><div class="text-2xl font-extrabold ${dt === t ? "text-gold-hi" : ""}">${parse(dt).getDate()}</div></div><div class="flex-1 min-w-0 space-y-2">${inner}</div></div>`;
     };
     for (let k = 0; k < 7; k++) h += row(k);
     const nxt = [...new Set(items.filter((i) => i.off >= 7).map((i) => i.off))].sort(
@@ -1866,25 +1963,24 @@
       p + (i * (W - 2 * p)) / (v.length - 1),
       H - p - ((x.cm - mn) / rg) * (H - 2 * p),
     ]);
-    return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-20 mt-2"><polyline fill="none" stroke="#ff7a1a" stroke-width="3" stroke-linejoin="round" points="${pts.map((q) => q[0].toFixed(1) + "," + q[1].toFixed(1)).join(" ")}"/>${pts.map((q) => `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="4" fill="#ff7a1a"/>`).join("")}</svg>`;
+    return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-20 mt-2"><polyline fill="none" stroke="var(--gold)" stroke-width="3" stroke-linejoin="round" points="${pts.map((q) => q[0].toFixed(1) + "," + q[1].toFixed(1)).join(" ")}"/>${pts.map((q) => `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="4" fill="var(--gold)"/>`).join("")}</svg>`;
   }
   // Dunk gap card (§3 test table): 320 − best approach touch; cm gained since the first test.
   function jumpCard() {
     const js = jumpSummary(),
       ow = owedTest();
-    let h = `<section class="rounded-2xl bg-panel border border-line p-3 mb-3"><h2 class="font-bold">Jump-and-reach</h2>`;
+    let h = `<section class="glass p-3 mb-3">`;
     if (ow) h += `<div class="note-amber mt-2">Test moved: Week ${ow.wk} test waits for your next full day.</div>`;
     if (!js)
-      return h + `<p class="text-sm text-slate-400 mt-1">Your first test is in Week 1. It sets your dunk gap.</p></section>`;
-    const st = (v, l) => `<div class="rounded-xl bg-panel2 p-2 text-center"><div class="text-2xl font-extrabold tnum">${v}</div><div class="text-xs text-slate-400">${l}</div></div>`;
-    h += `<div class="grid grid-cols-3 gap-2 mt-2">${st(js.gap <= 0 ? "✓" : js.gap, js.gap <= 0 ? "dunk line reached" : "cm dunk gap")}${st(js.best, "best touch cm")}${st(js.appJump == null ? "–" : js.appJump, "approach jump cm")}</div>`;
-    if (js.gained > 0) h += `<p class="text-sm text-hoop mt-2">+${js.gained} cm since your first test</p>`;
+      return h + `<div class="eyebrow">Dunk gap</div><p class="text-sm text-ash mt-1">Your first jump-and-reach test is in Week 1. It sets your dunk gap.</p></section>`;
+    h += `<div class="gap"><div><div class="eyebrow">Dunk gap</div><div class="gap-v tnum">${js.gap <= 0 ? "Reached" : js.gap + "<i> cm</i>"}</div></div><div class="gap-s"><span>Best touch <b class="tnum">${js.best} cm</b></span><span>Approach jump <b class="tnum">${js.appJump == null ? "–" : js.appJump + " cm"}</b></span>${js.last ? `<span>Last test <b>${esc(fmt(js.last.d))}</b></span>` : ""}</div></div>`;
+    if (js.gained > 0) h += `<p class="text-sm text-gold-hi mt-2">+${js.gained} cm since your first test</p>`;
     const sg = (x) => (x > 0 ? "+" : "") + x;
     js.deltas.forEach((x) => {
-      h += `<p class="text-sm text-slate-300 mt-1">Since Week ${x.wk}: standing jump <b class="tnum">${sg(x.stand)} cm</b> · approach jump <b class="tnum">${sg(x.app)} cm</b></p>`;
+      h += `<p class="text-sm text-bone2 mt-1">Since Week ${x.wk}: standing jump <b class="tnum">${sg(x.stand)} cm</b> · approach jump <b class="tnum">${sg(x.app)} cm</b></p>`;
     });
-    if (js.touches) h += `<p class="text-xs text-slate-400 mt-1">${js.touches} max touch${js.touches === 1 ? "" : "es"} logged</p>`;
-    h += `<div class="mt-2 divide-y divide-line">${S.tests
+    if (js.touches) h += `<p class="text-xs text-ash mt-1">${js.touches} max touch${js.touches === 1 ? "" : "es"} logged</p>`;
+    h += `<div class="mt-2 divide-y divide-trim">${S.tests
       .slice()
       .sort((a, b) => (a.d < b.d ? 1 : -1))
       .map((x) => `<div class="py-1 text-sm">${fmt(x.d)} · ${x.kind ? "Season wk" : "Wk"} ${x.wk} · reach ${x.reach} · stand ${r1(x.standTouch - x.reach)} · approach <b>${r1(x.appTouch - x.reach)}</b> cm</div>`)
@@ -1892,49 +1988,43 @@
     return h;
   }
 
-  function viewProgress() {
-    const pp = phaseProgress(),
-      n = Object.keys(S.done).length,
-      dl = deload();
-    const hs = S.heights.slice().sort((a, b) => (a.d < b.d ? -1 : 1)),
-      last = hs[hs.length - 1];
-    const due = !last || diffDays(last.d, today()) >= 30;
-    const stat = (v, l, e) =>
-      `<div class="rounded-2xl bg-panel border border-line p-3"><div class="text-3xl font-extrabold tnum">${v}</div><div class="text-xs text-slate-400 mt-0.5">${l}</div></div>`;
-    let h = h1("Progress", weekLabel());
-    h += `<div class="grid grid-cols-3 gap-2 mb-3">${stat("🔥" + streak(), "in a row")}${stat(n, "sessions")}${stat(totalContacts(), "plyo contacts")}</div>`;
-    h += `<section class="rounded-2xl bg-panel border border-line p-3 mb-3"><div class="flex justify-between text-sm mb-2"><b>${esc(pp.label)}</b><span class="text-slate-400 tnum">${pp.total ? Math.round((pp.done / pp.total) * 100) : 0}%</span></div><div class="h-3 rounded-full bg-panel2 overflow-hidden"><div class="h-full bg-hoop rounded-full" style="width:${pp.total ? (pp.done / pp.total) * 100 : 0}%"></div></div></section>`;
-    h += jumpCard();
-    h += `<section class="rounded-2xl bg-panel border border-line p-3 mb-3"><h2 class="font-bold">Height tracker</h2><p class="text-xs text-slate-400">Measure once a month, same time of day, shoes off.</p>`;
+  function heightCard() {
+    const dl = deload(),
+      hs = S.heights.slice().sort((a, b) => (a.d < b.d ? -1 : 1)),
+      last = hs[hs.length - 1],
+      due = !last || diffDays(last.d, today()) >= 30;
+    let h = `<section class="glass p-3 mb-3"><h2 class="h2">Height tracker</h2><p class="text-xs text-ash">Measure once a month, same time of day, shoes off.</p>`;
     if (dl.active)
-      h += `<div class="rounded-xl bg-amber-400/15 border border-amber-400 text-amber-200 px-3 py-2 text-sm mt-2"><b>Deload on:</b> grew ${dl.gain} cm. Plyo cut 35% for 2 weeks (until ${fmt(dl.end)}).</div>`;
+      h += `<div class="rounded-xl bg-pamber/15 border border-pamber text-pamber px-3 py-2 text-sm mt-2"><b>Deload on:</b> grew ${dl.gain} cm. Plyo cut 35% for 2 weeks (until ${fmt(dl.end)}).</div>`;
     else if (due)
-      h += `<div class="rounded-xl bg-panel2 text-sm px-3 py-2 mt-2">${last ? "Time for this month’s measurement." : "Log your height to switch on growth checks."}</div>`;
-    h += `<div class="flex gap-2 mt-3"><input id="hcm" type="number" step="0.1" min="100" max="230" inputmode="decimal" placeholder="cm" class="min-w-0 w-24 rounded-xl bg-ink border border-line text-center font-semibold" style="height:48px"><input id="hdate" type="date" value="${today()}" max="${today()}" class="min-w-0 flex-1 rounded-xl bg-ink border border-line px-2" style="height:48px"><button data-act="hadd" class="rounded-xl bg-hoop text-ink font-bold px-4">Add</button></div>`;
+      h += `<div class="rounded-xl bg-glass2 text-sm px-3 py-2 mt-2">${last ? "Time for this month’s measurement." : "Log your height to switch on growth checks."}</div>`;
+    h += `<div class="flex gap-2 mt-3"><input id="hcm" type="number" step="0.1" min="100" max="230" inputmode="decimal" placeholder="cm" class="min-w-0 w-24 rounded-xl bg-ink border border-trim text-center font-semibold" style="height:48px"><input id="hdate" type="date" value="${today()}" max="${today()}" class="min-w-0 flex-1 rounded-xl bg-ink border border-trim px-2" style="height:48px"><button data-act="hadd" class="btn-p px-4">Add</button></div>`;
     h += spark(hs);
     if (hs.length)
-      h += `<div class="mt-2 divide-y divide-line">${hs
+      h += `<div class="mt-2 divide-y divide-trim">${hs
         .slice()
         .reverse()
         .map((x, i, a) => {
           const prev = a[i + 1];
           const g = prev ? Math.round((x.cm - prev.cm) * 10) / 10 : null;
-          return `<div class="flex items-center justify-between py-1"><span class="text-sm">${fmt(x.d)} · <b>${x.cm} cm</b>${g !== null ? ` <span class="${g >= 0.5 ? "text-amber-300" : "text-slate-400"} text-xs">${g > 0 ? "+" : ""}${g}</span>` : ""}</span><button data-act="hdel" data-d="${x.d}" class="text-slate-400 px-3" aria-label="Delete">✕</button></div>`;
+          return `<div class="flex items-center justify-between py-1"><span class="text-sm">${fmt(x.d)} · <b>${x.cm} cm</b>${g !== null ? ` <span class="${g >= 0.5 ? "text-pamber" : "text-ash"} text-xs">${g > 0 ? "+" : ""}${g}</span>` : ""}</span><button data-act="hdel" data-d="${x.d}" class="text-ash px-3" aria-label="Delete">${ic("close", 16)}</button></div>`;
         })
         .join("")}</div>`;
-    h += `</section><section class="rounded-2xl bg-panel border border-line p-3"><h2 class="font-bold mb-2">Recovery targets</h2>${activeData()
+    return h + `</section>`;
+  }
+  function recoveryCard() {
+    return `<section class="glass p-3 mb-3"><h2 class="h2 mb-2">Recovery targets</h2>${activeData()
       .guardrails.filter((g) => g.c === "Recovery")
       .map(
         (g) =>
-          `<div class="py-2 border-t border-line first:border-0"><div class="text-sm font-semibold">${esc(g.t)}</div><div class="text-sm text-slate-300">${esc(g.a)}</div></div>`,
+          `<div class="py-2 border-t border-trim first:border-0"><div class="text-sm font-semibold">${esc(g.t)}</div><div class="text-sm text-bone2">${esc(g.a)}</div></div>`,
       )
-      .join("")}</section>`;
-    return h;
+      .join("")}</section><p class="text-center text-xs text-ash2 mb-2">${totalContacts()} plyo contacts logged · ${streak()} sessions in a row</p>`;
   }
 
   /* ---------- SETTINGS ---------- */
   const profBtn = (act, p, on, sub) =>
-    `<button data-act="${act}" data-p="${p}" class="w-full rounded-xl border px-3 py-2 ${on ? "bg-hoop text-ink border-hoop" : "bg-ink border-line"}" style="text-align:left;min-height:48px"><div class="font-bold">${p === "adult" ? "Adult / Masters" : "Youth (growing)"}${on ? " ✓" : ""}</div><div class="text-xs ${on ? "text-ink" : "text-slate-400"}">${sub}</div></button>`;
+    `<button data-act="${act}" data-p="${p}" class="w-full rounded-xl border px-3 py-2 ${on ? "bg-gold text-ink border-gold" : "bg-ink border-trim"}" style="text-align:left;min-height:48px"><div class="font-bold">${p === "adult" ? "Adult / Masters" : "Youth (growing)"}${on ? " " + ic("check", 14) : ""}</div><div class="text-xs ${on ? "text-ink" : "text-ash"}">${sub}</div></button>`;
   function whoGamesCard() {
     const st = S.settings,
       t = today(),
@@ -1945,16 +2035,16 @@
         (one ? " · " + one + " one-off" : "") +
         (bye ? " · " + bye + " bye" + (bye > 1 ? "s" : "") : ""),
       psum = st.practices.length ? "Practice " + st.practices.join(" · ") : "No weekly practices";
-    return `<section class="rounded-2xl bg-panel border border-line p-3 mb-3"><h2 class="font-bold mb-2">Who's training?</h2><div class="grid grid-cols-2 gap-2">${profBtn("setprof", "youth", prof() === "youth", "≈13, still growing")}${profBtn("setprof", "adult", prof() === "adult", "Plays weekly games")}</div><h2 class="font-bold mt-3 mb-1">Games &amp; practices</h2><p class="text-sm text-slate-300">${esc(sum)}</p><p class="text-sm text-slate-300 mb-2">${esc(psum)}</p><button data-act="games" class="w-full rounded-xl bg-panel2 border border-line font-semibold" style="min-height:44px">Edit games &amp; practices</button>${S.phase === "Phase 1" ? `<button data-act="season" class="mt-2 w-full rounded-xl bg-panel2 border border-line font-semibold" style="min-height:44px">Season started early → switch to in-season now</button>` : ""}</section>`;
+    return `<section class="rounded-2xl bg-glass border border-trim p-3 mb-3"><h2 class="font-bold mb-2">Who's training?</h2><div class="grid grid-cols-2 gap-2">${profBtn("setprof", "youth", prof() === "youth", "≈13, still growing")}${profBtn("setprof", "adult", prof() === "adult", "Plays weekly games")}</div><h2 class="font-bold mt-3 mb-1">Games &amp; practices</h2><p class="text-sm text-bone2">${esc(sum)}</p><p class="text-sm text-bone2 mb-2">${esc(psum)}</p><button data-act="games" class="w-full rounded-xl bg-glass2 border border-trim font-semibold" style="min-height:44px">Edit games &amp; practices</button>${S.phase === "Phase 1" ? `<button data-act="season" class="mt-2 w-full rounded-xl bg-glass2 border border-trim font-semibold" style="min-height:44px">Season started early → switch to in-season now</button>` : ""}</section>`;
   }
   // Settings → History (spec 04 §4.4): every logged override, newest first.
   function historyCard() {
     const L = S.overrideLog.slice().reverse();
     const row = (x) => {
       const d = defOf(x.sid);
-      return `<div class="py-1 text-sm">⚠ ${fmt(x.d)} · ${esc(d ? (d.phase === "Phase 1" ? d.block + " Wk " + d.week + " " + d.day : d.title + " · Wk " + seasonWk(x.sid)) : x.sid)} · ${esc(x.rule || "")} ${esc(ALLOW_TXT[x.from] || x.from)} → ${esc(ALLOW_TXT[x.to] || x.to)}</div>`;
+      return `<div class="py-1 text-sm">${ic("warn", 12, "ic-amber")} ${fmt(x.d)} · ${esc(d ? (d.phase === "Phase 1" ? d.block + " Wk " + d.week + " " + d.day : d.title + " · Wk " + seasonWk(x.sid)) : x.sid)} · ${esc(x.rule || "")} ${esc(ALLOW_TXT[x.from] || x.from)} → ${esc(ALLOW_TXT[x.to] || x.to)}</div>`;
     };
-    return `<section class="rounded-2xl bg-panel border border-line p-3 mb-3"><h2 class="font-bold">History · overrides</h2>${L.length ? `<div class="mt-1 divide-y divide-line">${L.map(row).join("")}</div>` : `<p class="text-sm text-slate-400 mt-1">No overrides. When you run a full session against a load warning, it shows here.</p>`}</section>`;
+    return `<section class="rounded-2xl bg-glass border border-trim p-3 mb-3"><h2 class="font-bold">History · overrides</h2>${L.length ? `<div class="mt-1 divide-y divide-trim">${L.map(row).join("")}</div>` : `<p class="text-sm text-ash mt-1">No overrides. When you run a full session against a load warning, it shows here.</p>`}</section>`;
   }
   function viewSettings() {
     const maxW = S.phase === "Phase 1" ? 8 : 30;
@@ -1963,23 +2053,23 @@
       (_, i) =>
         `<option value="${i + 1}" ${S.week === i + 1 ? "selected" : ""}>Week ${i + 1}</option>`,
     ).join("");
-    const sel = "rounded-xl bg-ink border border-line px-3 font-semibold";
+    const sel = "rounded-xl bg-ink border border-trim px-3 font-semibold";
     return (
       h1("Settings") +
       profileCard() +
       whoGamesCard() +
-      `<section class="rounded-2xl bg-panel border border-line p-3 mb-3"><h2 class="font-bold mb-2">Program position</h2><div class="grid grid-cols-2 gap-2"><select id="selPhase" class="${sel}" style="height:48px"><option value="Phase 1" ${S.phase === "Phase 1" ? "selected" : ""}>Phase 1</option><option value="Phase 2" ${S.phase === "Phase 2" ? "selected" : ""}>Phase 2 In-Season</option></select><select id="selWeek" class="${sel}" style="height:48px">${weeks}</select></div><button data-act="setpos" class="mt-2 w-full rounded-xl bg-panel2 border border-line font-semibold">Jump here (week starts this Monday)</button><p class="text-xs text-slate-400 mt-2">Week runs ${fmt(S.weekStart)} – ${fmt(addDays(S.weekStart, 6))}. Your logged sets are kept.</p></section>` +
+      `<section class="rounded-2xl bg-glass border border-trim p-3 mb-3"><h2 class="font-bold mb-2">Program position</h2><div class="grid grid-cols-2 gap-2"><select id="selPhase" class="${sel}" style="height:48px"><option value="Phase 1" ${S.phase === "Phase 1" ? "selected" : ""}>Phase 1</option><option value="Phase 2" ${S.phase === "Phase 2" ? "selected" : ""}>Phase 2 In-Season</option></select><select id="selWeek" class="${sel}" style="height:48px">${weeks}</select></div><button data-act="setpos" class="mt-2 w-full rounded-xl bg-glass2 border border-trim font-semibold">Jump here (week starts this Monday)</button><p class="text-xs text-ash mt-2">Week runs ${fmt(S.weekStart)} – ${fmt(addDays(S.weekStart, 6))}. Your logged sets are kept.</p></section>` +
       historyCard() +
-      `<section class="rounded-2xl bg-panel border border-line p-3 mb-3"><label class="flex items-center justify-between gap-3" style="min-height:44px"><span><b>Auto-start rest timer</b><br><span class="text-xs text-slate-400">Starts when you complete a set</span></span><input id="autoRest" type="checkbox" class="w-7 h-7 accent-orange-500" ${S.settings.autoRest ? "checked" : ""}></label></section>` +
-      `<section class="rounded-2xl bg-panel border border-line p-3 mb-3"><h2 class="font-bold mb-2">Backup</h2><div class="grid grid-cols-2 gap-2"><button data-act="export" class="rounded-xl bg-hoop text-ink font-bold">Export</button><button data-act="copy" class="rounded-xl bg-panel2 border border-line font-semibold">Copy</button></div><label class="mt-2 flex items-center justify-center rounded-xl bg-panel2 border border-line font-semibold" style="min-height:44px">Import file<input id="impFile" type="file" accept="application/json,.json" class="hidden"></label><textarea id="impTxt" rows="3" placeholder="…or paste backup JSON here" class="mt-2 w-full rounded-xl bg-ink border border-line p-2 text-sm"></textarea><button data-act="import" class="mt-2 w-full rounded-xl bg-panel2 border border-line font-semibold">Import pasted backup</button></section>` +
-      `<section class="rounded-2xl bg-panel border border-red-500/40 p-3 mb-3"><button data-act="reset" class="w-full rounded-xl bg-red-500/20 text-red-300 font-bold">Erase all data</button></section><p class="text-center text-xs text-slate-500">Data lives on this device (${curKey()}).</p>`
+      `<section class="rounded-2xl bg-glass border border-trim p-3 mb-3"><label class="flex items-center justify-between gap-3" style="min-height:44px"><span><b>Auto-start rest timer</b><br><span class="text-xs text-ash">Starts when you complete a set</span></span><input id="autoRest" type="checkbox" class="w-7 h-7 accent-gold" ${S.settings.autoRest ? "checked" : ""}></label></section>` +
+      `<section class="rounded-2xl bg-glass border border-trim p-3 mb-3"><h2 class="font-bold mb-2">Backup</h2><div class="grid grid-cols-2 gap-2"><button data-act="export" class="rounded-xl bg-gold text-ink font-bold">Export</button><button data-act="copy" class="rounded-xl bg-glass2 border border-trim font-semibold">Copy</button></div><label class="mt-2 flex items-center justify-center rounded-xl bg-glass2 border border-trim font-semibold" style="min-height:44px">Import file<input id="impFile" type="file" accept="application/json,.json" class="hidden"></label><textarea id="impTxt" rows="3" placeholder="…or paste backup JSON here" class="mt-2 w-full rounded-xl bg-ink border border-trim p-2 text-sm"></textarea><button data-act="import" class="mt-2 w-full rounded-xl bg-glass2 border border-trim font-semibold">Import pasted backup</button></section>` +
+      `<section class="rounded-2xl bg-glass border border-pred/40 p-3 mb-3"><button data-act="reset" class="w-full rounded-xl bg-pred/20 text-pred font-bold">Erase all data</button></section><p class="text-center text-xs text-ash2">Data lives on this device (${curKey()}).</p>`
     );
   }
 
   /* ---------- sheets ---------- */
   function openSheet(html, dismiss) {
     const s = $("#sheet");
-    s.innerHTML = `<div ${dismiss ? 'data-act="close"' : ""} class="absolute inset-0 bg-black/60"></div><div class="absolute inset-x-0 bottom-0 max-w-md mx-auto rounded-t-3xl bg-panel border-t border-line p-4 dock-b" style="max-height:88vh;overflow:auto">${html}</div>`;
+    s.innerHTML = `<div ${dismiss ? 'data-act="close"' : ""} class="absolute inset-0 bg-black/60"></div><div class="sheet-panel dock-b" role="dialog" aria-modal="true"><div class="grab" aria-hidden="true"></div>${html}</div>`;
     s.classList.remove("hidden");
   }
   function closeSheet() {
@@ -2019,11 +2109,11 @@
         tight = !past && spacingBad(it.sid, dt);
       const al = allowance(dt).lc,
         mk = al === "NONE" ? "Game" : al === "FULL" ? "" : ALLOW_TXT[al];
-      return `<button ${past ? "disabled" : ""} data-act="mvday" data-d="${d}" class="rounded-xl border flex flex-col items-center justify-center ${sel ? "bg-hoop text-ink border-hoop" : isCur ? "border-hoop text-hoop bg-ink" : tight ? "border-amber-400 text-amber-300 bg-ink" : "border-line bg-ink"} ${past ? "opacity-30" : ""}" style="min-height:62px"><span class="text-xs">${d}</span><span class="text-lg font-extrabold leading-none">${parse(dt).getDate()}</span><span class="text-[9px] leading-tight h-3 ${sel ? "text-ink" : "text-slate-400"}">${mk || (tight ? "&lt;48h" : "")}</span></button>`;
+      return `<button ${past ? "disabled" : ""} data-act="mvday" data-d="${d}" class="rounded-xl border flex flex-col items-center justify-center ${sel ? "bg-gold text-ink border-gold" : isCur ? "border-gold text-gold-hi bg-ink" : tight ? "border-pamber text-pamber bg-ink" : "border-trim bg-ink"} ${past ? "opacity-30" : ""}" style="min-height:62px"><span class="text-xs">${d}</span><span class="text-lg font-extrabold leading-none">${parse(dt).getDate()}</span><span class="text-[9px] leading-tight h-3 ${sel ? "text-ink" : "text-ash"}">${mk || (tight ? "&lt;48h" : "")}</span></button>`;
     }).join("");
     const seg = (w, l) =>
-      `<button data-act="mvweek" data-w="${w}" class="flex-1 rounded-lg font-semibold ${m.w === w ? "bg-hoop text-ink" : "text-slate-300"}">${l}</button>`;
-    return `<div class="flex items-center justify-between mb-2"><h2 class="text-lg font-extrabold">Move session</h2><button data-act="close" class="px-3 text-slate-400" aria-label="Close">✕</button></div><p class="text-sm text-slate-400 mb-3">${esc(sessTitle(it))} — now on <b class="text-white">${DAYS[cur % 7]}</b></p><div class="flex gap-1 p-1 rounded-xl bg-ink mb-3">${seg(0, "This week")}${seg(1, "Next week")}</div><div class="grid grid-cols-7 gap-1.5">${grid}</div>${lowNote ? `<div class="note-amber mt-3">${esc(lowNote)}</div>` : ""}${warn ? `<div class="mt-3">${advisoryHTML()}</div>` : ""}<button data-act="mvgo" ${m.sel ? "" : "disabled"} class="mt-3 w-full rounded-xl font-extrabold text-lg ${m.sel ? "bg-hoop text-ink" : "bg-panel2 text-slate-500"}">${m.sel ? "Move to " + m.sel.d + " " + fmt(dateOfOff(m.w * 7 + DAYS.indexOf(m.sel.d))).replace(/^\w+ /, "") : "Pick a day"}</button>${S.overrides[it.sid] ? `<button data-act="mvreset" class="mt-2 w-full rounded-xl border border-line font-semibold">Back to original day (${it.def.day})</button>` : ""}`;
+      `<button data-act="mvweek" data-w="${w}" class="flex-1 rounded-lg font-semibold ${m.w === w ? "bg-gold text-ink" : "text-bone2"}">${l}</button>`;
+    return `<div class="flex items-center justify-between mb-2"><h2 class="text-lg font-extrabold">Move session</h2><button data-act="close" class="sh-x" aria-label="Close">${ic("close", 20)}</button></div><p class="text-sm text-ash mb-3">${esc(sessTitle(it))} — now on <b class="text-bone">${DAYS[cur % 7]}</b></p><div class="flex gap-1 p-1 rounded-xl bg-ink mb-3">${seg(0, "This week")}${seg(1, "Next week")}</div><div class="grid grid-cols-7 gap-1.5">${grid}</div>${lowNote ? `<div class="note-amber mt-3">${esc(lowNote)}</div>` : ""}${warn ? `<div class="mt-3">${advisoryHTML()}</div>` : ""}<button data-act="mvgo" ${m.sel ? "" : "disabled"} class="mt-3 w-full rounded-xl font-extrabold text-lg ${m.sel ? "bg-gold text-ink" : "bg-glass2 text-ash2"}">${m.sel ? "Move to " + m.sel.d + " " + fmt(dateOfOff(m.w * 7 + DAYS.indexOf(m.sel.d))).replace(/^\w+ /, "") : "Pick a day"}</button>${S.overrides[it.sid] ? `<button data-act="mvreset" class="mt-2 w-full rounded-xl border border-trim font-semibold">Back to original day (${it.def.day})</button>` : ""}`;
   }
   // Game days (spec 02 §6.2): weekly chips + the next 3 weeks to add one-off games or byes.
   // Games and practices (spec 02 §6.2, spec 04 §4.1): weekly chips + the next 3 weeks for one-offs / byes.
@@ -2038,7 +2128,7 @@
       lbl = G ? "Game" : "Practice";
     const wk = DAYS.map(
       (d) =>
-        `<button data-act="gamewk" data-d="${d}" class="rounded-lg border text-xs font-bold ${weekly.includes(d) ? "bg-hoop text-ink border-hoop" : "border-line bg-ink"}" style="min-height:40px">${d}</button>`,
+        `<button data-act="gamewk" data-d="${d}" class="rounded-lg border text-xs font-bold ${weekly.includes(d) ? "bg-gold text-ink border-gold" : "border-trim bg-ink"}" style="min-height:40px">${d}</button>`,
     ).join("");
     const grid = Array.from({ length: 21 }, (_, k) => {
       const dt = addDays(mon, k),
@@ -2046,11 +2136,11 @@
         g = on(dt),
         other = G ? isPractice(dt) : isGame(dt),
         bye = !g && weekly.includes(dayName(dt));
-      return `<button ${past ? "disabled" : ""} data-act="gameday" data-dt="${dt}" class="rounded-xl border flex flex-col items-center justify-center ${g ? "bg-hoop text-ink border-hoop" : dt === t ? "border-hoop bg-ink" : "border-line bg-ink"} ${past ? "opacity-30" : ""}" style="min-height:52px"><span class="text-[10px]">${DAYS[k % 7]}</span><span class="text-lg font-extrabold leading-none">${parse(dt).getDate()}</span><span class="text-[9px] leading-tight h-3">${g ? lbl : bye ? "Bye" : other ? (G ? "Prac" : "Game") : ""}</span></button>`;
+      return `<button ${past ? "disabled" : ""} data-act="gameday" data-dt="${dt}" class="rounded-xl border flex flex-col items-center justify-center ${g ? "bg-gold text-ink border-gold" : dt === t ? "border-gold bg-ink" : "border-trim bg-ink"} ${past ? "opacity-30" : ""}" style="min-height:52px"><span class="text-[10px]">${DAYS[k % 7]}</span><span class="text-lg font-extrabold leading-none">${parse(dt).getDate()}</span><span class="text-[9px] leading-tight h-3">${g ? lbl : bye ? "Bye" : other ? (G ? "Prac" : "Game") : ""}</span></button>`;
     }).join("");
     const seg = (k, l) =>
-      `<button data-act="evkind" data-k="${k}" class="flex-1 rounded-lg font-semibold ${kind === k ? "bg-hoop text-ink" : "text-slate-300"}" style="min-height:36px">${l}</button>`;
-    return `<div class="flex items-center justify-between mb-2"><h2 class="text-lg font-extrabold">Games &amp; practices</h2><button data-act="close" class="px-3 text-slate-400" aria-label="Close">✕</button></div><div class="flex gap-1 p-1 rounded-xl bg-ink mb-3">${seg("game", "Games")}${seg("practice", "Practices")}</div><p class="text-sm text-slate-400 mb-2">${lbl}s every week</p><div class="grid grid-cols-7 gap-1.5 mb-3">${wk}</div><p class="text-sm text-slate-400 mb-2">Tap a day to add a one-off ${lbl.toLowerCase()} or a bye</p><div class="grid grid-cols-7 gap-1.5">${grid}</div><p class="text-xs text-slate-400 mt-3">${G ? "Your sessions move and scale around games: nothing heavy the day before or after." : "Practice days only take a short primer before practice; the day after stays moderate."}</p><button data-act="close" class="cta mt-3">Done</button>`;
+      `<button data-act="evkind" data-k="${k}" class="flex-1 rounded-lg font-semibold ${kind === k ? "bg-gold text-ink" : "text-bone2"}" style="min-height:36px">${l}</button>`;
+    return `<div class="flex items-center justify-between mb-2"><h2 class="text-lg font-extrabold">Games &amp; practices</h2><button data-act="close" class="sh-x" aria-label="Close">${ic("close", 20)}</button></div><div class="flex gap-1 p-1 rounded-xl bg-ink mb-3">${seg("game", "Games")}${seg("practice", "Practices")}</div><p class="text-sm text-ash mb-2">${lbl}s every week</p><div class="grid grid-cols-7 gap-1.5 mb-3">${wk}</div><p class="text-sm text-ash mb-2">Tap a day to add a one-off ${lbl.toLowerCase()} or a bye</p><div class="grid grid-cols-7 gap-1.5">${grid}</div><p class="text-xs text-ash mt-3">${G ? "Your sessions move and scale around games: nothing heavy the day before or after." : "Practice days only take a short primer before practice; the day after stays moderate."}</p><button data-act="close" class="cta mt-3">Done</button>`;
   }
   function showMove() {
     ui.sheet = { type: "move" };
@@ -2066,13 +2156,13 @@
       mon = mondayOf(today()),
       nxt = addDays(mon, 7);
     const tb = (t, d) =>
-      `<button data-act="weltrack" data-t="${t}" class="w-full rounded-xl border px-3 py-2 mb-2 ${w.track === t ? "bg-hoop text-ink border-hoop" : "bg-ink border-line"}" style="text-align:left;min-height:56px"><div class="font-bold">${esc(TRACKS[t])}</div><div class="text-xs ${w.track === t ? "text-ink" : "text-slate-400"}">${d}</div></button>`;
+      `<button data-act="weltrack" data-t="${t}" class="w-full rounded-xl border px-3 py-2 mb-2 ${w.track === t ? "bg-gold text-ink border-gold" : "bg-ink border-trim"}" style="text-align:left;min-height:56px"><div class="font-bold">${esc(TRACKS[t])}</div><div class="text-xs ${w.track === t ? "text-ink" : "text-ash"}">${d}</div></button>`;
     openSheet(
-      `<div class="text-center"><div class="text-5xl mb-2">🏀</div><h2 id="welHey" class="text-2xl font-extrabold">Hey ${esc(nm || "there")}!</h2><p class="text-slate-300 mt-1 mb-4">Let’s set up your dunk plan.</p></div>` +
-        `<div class="text-sm font-semibold text-slate-300 mb-2">Enter your first name</div><input id="welName" type="text" maxlength="20" autocomplete="off" autocapitalize="words" placeholder="First name" value="${esc(w.name)}" class="w-full rounded-xl bg-ink border border-line px-3 font-semibold" style="height:48px">` +
-        `<div class="text-sm font-semibold text-slate-300 mt-4 mb-2">Choose your gear track</div>${tb("basic", "Wall, step/bench, dumbbells, resistance band")}${tb("advanced", "Kettlebells, trap bar, box, step, band")}` +
-        `<div class="text-sm font-semibold text-slate-300 mt-4 mb-2">Who's training?</div><div class="grid grid-cols-2 gap-2">${profBtn("welprof", "youth", w.profile !== "adult", "≈13, still growing")}${profBtn("welprof", "adult", w.profile === "adult", "Plays weekly games")}</div>` +
-        `<div class="text-sm font-semibold text-slate-300 mt-4 mb-2">When does Week 1 start?</div><button data-act="start" data-w="${mon}" class="w-full rounded-xl bg-hoop text-ink font-extrabold text-lg">This week (from ${fmt(mon)})</button><button data-act="start" data-w="${nxt}" class="mt-2 w-full rounded-xl bg-panel2 border border-line font-bold">Next Monday (${fmt(nxt)})</button>`,
+      `<div class="text-center"><div class="big-ic">${ic("ball", 48)}</div><h2 id="welHey" class="text-2xl font-extrabold">Hey ${esc(nm || "there")}!</h2><p class="text-bone2 mt-1 mb-4">Let’s set up your dunk plan.</p></div>` +
+        `<div class="text-sm font-semibold text-bone2 mb-2">Enter your first name</div><input id="welName" type="text" maxlength="20" autocomplete="off" autocapitalize="words" placeholder="First name" value="${esc(w.name)}" class="w-full rounded-xl bg-ink border border-trim px-3 font-semibold" style="height:48px">` +
+        `<div class="text-sm font-semibold text-bone2 mt-4 mb-2">Choose your gear track</div>${tb("basic", "Wall, step/bench, dumbbells, resistance band")}${tb("advanced", "Kettlebells, trap bar, box, step, band")}` +
+        `<div class="text-sm font-semibold text-bone2 mt-4 mb-2">Who's training?</div><div class="grid grid-cols-2 gap-2">${profBtn("welprof", "youth", w.profile !== "adult", "≈13, still growing")}${profBtn("welprof", "adult", w.profile === "adult", "Plays weekly games")}</div>` +
+        `<div class="text-sm font-semibold text-bone2 mt-4 mb-2">When does Week 1 start?</div><button data-act="start" data-w="${mon}" class="w-full rounded-xl bg-gold text-ink font-extrabold text-lg">This week (from ${fmt(mon)})</button><button data-act="start" data-w="${nxt}" class="mt-2 w-full rounded-xl bg-glass2 border border-trim font-bold">Next Monday (${fmt(nxt)})</button>`,
       false,
     );
   }
@@ -2087,12 +2177,12 @@
         c = cols(v);
       const cls = sel
         ? c === "green"
-          ? "bg-emerald-500 text-ink border-emerald-300"
+          ? "bg-pgreen text-ink border-pgreen"
           : c === "amber"
-            ? "bg-amber-400 text-ink border-amber-200"
-            : "bg-red-500 text-white border-red-300"
-        : "bg-ink border-line " +
-          (c === "green" ? "text-emerald-300" : c === "amber" ? "text-amber-300" : "text-red-300");
+            ? "bg-pamber text-ink border-pamber"
+            : "bg-pred text-bone border-pred"
+        : "bg-ink border-trim " +
+          (c === "green" ? "text-pgreen" : c === "amber" ? "text-pamber" : "text-pred");
       return `<button data-act="pain" data-sid="${sid}" data-v="${v}" class="rounded-xl border font-bold text-lg ${cls}">${v}</button>`;
     }).join("");
     const redTxt = (activeData().guardrails.find((g) => g.l === "Red") || {}).a || "";
@@ -2100,17 +2190,17 @@
       (activeData().guardrails.find((g) => g.l === "Amber" && g.c === "Pain") || {}).a || "";
     let msg;
     if (!lv)
-      msg = `<p class="text-sm text-slate-300 mt-3">How do your knees, ankles and feet feel right now? Jumps unlock after this.</p>`;
+      msg = `<p class="text-sm text-bone2 mt-3">How do your knees, ankles and feet feel right now? Jumps unlock after this.</p>`;
     else if (lv === "green")
-      msg = `<p class="text-sm text-emerald-300 mt-3 font-semibold">Green — good to go. Tell a coach if it gets worse.</p>`;
+      msg = `<p class="text-sm text-pgreen mt-3 font-semibold">Green — good to go. Tell a coach if it gets worse.</p>`;
     else if (lv === "amber")
-      msg = `<p class="text-sm text-amber-300 mt-3 font-semibold">Amber — jump reps cut in half. Do the extra 45s holds.</p><p class="text-xs text-slate-400 mt-1">${esc(amberTxt)}</p>`;
+      msg = `<p class="text-sm text-pamber mt-3 font-semibold">Amber — jump reps cut in half. Do the extra 45s holds.</p><p class="text-xs text-ash mt-1">${esc(amberTxt)}</p>`;
     else
-      msg = `<div class="mt-3 rounded-xl bg-red-500/20 border border-red-400 p-3"><p class="font-extrabold text-red-200">🛑 STOP — no jumping today</p><p class="text-sm text-red-100 mt-1">${esc(redTxt)}</p><p class="text-sm text-red-100 mt-1">Tell your parent or coach now.</p></div>`;
+      msg = `<div class="mt-3 rounded-xl bg-pred/20 border border-pred p-3"><p class="font-extrabold text-pred">${ic("stop", 18)} Stop: no jumping today</p><p class="text-sm text-bone mt-1">${esc(redTxt)}</p><p class="text-sm text-bone mt-1">Tell your parent or coach now.</p></div>`;
     const LOCS = [["knee", "Knee bump"], ["heel", "Heel"], ["achilles", "Achilles"], ["other", "Other"]];
     if (p && p.v >= 1 && p.v < 5)
-      msg += `<p class="text-sm text-slate-300 mt-3">Where is it?</p><div class="flex flex-wrap gap-2 mt-1">${LOCS.map((l) => `<button data-act="painloc" data-sid="${sid}" data-v="${l[0]}" class="pbtn${p.loc === l[0] ? " pbtn-on" : ""}">${l[1]}</button>`).join("")}</div>${prof() === "youth" ? `<p class="text-xs text-slate-400 mt-1">Heel or knee-bump pain: Amber, no single-leg pogos, bodyweight heel drops for a week.</p>` : `<p class="text-xs text-slate-400 mt-1">Achilles stiff (3+) this morning: no max jumps today.</p>`}`;
-    return `<div class="flex items-center justify-between mb-2"><h2 class="text-lg font-extrabold">Pain check <span class="text-slate-400 font-normal text-sm">0–10</span></h2><button data-act="close" class="px-3 text-slate-400" aria-label="Close">✕</button></div><div class="grid grid-cols-6 gap-2" style="grid-auto-rows:44px">${chips}</div>${msg}<button data-act="close" class="mt-3 w-full rounded-xl font-extrabold text-lg ${lv ? "bg-hoop text-ink" : "bg-panel2 text-slate-300"}">${lv ? "Done" : "Skip for now"}</button>`;
+      msg += `<p class="text-sm text-bone2 mt-3">Where is it?</p><div class="flex flex-wrap gap-2 mt-1">${LOCS.map((l) => `<button data-act="painloc" data-sid="${sid}" data-v="${l[0]}" class="pbtn${p.loc === l[0] ? " pbtn-on" : ""}">${l[1]}</button>`).join("")}</div>${prof() === "youth" ? `<p class="text-xs text-ash mt-1">Heel or knee-bump pain: Amber, no single-leg pogos, bodyweight heel drops for a week.</p>` : `<p class="text-xs text-ash mt-1">Achilles stiff (3+) this morning: no max jumps today.</p>`}`;
+    return `<div class="flex items-center justify-between mb-2"><h2 class="text-lg font-extrabold">Pain check <span class="text-ash font-normal text-sm">0–10</span></h2><button data-act="close" class="sh-x" aria-label="Close">${ic("close", 20)}</button></div><div class="grid grid-cols-6 gap-2" style="grid-auto-rows:44px">${chips}</div>${msg}<button data-act="close" class="mt-3 w-full rounded-xl font-extrabold text-lg ${lv ? "bg-gold text-ink" : "bg-glass2 text-bone2"}">${lv ? "Done" : "Skip for now"}</button>`;
   }
   function guideSheet(sid, o) {
     const def = defOf(sid),
@@ -2122,10 +2212,10 @@
     const body = gs
       .map(
         (g) =>
-          `${multi ? `<div class="font-bold text-sm mt-2">${esc(g.id)}</div>` : ""}<ol class="gsteps">${g.steps.map((s, n) => `<li><span>${n + 1}</span>${esc(s)}</li>`).join("")}</ol>${g.url ? `<button data-act="demo" data-k="${gs.indexOf(g)}" class="pbtn mt-2">▶ Demo${multi ? ": " + esc(g.id) : ""}</button>` : ""}`,
+          `${multi ? `<div class="font-bold text-sm mt-2">${esc(g.id)}</div>` : ""}<ol class="gsteps">${g.steps.map((s, n) => `<li><span>${n + 1}</span>${esc(s)}</li>`).join("")}</ol>${g.url ? `<button data-act="demo" data-k="${gs.indexOf(g)}" class="pbtn mt-2">${ic("play", 14)} Demo${multi ? ": " + esc(g.id) : ""}</button>` : ""}`,
       )
       .join("");
-    return `<div class="flex items-center justify-between mb-2"><h2 class="text-lg font-extrabold leading-tight">${esc(shortN(i.name))}</h2><button data-act="close" class="px-3 text-slate-400" aria-label="Close">✕</button></div><div class="flex items-center gap-3 mb-2">${thumb(i.e)}<p class="text-sm text-slate-200">${esc(i.cue)}</p></div><div class="flex flex-wrap gap-1.5 mb-1">${chip("1-rep guide", "bg-hoop/20 text-hoop")}${tempoOf(i) ? chip(esc(tempoOf(i))) : ""}${i.e.bwd ? chip("Bodyweight mode", "bg-emerald-500/20 text-emerald-300") : ""}</div>${body || '<p class="text-sm text-slate-400 mt-2">Move smoothly and stop with 2-3 reps left.</p>'}`;
+    return `<div class="flex items-center justify-between mb-2"><h2 class="text-lg font-extrabold leading-tight">${esc(shortN(i.name))}</h2><button data-act="close" class="sh-x" aria-label="Close">${ic("close", 20)}</button></div><div class="flex items-center gap-3 mb-2">${thumb(i.e)}<p class="text-sm text-bone">${esc(i.cue)}</p></div><div class="flex flex-wrap gap-1.5 mb-1">${chip("1-rep guide", "bg-gold/20 text-gold-hi")}${tempoOf(i) ? chip(esc(tempoOf(i))) : ""}${i.e.bwd ? chip("Bodyweight mode", "bg-pgreen/20 text-pgreen") : ""}</div>${body || '<p class="text-sm text-ash mt-2">Move smoothly and stop with 2-3 reps left.</p>'}`;
   }
   function demoSheet(sid, o, k) {
     const def = defOf(sid),
@@ -2143,16 +2233,16 @@
         : "";
     let body;
     if (navigator.onLine === false)
-      body = `<div class="yt-off"><b>You’re offline</b><span>The video needs internet. The 1-rep guide still works without it.</span><button data-act="guide" class="pbtn">ⓘ Open guide</button></div>`;
+      body = `<div class="yt-off"><b>You’re offline</b><span>The video needs internet. The 1-rep guide still works without it.</span><button data-act="guide" class="pbtn">${ic("info", 14)} Open guide</button></div>`;
     else if (!id)
       body = `<div class="yt-off"><b>Video unavailable</b><span>This link can’t be embedded.</span></div>`;
     else
       body = `<div class="yt-wrap"><iframe src="https://www.youtube-nocookie.com/embed/${id}?rel=0&playsinline=1&modestbranding=1" title="${esc(shortN(i.name))} demo" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe></div>`;
     const fileNote =
       location.protocol === "file:"
-        ? `<p class="yt-note">YouTube blocks embedded videos on file:// pages. Tap “Open in YouTube ↗” below, or open the app from GitHub Pages or localhost.</p>`
+        ? `<p class="yt-note">YouTube blocks embedded videos on file:// pages. Tap “Open in YouTube” below, or open the app from GitHub Pages or localhost.</p>`
         : "";
-    return `<div class="flex items-center justify-between mb-2"><h2 class="text-lg font-extrabold leading-tight">${esc(shortN(i.name))}</h2><button data-act="close" class="px-3 text-slate-400" aria-label="Close">✕</button></div>${tabs}${fileNote}${body}${navigator.onLine === false ? "" : `<a href="${esc(url)}" target="_blank" rel="noopener" class="yt-open">Open in YouTube ↗</a>`}`;
+    return `<div class="flex items-center justify-between mb-2"><h2 class="text-lg font-extrabold leading-tight">${esc(shortN(i.name))}</h2><button data-act="close" class="sh-x" aria-label="Close">${ic("close", 20)}</button></div>${tabs}${fileNote}${body}${navigator.onLine === false ? "" : `<a href="${esc(url)}" target="_blank" rel="noopener" class="yt-open">Open in YouTube ${ic("ext", 14)}</a>`}`;
   }
   function drawSheet() {
     const s = ui.sheet;
@@ -2163,6 +2253,7 @@
     else if (s.type === "pain") openSheet(painSheet(s.sid), true);
     else if (s.type === "guide") openSheet(guideSheet(s.sid, s.o), true);
     else if (s.type === "demo") openSheet(demoSheet(s.sid, s.o, s.k), true);
+    else if (s.type === "week") openSheet(weekSheet(s.w), true);
   }
 
   /* ---------- render ---------- */
@@ -2176,8 +2267,8 @@
         ? viewPlayer()
         : v === "plan"
           ? viewPlan()
-          : v === "progress"
-            ? viewProgress()
+          : v === "program"
+            ? viewProgram()
             : v === "settings"
               ? viewSettings()
               : viewHome();
@@ -2469,7 +2560,12 @@
         save();
         render(true);
         break;
+      case "week":
+        ui.sheet = { type: "week", w: +d.w };
+        drawSheet();
+        break;
       case "open":
+        if (ui.sheet) closeSheet();
         ui.focus = d.sid;
         ui.view = "home";
         render();
@@ -2785,7 +2881,7 @@
       seedSeason,
       forced,
       withAlt,
-      views: { viewHome, viewPlan, viewSettings, viewProgress, gamesSheet, overrideSheet, holdsCard },
+      views: { viewHome, viewPlan, viewSettings, viewProgram, weekSheet, gamesSheet, overrideSheet, holdsCard },
       ui,
       getState: () => S,
       setState: (o) => {

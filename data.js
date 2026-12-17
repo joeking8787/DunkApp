@@ -1421,6 +1421,24 @@ const HOLDS = {
 };
 /* Day allowance labels for the engine (why text + version name). */
 const ALLOW_TXT = { NONE: "Game day", ISO: "Holds", PRIMER: "Primer", MOD: "Moderate", FULL: "Full" };
+/* Athlete-facing qualities (CLAUDE.md §2, spec 05 §2.4): name + one-line on-court meaning. Order = display order. */
+const QUAL = {
+  absorb: { n: "Shock Absorbers", court: "Land, stop and plant hard without pain" },
+  bounce: { n: "Bounce", court: "A springy approach and a fast, high take-off" },
+  engine: { n: "Engine", court: "Leg strength that pushes you higher" },
+  core: { n: "Core Link", court: "Keeps the force joined from feet to hands" },
+};
+/* Program Map week copy (spec 05 §3.3–3.4), from the week tables in spec 02 §4.2–4.3 and spec 03 §4.2–4.3. */
+const WEEKS = {
+  1: { goal: "Learn the plant positions at walk speed", changes: "Walk-in plants, 1-step approach jumps at ~70%. Baseline jump test.", court: "A two-foot stop you can hold, every time", lock: "" },
+  2: { goal: "Brake from a jog, second leg blocks", changes: "Jog-in plants, 2-step approach jumps at ~75%. Small load step if reps were clean.", court: "Stop on a dime when you jump-stop", lock: "Stage 2 · earned by a clean session" },
+  3: { goal: "Controlled 3-step approach, ball in hand", changes: "3-step approach at ~80%, first jumps with the ball.", court: "Gather the ball and rise without losing it", lock: "Stage 3 · earned by a clean session" },
+  4: { goal: "Crisp reps, less volume, then retest", changes: "Volume down ~25%, speed held. Retest on the full day.", court: "See the centimetres you have gained", lock: "Retest · needs Green pain + no growth deload" },
+  5: { goal: "Take off from one foot like a layup", changes: "1-foot approach jumps join the 2-foot ones. Plant & Go replaces Plant & Stick.", court: "Stronger layups off either foot", lock: "Stage 4 · earned by a clean session" },
+  6: { goal: "Faster approach, rebound off the box", changes: "Rebound jumps from a low box, approach jumps at ~85%.", court: "Quicker second jumps for rebounds", lock: "" },
+  7: { goal: "First max rim touches, every one logged", changes: "Max Touch 2×3 on a full day, if earned. Otherwise sub-max at 85%.", court: "Your best touch, measured", lock: "Max Touch · needs Stage 5 + Green pain + no growth deload" },
+  8: { goal: "Peak, then retest", changes: "Volume down ~30%, one max set, then the Week 8 retest.", court: "Fresh legs and a new best", lock: "Retest · needs Green pain + no growth deload" },
+};
 
 /* Demo videos (YouTube) + 1-rep guides, and exercise-name -> demo id matching */
 const DEMO_MAP = {

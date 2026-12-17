@@ -531,10 +531,11 @@
   // views render in season (no throw; key copy present)
   const V = D.views, html = (f) => { try { return f(); } catch (e) { return "THROW " + e.message; } };
   p2({}, { started: true, weekStart: addD(td, -((new Date(td + "T12:00").getDay() + 6) % 7)) });
-  let hv = html(V.viewHome), pv = html(V.viewPlan), sv = html(V.viewSettings), gv = html(V.viewProgress);
-  t("P2 Home / Plan / Settings / Progress render", ![hv, pv, sv, gv].some((x) => /^THROW/.test(x)), [hv, pv, sv, gv].filter((x) => /^THROW/.test(x)));
+  let hv = html(V.viewHome), pv = html(V.viewPlan), sv = html(V.viewSettings), gv = html(V.viewProgram);
+  t("P2 Home / Plan / Settings / Program render", ![hv, pv, sv, gv].some((x) => /^THROW/.test(x)), [hv, pv, sv, gv].filter((x) => /^THROW/.test(x)));
   t("P2 Home header: Season week", /Season week 1/.test(hv));
-  t("P2 Plan: season map with icons", /Season week 1/.test(pv) && /● game/.test(pv));
+  t("P2 Program Map: season map with icons, no emoji", /Season week 1/.test(gv) && /<svg[^>]*>.*?<\/svg> game/.test(gv) && !/[\u25CF\u25D0\u2605\u26A0]/.test(gv));
+  t("Program Map: week sheet renders", /What changes/.test(html(() => V.weekSheet(3))));
   t("Settings: History + practices", /History · overrides/.test(sv) && /Practice Wed · Fri/.test(sv));
   D.ui.sheet = { type: "games", kind: "practice" };
   t("games sheet practices mode", /Practices every week/.test(html(V.gamesSheet)));
