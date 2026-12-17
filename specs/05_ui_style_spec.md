@@ -312,12 +312,12 @@ description, so the confidence column says how directly the title names our dril
 | Split-Stance Plant Iso | Split-Stance Plant Iso | https://youtu.be/zoq3_Evm0Uk | 22 s | High: "Isometric Split Squat [How To]" | https://youtu.be/nBWvsoXVk58 (28 s) |
 | Heavy Slow Calf Raise | Heavy Slow Calf Raise (adult) | https://youtu.be/iwkeoXrKXdk | 31 s | High: "Heavy Slow Resistance Heel Raise", physio | https://youtu.be/wH-nG_PNVlc (75 s, over limit) |
 | Jump-and-Reach Test | Jump-and-Reach Test / Retest / Monthly Check | https://youtu.be/je0I9Ro-ruU | 99 s | High: step-by-step (standing reach → warm-up jumps at 25/50/75% → 2–4 max → subtract). Over 60 s, accepted under the explainer rule: no short wall test exists and it matches our protocol | https://youtu.be/XYepsZiJ2Rw (71 s, wall + sticky notes) |
-| Plant & Go | Plant & Go (2-foot), primer | https://youtu.be/fJ1_CjRKr_E | 37 s | Medium: penultimate step lowers you, then drive up | https://youtu.be/iawhSV-iYuA (48 s) |
-| Low Box Rebound Jump | Low Box / Step Rebound Jump | https://youtu.be/qHt7MmlCGRY | 34 s | High: "Drop Jump", low box, rebound | https://youtu.be/g8Nm9QOK_zw (20 s) |
+| Plant & Go | Plant & Go (2-foot), primer | https://youtu.be/vTrZF7MOk9w | 19 s | High: 2-foot gather jump (was `fJ1_CjRKr_E`, a talking head with no drill; replaced per §7.5) | https://youtu.be/iawhSV-iYuA (48 s) |
+| Low Box Rebound Jump | Low Box / Step Rebound Jump | https://youtu.be/g8Nm9QOK_zw | 20 s | High: low depth jump, quarter-squat landing, rebound (was `qHt7MmlCGRY`, stiff-knee rebound; replaced per §7.5) | — |
 | 1-Foot Approach Jump | 1-Foot Approach Jump & Reach, primer | https://youtu.be/jqhnITL9gJg | 44 s | Medium: "Layup Jumps", single-leg take-off (NBA club academy) | https://youtu.be/D1eWN1P7ptU (53 s) |
 | 1-Foot Gather Layup Jump | 1-Foot Gather Layup Jump | https://youtu.be/jqhnITL9gJg | 44 s | High: layup jump drill | — |
 | Ball Gather Jump | Ball Gather → Jump with Ball / Jump & Reach, primer | https://youtu.be/qGUAWY2iFyw | 49 s | High: "Jump Stop Layup", jump off both feet with the ball (basketball club) | https://youtu.be/4B_mVfbX1Bo (37 s) |
-| Loaded Plant-Position Iso | Loaded Plant-Position Iso | https://youtu.be/5hVaPNJUvLs | 28 s | Medium: weighted *Bulgarian* split-squat iso (rear foot raised; ours is floor split stance) | https://youtu.be/sh3RO6QYvew (47 s) |
+| Loaded Plant-Position Iso | Loaded Plant-Position Iso | https://youtu.be/zoq3_Evm0Uk | 22 s | High: floor isometric split squat (was `5hVaPNJUvLs`, Bulgarian; replaced per §7.5) | https://youtu.be/sh3RO6QYvew (47 s) |
 
 **Explainers (second tab, basketball-specific, reviewed 17 Dec 2026)**
 
@@ -348,7 +348,7 @@ Considered and not used: `dN1gatltwNg` (539 s, too long), `kJB6DIGre7o` (973 s),
 | Snap-Down to Stick | In-Place Snap-Down to Stick (BW) | `/snap-down/i` | https://youtu.be/ZPXOms4Qoso | 12 s | High: snap-down landing drill |
 | Glute Bridge March | Glute Bridge March (BW) | `/bridge march/i` | https://youtu.be/_VPcIP3usHQ | 20 s | High |
 | Broad Jump to Stick | Explosive Broad Jump to Stick (BW) | `/broad jump/i` | https://youtu.be/Fhz-s_Hqo8I | 6 s | High: standing broad jump → stick |
-| Tall-Kneeling Press | Tall-Kneeling Wall / Towel Press (BW) | `/tall-kneeling/i` | https://youtu.be/6xwSx5CmACk | 16 s | Medium: tall-kneeling Pallof press (home-resistance version) |
+| Tall-Kneeling Press | Tall-Kneeling Press-Out (BW) | `/tall-kneeling/i` | https://youtu.be/6xwSx5CmACk | 16 s | Medium: tall-kneeling Pallof press (home-resistance version) |
 | *(reuse)* Jump-and-Reach Test | Monthly Jump-and-Reach Check | widen `/jump-and-reach (test\|check)/i` | — | — | — |
 
 Rejected for embedding: `x8iyDWw8kPE` (glute bridge march, `playableInEmbed: false`).
@@ -364,6 +364,57 @@ Rejected for embedding: `x8iyDWw8kPE` (glute bridge march, `playableInEmbed: fal
 > 4. Verify: every `DEMO_MATCH` id exists in `DEMO_MAP`; every non-empty `u` yields an 11-char id from `ytId()`; every exercise in
 >    `DATA`, `DATA_BASIC`, `BW_MAP`, `PRE_MAP` and `MONTHLY_EX` resolves to at least one demo id; the app still works offline (Demo shows the offline message).
 > 5. Commit as `spec05 §7: demo register`.
+
+### 7.5 Guide and cue review against the videos (18 Dec 2026) · **Approved and implemented 18 Dec 2026**
+
+**Method.** For every id in `DEMO_MAP` (50 ids, 49 unique videos) the YouTube watch page was read for title, channel, length,
+embedding and description, and four still frames per video (YouTube's 25 / 50 / 75 % storyboard stills + cover) were inspected.
+**Transcripts could not be read** (the caption API returns nothing to scripts), so spoken cues are unverified; nobody watched the videos end to end.
+Text that the guide shows: `DEMO_MAP[id].r` (equipment tracks) or `BW_MAP[k].r` (bodyweight mode). Cues are `q`.
+
+**A. Text changes (video and text disagree; the text moves to the video unless it would break our technique)**
+
+| Demo id / where | Current text | What the video shows | Proposed text |
+|---|---|---|---|
+| Bilateral Wall Sit · `r` | 1. Back flat on wall, knees at ~60° (higher than a chair). 2. Push heels down, brace abs. 3. Hold still… without hands on thighs. | Slides down until the quads work, thighs about level; arms held up. (Our cue already says "Thighs level".) | 1. Back flat on the wall, slide down until your thighs are about level. 2. Heels flat, arms up or crossed, no hands on thighs. 3. Hold still for the full timer, breathe. |
+| Single-Leg Wall Sit · `r` | 1. 60° wall sit, lift one foot 2-3 in off floor. 2. Keep hips level. 3. Hold… then switch legs. | Shallow wall sit, free leg straightened out in front, foot just off the floor. | 1. Wall sit, then straighten one leg out in front, foot just off the floor. 2. Keep hips level and back on the wall. 3. Hold still for the full timer, then switch legs. |
+| Bent-Knee Calf Hold · `r` | 1. Ball of one foot on step edge, knee bent ~20°. 2. Raise heel halfway up. 3. Hold still… | On the **flat floor** (no step), hands on a wall, one foot, knee bent, heel lifted. | 1. Hands on a wall, stand on one foot, knee bent ~20°. 2. Lift the heel about halfway up. 3. Hold still without bouncing for the full timer. |
+| Bent-Knee Calf Hold · `q` (all 4 copies + spec 02 §4 tables) | Heel off the step edge, knee soft, hold still. | as above | Hands on wall, knee bent, heel half up. Hold still. |
+| Low Box Rebound Jump · **URL** + `r` | `qHt7MmlCGRY`: drop jump. Guide: land, sink a little, drive up hard. | Video: hands on hips, rebound "**without bending at the knees**", ankles only. Contradicts our "sink, then drive hard". | Swap to `g8Nm9QOK_zw` (20 s, embeddable): step off a low box, land in a quarter squat, rebound with an arm swing onto a taller box. `r`: 1. Step off a low box (20 cm youth, 30 cm adult). 2. Land on 2 feet in a quarter squat. 3. Swing your arms and drive up hard, straight up or onto a taller box. Land soft = 1 rep. |
+| Plant & Go · **URL** | `fJ1_CjRKr_E` | A talking head explaining the penultimate step; no drill is shown (fails §7.2 "movement within 3 s"). | Use `vTrZF7MOk9w` (19 s 2-foot gather jump, already the Approach Jump & Reach demo). Guide unchanged. Explainer tab (`dllhCH2pSnc`) stays. |
+| Loaded Plant-Position Iso · **URL** + `r` | `5hVaPNJUvLs` (weighted **Bulgarian** iso). Guide: long split stance, push both feet down. | Rear foot on a bench, DBs at sides. "Push both feet down" cannot apply; our plant position is a floor split stance (spec 03). | Use `zoq3_Evm0Uk` (floor isometric split squat, back knee ~1 in off the floor). `r`: 1. Hold dumbbells at your sides (or wear a loaded backpack). 2. Step into a long split stance, front foot ahead, back knee just off the floor. 3. Push both feet down and hold for the timer. |
+| Split-Stance Plant Iso · `r` | …2. Sink your hips low, chest up. | Back knee hovers ~1 in off the floor, tailbone tucked. | 1. Step into a long split stance, front foot ahead of your hips. 2. Sink until the back knee is just off the floor, chest up. 3. Push both feet into the floor and hold for the timer. |
+| Split Squat · `r` (Rear-Foot Elevated / DB Bulgarian) | 1. Back foot laces on bench, weight in opposite hand. 2. Lower 3s… 3. Push through front heel. | Bodyweight, hands on hips; set-up tip: sit on the bench and stretch a leg out to find the front-foot spot; back-foot laces down. | 1. Sit on the bench and stretch one leg out: that is your front-foot spot. Stand, back-foot laces on the bench, hold weights at your sides if loaded. 2. Lower 3s until the back knee hovers above the floor, pause 1s. 3. Push up through the whole front foot = 1 rep. |
+| `BW_MAP.lunge` `r` (Split Squat / Reverse Lunge) | 1. Step back into a lunge… | Matches the Split Squat video above (rear foot on a bench), not a lunge. | 1. Back-foot laces on a chair or bench (or step back into a lunge). 2. Lower for 3s, front knee over toes. 3. Push up through the front foot = 1 rep. |
+| Ball Gather · `r` | 2. Gather the ball to your chest as you plant both feet. 3. Freeze 2s… | "1-2 stop": first foot, then second foot, low and balanced (then a pull-up shot). | 1. Dribble in at today's pace. 2. Gather the ball as you plant 1-2: first foot ahead, second foot beside it. 3. Freeze 2s low and balanced, ball tight (no shot; jump with the ball from Week 3) = 1 rep. |
+| Ball Gather Jump · `r` | 3. Sink, then rise with the ball and reach high. | Jump stop, then a layup off both feet. | 3. Sink, then rise off both feet with the ball and reach high, or finish a 2-foot layup = 1 rep. |
+| Kettlebell Goblet Squat · `r` | 1. Hold KB tight to chest, elbows tucked. | Holds the bell by the horns at the chest. | 1. Hold the KB by the horns at your chest, elbows in. (2–3 unchanged.) |
+| Dumbbell Goblet Squat · `r` | 2. Lower 3s to parallel… | "As deep as you can while keeping a neutral spine." | 2. Lower 3s as deep as you can with a flat back, pause 2s. |
+| Eccentric Heel Drop · `r` | 3. Lower single heel slowly for 3s below step edge. | Captions: "pause at bottom", "lift back up with both legs". | 3. Lower the heel for 3s below the step, pause, then rise on both feet = 1 rep. |
+| `BW_MAP.calf` `r` | 3. Lower the heel for 4s. | as above | 3. Lower the heel for 4s, pause, then rise on both feet = 1 rep. |
+| Band Pallof Press Hold · `r` | 1. Stand sideways to anchored band. | Wide athletic half-squat stance, side-on to the band. | 1. Stand side-on to the anchored band, feet wide, knees bent. (2–3 unchanged.) |
+| Lateral Bound to Stick · `r` | 3. Land quietly & freeze 3 seconds… | (video fine) Cue and `tp` say 2 s: guide disagrees with our own prescription. | 3. Land quietly and freeze 2s without wobbling = 1 rep. |
+| Snap-Down · `BW_MAP.snap` `q` and `DEMO_MAP` `r` | `q`: Jump up, snap down to a quiet landing, freeze 3s. `r` (demo): freeze 2s. | Stand tall, arms overhead, pull arms down fast, drop into a quarter squat. **No jump.** | `q`: Reach tall, snap arms down, land quiet. Freeze 3s. · demo `r` step 3: freeze 3s (matches `tp` Stick 3s). |
+| SL Good Morning · `BW_MAP.goodmorning` `r` | 1. Stand on 1 leg, hands behind head. | Frames: hands at the hips (description allows overhead or a weight). Low confidence. | 1. Stand on 1 leg, hands on hips, knee soft. (Matches the demo `r`.) |
+| Tall-Kneeling Press · `BW_MAP.press` `n`, `q`, `r` | n: Tall-Kneeling Wall / Towel Press · q: Press out, resist the twist, ribs down. · r: Kneel tall beside a wall, towel at chest… | Kneeling tall, pressing a held weight (ball / jug) straight out from the chest; no wall, towel or band. | n: Tall-Kneeling Press-Out · q: Press out, ribs down, don't lean back. · r: 1. Kneel tall, glutes tight, hold a ball or filled jug at your chest. 2. Press it straight out, ribs down, no leaning. 3. Bring it back = 1 rep. (Becomes anti-extension rather than anti-rotation; `/tall-kneeling/i` still matches.) |
+
+**B. Flagged, text kept (the video is only a partial match; our protocol wins)**
+
+| Demo id | Mismatch | Why the text stays |
+|---|---|---|
+| Plant & Stick (+ 3-Step Approach to Stick) · `aZl5jzW0HcY` | Shows an NBA penultimate step **into a dunk**, no stick. | Illustrates the long, low penultimate step well; the freeze is our drill. Look for a stick-specific short later. |
+| Approach Footwork · `AAokfpVLD00` | "Continuous two-foot jump": the approach ends in a jump. | Footwork is the same; walk-through stops at the plant by design (speed stages). |
+| 1-Foot Gather Layup Jump · `jqhnITL9gJg` | Same video as 1-Foot Approach Jump: no ball, no dribble. | Take-off matches; the ball parts are ours. No short, embeddable ball version found. |
+| Jump-and-Reach Test · `je0I9Ro-ruU` | Vane pole, warm-up jumps at 25/50/75 %, then 2–4 max attempts. | Spec 02 fixes wall + best of 3 and the contact count (`c: 6`). |
+| Heavy Slow Calf Raise · `iwkeoXrKXdk` | Barbell on the back; frames do not show whether a step is used. | Unverified; guide already says "hold a weight if loaded". |
+| Dumbbell Suitcase Deadlift · `VTvv5Uc2edQ` | Lowers the dumbbells to the floor. | Ours is the elevated version (to mid-shin) by design. |
+| Max Rim/Target Touch · `cMneykx-2wk` | Approach jump on a contact mat, no rim. | Approach and take-off match. |
+| Ankle / Single-Leg Pogo cues | "Quick bounce" wording. | Pogos are reactive ankle drills by design (`tp: Reactive`); the "never quick off the ground" rule is for approach jumps. |
+| All 9 explainers | Talking-head coaching clips, 94–383 s. | Title / description match their drill; spoken content unverified. |
+
+**C. Matches (no change):** Slow Eccentric Step-Down, Approach Jump & Reach, 1-Foot Approach Jump, Drop to Stick, Lateral Bound (video), Ankle Pogo,
+Single-Leg Pogo, Trap-Bar Deadlift, Russian KB Swing, Banded Pull-Through, KB / DB RDL, Single-Leg RDL, Dead Bug, Hanging Knee Raise,
+Side Plank, Tempo Squat, Glute Bridge March, Broad Jump to Stick, Max Jump entries.
 
 ---
 

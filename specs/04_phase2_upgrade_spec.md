@@ -78,7 +78,7 @@ The upgraded Phase 2:
 | 2 | **Max Rim/Target Touch** (gated, Max week) · else **2-Foot Approach Jump ~85%** | 1 × 3 · else 2 × 3 | 120 s · 75 s | 3 | FULL · MOD | Full run, plant ahead, sink, explode. Reach! |
 | 3 | Ankle Pogo Hops (only on `FULL` days) | 1 × 10 | 45 s | 10 | MOD | Stiff knees, quick bounce off your toes. |
 | 4A | Trap-Bar DL (odd wks) / RFESS (even wks) | 2 × 4 / 2 × 5 per leg | → 4B | 0 | MOD | Push the floor away, hips and chest rise together. |
-| 4B | Calf Hold (youth) / Heavy Slow Calf Raise (adult) | 2 × 30 s/leg / 3 × 8 | 45 s | 0 | ISO / MOD | Heel off the step edge, knee soft, hold still. |
+| 4B | Calf Hold (youth) / Heavy Slow Calf Raise (adult) | 2 × 30 s/leg / 3 × 8 | 45 s | 0 | ISO / MOD | Hands on wall, knee bent, heel half up. Hold still. |
 | 5 | Side Plank (odd) / Pallof Hold (even) | 1 × 30 s / side | 0 | 0 | ISO | Hips stacked and high, glutes tight. |
 
 On a `MOD` day the engine scales: Plant & Go → sub-max approach jump (no stick, 80%), Max Touch and Pogo removed.
@@ -92,7 +92,7 @@ On a `MOD` day the engine scales: Plant & Go → sub-max approach jump (no stick
 | 2 | 1-Foot Approach Jump, sub-max | 1 × 2 / leg | 45 s | 2 | PRIMER | Last step quick, drive knee up, reach high. |
 | 3 | Ball Gather → 2-Foot Jump & Reach (~80%) | 1 × 2 | 45 s | 2 | PRIMER | Gather, plant ahead, sink, rise with the ball. |
 | 4 | Russian KB Swing (light, fast) | 2 × 6 | 30 s | 0 | PRIMER | Snap hips forward, arms loose. Power from glutes. |
-| 5 | Bent-Knee SL Calf Hold | 1 × 30 s / leg | 0 | 0 | ISO | Heel off the step edge, knee soft, hold still. |
+| 5 | Bent-Knee SL Calf Hold | 1 × 30 s / leg | 0 | 0 | ISO | Hands on wall, knee bent, heel half up. Hold still. |
 
 Total jump contacts in Micro B ≈ 12: deliberately low, because practice follows.
 
@@ -102,7 +102,7 @@ Offered when §4.2 step 5 applies, or whenever the engine scales a session to `I
 | Order | Exercise | Sets × Target | Rest | `lc` | Cue |
 |---|---|---|---|---|---|
 | 1 | Bilateral Wall Sit | 2 × 40 s | 30 s | ISO | Thighs level, heels flat, back on wall. Breathe. |
-| 2 | Bent-Knee SL Calf Hold | 2 × 30 s / leg | 20 s | ISO | Heel off the step edge, knee soft, hold still. |
+| 2 | Bent-Knee SL Calf Hold | 2 × 30 s / leg | 20 s | ISO | Hands on wall, knee bent, heel half up. Hold still. |
 | 3 | Split-Stance Plant Iso | 1 × 20 s / side | 20 s | ISO | Front foot ahead, hips low, push both feet down. |
 | 4 | Side Plank | 1 × 20 s / side | 0 | ISO | Hips stacked and high, glutes tight. |
 

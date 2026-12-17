@@ -93,7 +93,7 @@ Contacts (`c`) count one per landing/plant rep, consistent with the current `dat
 | 4A | Goblet Squat, 2 s pause | 2 × 8 | → 4B | 0 | Sit low, pause 2s, drive up. 2-3 reps in tank. | P4, P5 |
 | 4B | Slow Eccentric Step-Down (15–20 cm) | 2 × 5 / leg | 60 s | 0 | 3s down, heel taps floor, knee tracks toes. | P2 |
 | 5A | Bilateral Wall Sit | 2 × 40 s | → 5B | 0 | Thighs level, heels flat, back on wall. Breathe. | Tendon base |
-| 5B | Bent-Knee SL Calf Hold | 2 × 30 s / leg | 30 s | 0 | Heel off the step edge, knee soft, hold still. | Tendon base |
+| 5B | Bent-Knee SL Calf Hold | 2 × 30 s / leg | 30 s | 0 | Hands on wall, knee bent, heel half up. Hold still. | Tendon base |
 
 ### WED · APPROACH (Bounce + Approach) · ≈22 min
 
@@ -118,7 +118,7 @@ Contacts (`c`) count one per landing/plant rep, consistent with the current `dat
 | 3 | Ankle Pogo Hops | 2 × 10 | 45 s | 10 | Stiff knees, quick bounce off your toes. | P5 |
 | 4A | Goblet Squat, 2 s pause | 2 × 8 | → 4B | 0 | Sit low, pause 2s, drive up. 2-3 reps in tank. | P4 |
 | 4B | Trap-Bar Deadlift | 2 × 5 | 60 s | 0 | Push the floor away, hips and chest rise together. | P5 |
-| 5A | Bent-Knee SL Calf Hold | 2 × 30 s / leg | → 5B | 0 | Heel off the step edge, knee soft, hold still. | Tendon base |
+| 5A | Bent-Knee SL Calf Hold | 2 × 30 s / leg | → 5B | 0 | Hands on wall, knee bent, heel half up. Hold still. | Tendon base |
 | 5B | Side Plank | 2 × 20 s / side | 30 s | 0 | Hips stacked and high, glutes tight. | Core |
 
 ### Jump-and-Reach Test (Wk 1 Fri baseline, Wk 4 Fri retest)
@@ -288,7 +288,7 @@ The app has never been released, so no saved progress needs protecting. Rewrite 
     { o:"1A", g:"D", ss:true, n:"Bilateral Wall Sit Isometric", s:2, t:"40", u:"sec", r:0, c:0,
       l:"BW", tp:"Iso", q:"Thighs level, heels flat, back on wall. Breathe.", cat:"iso", ql:"absorb" },
     { o:"1B", g:"D", ss:true, n:"Bent-Knee Single-Leg Calf Isometric", s:2, t:"30", u:"sec", per:"leg",
-      r:30, c:0, l:"BW", tp:"Iso", q:"Heel off the step edge, knee soft, hold still.", cat:"iso",
+      r:30, c:0, l:"BW", tp:"Iso", q:"Hands on wall, knee bent, heel half up. Hold still.", cat:"iso",
       ql:"absorb", pf:{ adult:{ n:"Heavy Slow Calf Raise", s:3, t:"8", u:"reps", tp:"3-0-3-0",
       q:"3s up, 3s down, full range. Stop if Achilles tight." } } }
   ],

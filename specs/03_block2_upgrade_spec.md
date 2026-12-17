@@ -121,7 +121,7 @@ Contacts (`c`) = one per landing or take-off rep, so the pain gate, Amber −50%
 | 2 | 1-Foot Gather Layup Jump | 2 × 2 / leg | 60 s | 2 | MOD | Gather, last step, knee up, ball high. | P7, P6, P8 |
 | 3 | SL Lateral Bound to Stick | 2 × 4 / leg | 45 s | 8 | MOD | Bound sideways, land on one foot, freeze 2s. | P2, P6 |
 | 4A | Trap-Bar Deadlift | 2 × 5 | → 4B | 0 | MOD | Push the floor away, hips and chest rise together. | P5 |
-| 4B | Bent-Knee SL Calf Hold | 2 × 30 s / leg | 45 s | 0 | ISO | Heel off the step edge, knee soft, hold still. | Tendon |
+| 4B | Bent-Knee SL Calf Hold | 2 × 30 s / leg | 45 s | 0 | ISO | Hands on wall, knee bent, heel half up. Hold still. | Tendon |
 | 5 | Dead Bug | 2 × 8 | 30 s | 0 | ISO | Low back flat, reach long, breathe out. | Core |
 
 ### Week 8 Retest
