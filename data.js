@@ -7,7 +7,14 @@
                     r rest (s) after this set, c plyo contacts per set (0 = not a jump), l load,
                     tp tempo/type, q cue (<= 60 chars), per leg|side (target is per limb),
                     cat squat|hinge|plyo|jump|iso|core (drives img/<cat>.webp + #ic-<cat> thumbs)
+   Block 1 (spec 02) adds — session: title (day job), theme (week name), stageCap {youth, adult},
+                    pf {adult: {mins, note}};
+                    exercise: ql absorb|bounce|engine|core, mp [mechanical problems 1-8],
+                    lc ISO|PRIMER|MOD|FULL, pre / iso (PRE_MAP id; null = skip), pf {adult: {...}} profile
+                    override (base = youth), spd uses speed stage, ball, test (jump-and-reach form).
+   PRE_MAP: scaled variants used when the day's allowance is below lc.
    BW_MAP / BW_MATCH: bodyweight swaps for equipment moves (see bottom of file).
+   Check with tests/data.test.html after any change here.
    Never rename session keys (P1-W1-Mon ... P2-Micro_B): saved progress is keyed on them.
    ============================================================ */
 
@@ -1289,6 +1296,39 @@ const PRE_MAP = {
 
 /* Demo videos (YouTube) + 1-rep guides, and exercise-name -> demo id matching */
 const DEMO_MAP = {
+  /* Block 1 drills (spec 02 §6.6): 1-rep guide text only; video URLs TBC (empty u = no Demo pill) */
+  "Approach Footwork": {
+    u: "",
+    r: "1. Mark a take-off spot. 2. Walk or jog in, make the last step long and low. 3. Land the first foot ahead of your hips, then switch lead leg = 1 rep.",
+  },
+  "Plant & Stick": {
+    u: "",
+    r: "1. Approach at today's stage speed. 2. Long last step, plant the first foot ahead, second foot blocks. 3. Sink hips and freeze 2s, knees out = 1 rep.",
+  },
+  "Approach Jump & Reach": {
+    u: "",
+    r: "1. Approach at today's stage speed. 2. Plant ahead, sink, then drive up through both legs. 3. Reach high at the stated effort, land soft on 2 feet = 1 rep.",
+  },
+  "Ball Gather": {
+    u: "",
+    r: "1. Dribble in at today's pace. 2. Gather the ball to your chest as you plant both feet. 3. Freeze 2s (or jump with the ball from Week 3) = 1 rep.",
+  },
+  "Slow Eccentric Step-Down": {
+    u: "",
+    r: "1. Stand on a 15-20 cm step on one leg. 2. Lower for 3s until the other heel taps the floor, knee over toes. 3. Stand back up = 1 rep.",
+  },
+  "Split-Stance Plant Iso": {
+    u: "",
+    r: "1. Step into a long split stance, front foot ahead of your hips. 2. Sink your hips low, chest up. 3. Push both feet into the floor and hold for the timer.",
+  },
+  "Heavy Slow Calf Raise": {
+    u: "",
+    r: "1. Balls of both feet on a step edge, hold a weight if loaded. 2. Rise for 3s to full height. 3. Lower for 3s below the step = 1 rep. Stop if the Achilles feels tight.",
+  },
+  "Jump-and-Reach Test": {
+    u: "",
+    r: "1. Side-on to a wall, flat feet, reach one arm up and mark it. 2. Standing jump and touch: best of 3, 60s rest. 3. Approach jump and touch at your stage: best of 3, 90s rest.",
+  },
   "Bilateral Wall Sit": {
     u: "https://youtu.be/Sy2ZIqhG3G8",
     r: "1. Back flat on wall, knees at ~60° (higher than a chair). 2. Push heels down, brace abs. 3. Hold still for full timer without hands on thighs.",
@@ -1383,6 +1423,15 @@ const DEMO_MAP = {
   },
 };
 const DEMO_MATCH = [
+  /* Block 1 drills first: they must win over the generic approach / calf rows below */
+  [/footwork/i, ["Approach Footwork"]],
+  [/ball gather/i, ["Ball Gather"]],
+  [/plant & stick/i, ["Plant & Stick"]],
+  [/jump-and-reach test/i, ["Jump-and-Reach Test"]],
+  [/sub-max approach/i, ["Approach Jump & Reach"]],
+  [/step-down/i, ["Slow Eccentric Step-Down"]],
+  [/split-stance/i, ["Split-Stance Plant Iso"]],
+  [/calf raise/i, ["Heavy Slow Calf Raise"]],
   [/single-leg wall sit/i, ["Single-Leg Wall Sit"]],
   [/wall sit/i, ["Bilateral Wall Sit"]],
   [/heel drop|calf lower/i, ["Eccentric Heel Drop / Calf Lower"]],

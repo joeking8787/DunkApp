@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dunk Plan · data checks</title>
+<style>body{font:14px/1.4 system-ui;background:#050505;color:#F4F1EA;padding:16px}.ok{color:#5FBF7A}.bad{color:#E05A4F}.info{color:#9C978C}h1{font-size:18px}</style>
+</head>
+<body>
+<h1 id="sum">Running…</h1>
+<ol id="out"></ol>
+<!-- app shell so app.js can boot -->
+<div hidden><main id="main"></main><div id="dock"><nav id="nav"></nav></div><div id="sheet"></div><div id="toast"></div></div>
+<script>
+  // Throwaway storage namespace: never touch the athlete's real data.
+  if (!/[?&]test\b/.test(location.search)) location.search = "?test";
+  try { localStorage.removeItem("dunk_athlete_name"); } catch (e) {}
+</script>
+<script src="../data.js"></script>
+<script src="../app.js"></script>
+<script>
+/* Data invariants (CLAUDE.md §5, spec 02 §6.1/§6.4). Run after any change to data.js. */
+(function () {
+  const D = window.__dunk, out = document.getElementById("out");
+  let pass = 0, fail = 0;
+  function li(cls, txt) { const e = document.createElement("li"); e.className = cls; e.textContent = txt; out.appendChild(e); }
+  // t(name, list of problems): passes when the list is empty
+  function t(name, probs) {
+    const ok = !probs.length;
+    li(ok ? "ok" : "bad", (ok ? "PASS " : "FAIL ") + name + (ok ? "" : " → " + probs.slice(0, 8).join(" | ") + (probs.length > 8 ? " … +" + (probs.length - 8) : "")));
+    ok ? pass++ : fail++;
+  }
+  const info = (txt) => li("info", "INFO " + txt);
+
+  const TRACKS = { DATA, DATA_BASIC };
+  const PROFILES = ["youth", "adult"];
+  const CEILS = ["FULL", "MOD", "PRIMER", "ISO"];
+  const LC = ["ISO", "PRIMER", "MOD", "FULL"];
+  const QL = ["absorb", "bounce", "engine", "core"];
+  const isB1 = (s) => s.phase === "Phase 1" && s.week <= 4;
+  const b1 = (set) => set.sessions.filter(isB1);
+  const fresh = (patch) => D.setState(Object.assign(D.defState(), patch || {}));
+  const asProfile = (p, extra) => fresh(Object.assign({ settings: { profile: p } }, extra || {}));
+  // the exercise as it runs for a profile under a ceiling; pf stripped so exInfo doesn't re-apply it
+  function eff(sid, ex, p, ceil) {
+    asProfile(p);
+    const e = D.effEx(sid, ex, ceil);
+    if (!e) return null;
+    const x = Object.assign({}, e);
+    delete x.pf;
+    return x;
+  }
+
+  /* 1 · cues under 60 chars everywhere a cue can come from */
+  {
+    const probs = [], chk = (where, q) => { if (q != null && String(q).length >= 60) probs.push(where + " (" + String(q).length + ")"); };
+    for (const [tn, set] of Object.entries(TRACKS))
+      for (const s of set.sessions)
+        for (const e of s.ex) {
+          chk(tn + " " + s.key + ":" + e.o, e.q);
+          for (const p in e.pf || {}) chk(tn + " " + s.key + ":" + e.o + " pf." + p, e.pf[p].q);
+        }
+    for (const k in PRE_MAP) chk("PRE_MAP." + k, PRE_MAP[k].q);
+    for (const k in BW_MAP) chk("BW_MAP." + k, BW_MAP[k].q);
+    chk("MAXJ", MAXJ.q);
+    t("every cue < 60 chars (base, pf, PRE_MAP, BW_MAP, MAXJ)", probs);
+  }
+
+  /* 2 · pain gate on every jump drill, in every profile / allowance variant */
+  {
+    const gate = [], amber = [], red = [], deload = [], notJump = [];
+    const d0 = Date.now(), iso = (ms) => new Date(ms).toISOString().slice(0, 10);
+    const growth = { heights: [{ d: iso(d0 - 30 * 864e5), cm: 160 }, { d: iso(d0 - 7 * 864e5), cm: 161 }] };
+    let checked = 0;
+    for (const [tn, set] of Object.entries(TRACKS))
+      for (const s of b1(set))
+        for (const ex of s.ex)
+          for (const p of PROFILES)
+            for (const ceil of CEILS) {
+              const e = eff(s.key, ex, p, ceil), id = tn + " " + s.key + ":" + ex.o + " " + p + "@" + ceil;
+              if (!e) continue;
+              const jumpy = (e.cat === "plyo" || e.cat === "jump") && e.o !== "0P"; // footwork is a walk/jog-through, c 0 by spec
+              if ((jumpy || e.test || e.ball) && !(e.c > 0)) notJump.push(id + " " + e.n);
+              if (!(e.c > 0)) continue;
+              checked++;
+              asProfile(p);
+              if (D.exInfo(s.key, e).lock !== "gate") gate.push(id);
+              asProfile(p, { pain: { [s.key]: { v: 3 } } });
+              const a = D.exInfo(s.key, e);
+              if (a.f !== 0.5 || a.lock) amber.push(id);
+              asProfile(p, { pain: { [s.key]: { v: 6 } } });
+              if (D.exInfo(s.key, e).lock !== "red") red.push(id);
+              asProfile(p, Object.assign({ pain: { [s.key]: { v: 1 } } }, growth));
+              if (D.exInfo(s.key, e).f !== 0.65) deload.push(id);
+            }
+    t("every c>0 drill (" + checked + " variants) locks behind the pain check", gate);
+    t("Amber halves contacts on every c>0 drill", amber);
+    t("Red locks every c>0 drill", red);
+    t("growth deload → ×0.65 on every c>0 drill", deload);
+    t("every jump / test / ball drill has c > 0", notJump);
+  }
+
+  /* 3 · load classes and variants */
+  {
+    const bad = [], refs = [], order = [], missing = [];
+    const ok = (lc) => LC.includes(lc);
+    for (const k in PRE_MAP) if (!ok(PRE_MAP[k].lc)) bad.push("PRE_MAP." + k + " lc=" + PRE_MAP[k].lc);
+    for (const [tn, set] of Object.entries(TRACKS))
+      for (const s of set.sessions)
+        for (const ex of s.ex) {
+          const id = tn + " " + s.key + ":" + ex.o;
+          if (isB1(s) && !ex.lc) missing.push(id);
+          for (const p of PROFILES) {
+            const m = Object.assign({}, ex, (ex.pf || {})[p] || {});
+            if (m.lc !== undefined && !ok(m.lc)) bad.push(id + " " + p + " lc=" + m.lc);
+            for (const k of ["pre", "iso"]) {
+              const v = m[k];
+              if (v == null) continue;
+              const def = typeof v === "string" ? PRE_MAP[v] : v;
+              if (!def) { refs.push(id + " " + p + " " + k + "=" + v); continue; }
+              if (D.LC_RANK[def.lc] >= D.LC_RANK[m.lc]) order.push(id + " " + p + " " + k + " " + def.lc + " ≥ " + m.lc);
+              if (k === "iso" && def.lc !== "ISO") order.push(id + " " + p + " iso variant is " + def.lc);
+            }
+          }
+        }
+    t("every lc is ISO | PRIMER | MOD | FULL", bad);
+    t("every Block 1 exercise has an lc", missing);
+    t("every pre/iso id exists in PRE_MAP", refs);
+    t("every variant sits below its move (iso variants are ISO)", order);
+  }
+
+  /* 4 · session keys never renamed */
+  {
+    const want = [];
+    for (let w = 1; w <= 8; w++) for (const d of ["Mon", "Wed", "Fri"]) want.push("P1-W" + w + "-" + d);
+    want.push("P2-Micro_A", "P2-Micro_B");
+    const probs = [];
+    for (const [tn, set] of Object.entries(TRACKS)) {
+      const got = set.sessions.map((s) => s.key);
+      if (JSON.stringify(got) !== JSON.stringify(want)) probs.push(tn + ": " + got.join(","));
+    }
+    t("session keys unchanged and in order (P1-W1-Mon … P2-Micro_B)", probs);
+  }
+
+  /* 5 · DATA and DATA_BASIC in step */
+  {
+    const keys = [], codes = [], fields = [];
+    const strip = (o, drop) => JSON.stringify(o, (k, v) => (drop.includes(k) ? undefined : v));
+    const A = DATA.sessions, Bs = DATA_BASIC.sessions;
+    if (A.length !== Bs.length) keys.push("lengths " + A.length + " vs " + Bs.length);
+    A.forEach((s, i) => {
+      const b = Bs[i];
+      if (!b || b.key !== s.key) return keys.push(s.key + " vs " + (b && b.key));
+      const oa = s.ex.map((e) => e.o).join(" "), ob = b.ex.map((e) => e.o).join(" ");
+      if (oa !== ob) codes.push(s.key + ": " + oa + " / " + ob);
+      if (isB1(s)) {
+        if (strip(Object.assign({}, s, { ex: 0 }), ["eq"]) !== strip(Object.assign({}, b, { ex: 0 }), ["eq"])) fields.push(s.key + " session fields");
+        s.ex.forEach((e, j) => {
+          if (b.ex[j] && strip(e, ["n", "l", "q", "sp"]) !== strip(b.ex[j], ["n", "l", "q", "sp"])) fields.push(s.key + ":" + e.o);
+        });
+      }
+    });
+    t("DATA and DATA_BASIC have the same session keys", keys);
+    t("DATA and DATA_BASIC have the same o-codes per session", codes);
+    t("Block 1 tracks differ only in equipment fields (n, l, q, sp, eq)", fields);
+  }
+
+  /* 6 · demos and guides resolve, nothing throws */
+  {
+    const ids = [], thrown = [], noGuide = [], leak = [];
+    for (const m of DEMO_MATCH) for (const id of m[1]) if (!DEMO_MAP[id]) ids.push(id);
+    const NEW = ["Approach Footwork", "Plant & Stick", "Approach Jump & Reach", "Ball Gather", "Slow Eccentric Step-Down", "Split-Stance Plant Iso", "Heavy Slow Calf Raise", "Jump-and-Reach Test"];
+    for (const [tn, set] of Object.entries(TRACKS))
+      for (const s of set.sessions)
+        for (const ex of s.ex)
+          for (const p of PROFILES)
+            for (const ceil of CEILS) {
+              const id = tn + " " + s.key + ":" + ex.o + " " + p + "@" + ceil;
+              try {
+                const e = eff(s.key, ex, p, ceil);
+                if (!e) continue;
+                asProfile(p, { pain: { [s.key]: { v: 1 } } });
+                const i = D.exInfo(s.key, e), g = D.guideOf(i);
+                if (isB1(s) && !g.length) noGuide.push(id + " " + e.n);
+                if (!isB1(s)) for (const x of D.demoIds(i)) if (NEW.includes(x)) leak.push(id + " " + e.n + " → " + x);
+              } catch (err) { thrown.push(id + " " + err.message); }
+            }
+    t("every DEMO_MATCH id exists in DEMO_MAP", ids);
+    t("exInfo + guideOf never throw (all sessions × profiles × allowances)", thrown);
+    t("every Block 1 drill and variant has a 1-rep guide", noGuide);
+    t("new Block 1 demo rows don't capture Block 2 / Phase 2 names", leak);
+  }
+
+  /* 7 · contact counts */
+  {
+    const pc = [], cap = [], weeks = [];
+    for (const [tn, set] of Object.entries(TRACKS)) {
+      const wk = {};
+      for (const s of b1(set)) {
+        const sum = s.ex.reduce((a, e) => a + e.s * e.c, 0);
+        if (s.pc !== sum) pc.push(tn + " " + s.key + " pc " + s.pc + " ≠ " + sum);
+        wk[s.week] = (wk[s.week] || 0) + sum;
+      }
+      for (const w in wk) if (wk[w] > 110) cap.push(tn + " Wk " + w + ": " + wk[w]);
+      if (tn === "DATA") for (const w in wk) weeks.push("Wk " + w + " " + wk[w]);
+    }
+    t("pc = Σ sets × contacts (youth base)", pc);
+    t("youth weekly contacts ≤ 110 (spec 02 §4.2)", cap);
+    info("youth contacts/week: " + weeks.join(" · "));
+  }
+
+  /* 8 · field values */
+  {
+    const probs = [];
+    for (const [tn, set] of Object.entries(TRACKS))
+      for (const s of b1(set)) {
+        const sid = tn + " " + s.key;
+        if (!s.title || !s.theme) probs.push(sid + " title/theme");
+        if (!s.stageCap || ![s.stageCap.youth, s.stageCap.adult].every((n) => n >= 1 && n <= 5)) probs.push(sid + " stageCap");
+        if (s.stageCap && s.stageCap.youth > 3) probs.push(sid + " youth stage > 3 in Block 1");
+        for (const ex of s.ex)
+          for (const p of PROFILES) {
+            const m = Object.assign({}, ex, (ex.pf || {})[p] || {}), id = sid + ":" + ex.o + " " + p;
+            if (!QL.includes(m.ql)) probs.push(id + " ql=" + m.ql);
+            if (m.mp && !(Array.isArray(m.mp) && m.mp.every((n) => Number.isInteger(n) && n >= 1 && n <= 8))) probs.push(id + " mp");
+            if (m.test && m.lc !== "FULL") probs.push(id + " test not FULL");
+            if (m.sl != null && !(m.sl >= 0 && m.sl <= m.c)) probs.push(id + " sl");
+            if (String(m.c) !== String(m.c | 0)) probs.push(id + " c");
+          }
+      }
+    t("Block 1 fields valid (title, theme, stageCap, ql, mp, test=FULL, sl ≤ c)", probs);
+  }
+
+  fresh();
+  document.getElementById("sum").textContent = (fail ? "✗ " : "✓ ") + pass + " passed, " + fail + " failed";
+  document.getElementById("sum").className = fail ? "bad" : "ok";
+  window.__result = { pass, fail };
+})();
+</script>
+</body>
+</html>

@@ -19,4 +19,6 @@
 - **Deploy**: commit all 5 files to the repo root, then Settings -> Pages -> deploy from branch. Test locally with `python3 -m http.server`.
 
 - **`effEx(sid, ex, ceil?)`** layers profile override `ex.pf[profile]` → day allowance (`lc` above `ceilOf(sid)` → `pre`/`iso` variant, else `null` = skip) → BW swap. `ceilOf` returns `"FULL"` until the scheduling engine lands. `exInfo` falls back to the base move and sets `skip` when `effEx` is null.
-- **Tests**: serve the folder and open `tests/engine.test.html` (it adds `?test`, which exposes `window.__dunk`).
+- **Block 1 data (P1-W1…W4)**: Mon Brake Day / Wed Approach Day / Fri Link It. Sessions carry `title`, `theme`, `stageCap {youth, adult}` and a session `pf.adult` (`mins`, `note`) that the app does not read yet. Exercises carry `ql`, `mp`, `lc`, `pre`/`iso` (ids into `PRE_MAP`, `null` = skip), `pf.adult`, `spd`, `ball`, `test`. Youth is the base; adult differences live in `pf.adult`. o-codes: `0P` footwork · `1P` plant & stick · `2J` approach jump · `3G` ball gather · `4S` step-down · `4I` split iso · `5C` Wed calf · `T1` test; kept `1A 1B 2A 2B 3A 3B 4A 4B`. DATA and DATA_BASIC differ only in `n/l/q/sp/eq`.
+- **Demo pill**: shown only when a matched `DEMO_MAP` entry has a URL; guide-only entries (`u: ""`) still give the Guide sheet.
+- **Tests**: serve the folder and open `tests/engine.test.html` (engine/effEx) and `tests/data.test.html` (cues, pain gate on every c>0 variant, lc/PRE_MAP refs, session keys, track parity, demos, contacts). Both add `?test`, which exposes `window.__dunk`.

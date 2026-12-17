@@ -369,6 +369,16 @@ For each unfinished session in program order:
 4. **Exercise art:** redraw all sprite sheets in black/gold (not gold-ringed navy art).
 5. **Ball drills during "zero basketball" Phase 1:** default kept at walk/jog pace on any flat surface (footwork with a ball, not court play). Change only if the athlete has no ball or no safe space.
 
+### Build decisions for §6.9 step 3 (17 Dec 2026)
+6. **`pre` / `iso` are `PRE_MAP` ids** (as in §6.8), resolved by `effEx`. Variants: `plant_jog` (1×3 easy pace, PRIMER), `approach_primer` (2×2 @ ~70%, PRIMER), `pogo_primer` (2×8, PRIMER), `split_iso` and `calf_hold` (ISO). No variant (`null` or absent) = skipped that day; `"skip"` is not used.
+7. **Adult test on Wednesday by profile override:** Wk 1/4 Wed `2J` becomes the test for adults (`pf.adult`); Fri `T1` becomes a sub-max approach jump for adults. The engine's "first `FULL` day" rule (§6.10 E) may relocate it later.
+8. **Adult Wed calf raise (`5C`):** youth get a Bent-Knee Calf Hold 2×30 s/leg in that slot (ISO); adults the Heavy Slow Calf Raise 3×8, `lc MOD`, `iso calf_hold`. The Mon `1B` calf hold carries the same adult override.
+9. **Youth Wk 2 Fri pogos 2×8** so the week stays ≤ 110 contacts (101 · 108 · 102 · 88 for Wk 1–4).
+10. **Basic track = Advanced** volumes and engine fields; only the §5 equipment swaps differ.
+11. **Pogos on PRIMER days:** youth get `pogo_primer` (2×8); adults skip them (`pf.adult.pre = null`), per §4.3.
+12. **Adult Wed plant volume ≤ 12:** the adult ball drill (`3G`) runs 1 set.
+13. **New-drill demos:** 1-rep guide text only (`u: ""`); the Player shows no Demo pill until a URL exists. `sl` is not used in Block 1 (no single-leg contacts).
+
 ---
 
 ## 8. Evidence notes and limits
