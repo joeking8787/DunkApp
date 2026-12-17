@@ -17,6 +17,7 @@ change the spec first (and get approval), then the code.**
 | `specs/02_block1_upgrade_spec.md` | Block 1 (Wks 1–4), profiles, **Dynamic Scheduling Engine** (§6.10), tests | Approved |
 | `specs/03_block2_upgrade_spec.md` | Block 2 (Wks 5–8), speed stages 4–5, gated Max Touch, Wk 8 retest | Approved |
 | `specs/04_phase2_upgrade_spec.md` | Phase 2 in-season Micro A/B, practices, Max weeks, overrides + log, Holds routine | Approved · implemented |
+| `specs/05_ui_style_spec.md` | Black/gold UI tokens + screens, sprite-art briefs, YouTube demo register | Draft |
 
 `ARCHITECTURE.md` describes the **current** code. Where it differs from the specs, the specs describe the target.
 UX design canvas (screens + style tile): https://claude.ai/artifact/USwhaMpvjUQi6983EhpmP1
