@@ -122,6 +122,7 @@ DunkApp/                 ← repo root = what GitHub Pages serves
   Red (≥5 or limp) = no jumping/sprinting/deep knee flexion until cleared by a physio; growth ≥ 0.5 cm/month → −35% contacts.
   Profiles and the engine layer on top. They never remove these.
 - **Cues** (`q`) under 60 characters. Every `DEMO_MATCH` id must exist in `DEMO_MAP`.
+- **Guides** (spec 05 §7.6): Setup · 3–4 steps (one action each, no meta-notes) · Key cue · Avoid; progression rules go in `nx` ("Next"), never in the steps.
 - Markup is built in `app.js` strings: keep every utility class in `styles.css`, even ones that look unused.
 
 ---
