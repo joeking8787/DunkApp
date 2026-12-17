@@ -1541,6 +1541,38 @@ body.is-player #main {
   display: grid;
   place-items: center;
 }
+/* guide rows: Setup · Today's approach · Key cue · Don't · Next (spec 05 §7.6) */
+.g-row {
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--bone);
+}
+.g-row b {
+  display: block;
+  font-family: var(--font-head);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ash);
+}
+.g-key {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--trim);
+  font-weight: 600;
+}
+.g-key b {
+  color: var(--gold-hi);
+}
+.g-not b {
+  color: var(--pain-amber);
+}
+.g-nx {
+  color: var(--ash);
+  font-size: 13px;
+}
 /* in-app YouTube demo */
 .yt-wrap {
   position: relative;

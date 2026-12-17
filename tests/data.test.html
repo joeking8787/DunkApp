@@ -192,6 +192,23 @@
     t("every DEMO_MATCH id exists in DEMO_MAP", ids);
     t("exInfo + guideOf never throw (all sessions × profiles × allowances)", thrown);
     t("every drill and variant (Phase 1 + 2) has a 1-rep guide", noGuide);
+    // spec 05 §7.6: Setup · 3-4 steps · Key cue · Don't, plain lines, no parenthetical meta-notes in the steps
+    const fmt = [];
+    const chkG = (id, g) => {
+      const st = String(g.r || "").split(/\s+(?=\d\.\s)/);
+      if (!g.set) fmt.push(id + ": no setup");
+      if (st.length < 3 || st.length > 4) fmt.push(id + ": " + st.length + " steps");
+      if (!g.k || g.k.length >= 40) fmt.push(id + ": key cue");
+      if (!g.x || !/^Don't/.test(g.x)) fmt.push(id + ": don't line");
+      if (/\((no shot|jump with|from week)/i.test(g.r)) fmt.push(id + ": meta-note in steps");
+    };
+    for (const [id, g] of Object.entries(DEMO_MAP)) if (!/ · Explainer$/.test(id)) chkG(id, g);
+    for (const [id, g] of Object.entries(BW_MAP)) chkG("BW " + id, g);
+    t("every guide has Setup, 3-4 steps, Key cue (< 40 chars) and Don't (spec 05 §7.6)", fmt);
+    const stg = [];
+    for (let n = 1; n < STAGES.length; n++) if (!STAGE_HOW[n]) stg.push(n);
+    for (const [id, g] of Object.entries(DEMO_MAP)) if ((g.s && g.e && g.e <= g.s) || g.s < 0) stg.push(id + " s/e");
+    t("every speed stage has a how-to line; demo start < end", stg);
     t("every drill and variant has a sprite cell on sheets 1–4 (spec 05 §6.4)", [...new Set(noArt.map((x) => x.replace(/^.*@\S+ /, "")))]);
   }
 

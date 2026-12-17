@@ -527,6 +527,46 @@ Text that the guide shows: `DEMO_MAP[id].r` (equipment tracks) or `BW_MAP[k].r` 
 Single-Leg Pogo, Trap-Bar Deadlift, Russian KB Swing, Banded Pull-Through, KB / DB RDL, Single-Leg RDL, Dead Bug, Hanging Knee Raise,
 Side Plank, Tempo Squat, Glute Bridge March, Broad Jump to Stick, Max Jump entries.
 
+### 7.6 Guide rewrite and video audit (18 Dec 2026) · **Requested by the owner, implemented 18 Dec 2026**
+
+**Guide format** (every `DEMO_MAP` demo id and every `BW_MAP` entry; the Guide sheet shows them in this order):
+- **Setup** (`set`): start position, distance, ball and body posture, one line.
+- **Today's approach** (speed drills only): `Stage n · label: STAGE_HOW[n]`, so the stage badge and the steps describe the same run-in.
+- **Steps** (`r`): 3–4 numbered steps, one physical action each, no parentheses or meta-notes.
+- **Key cue** (`k`, < 40 chars): one phrase to think about mid-rep.
+- **Don't** (`x`): the most common mistake.
+- **Next** (`nx`, optional): a progression rule kept out of the steps (e.g. Ball Gather: later weeks add the jump).
+
+All rewrites follow spec 01: plant the first foot ahead of the hips (P3), second foot blocks and brakes (P2), sink low (P4),
+"sink, then drive hard" rather than "be quick off the ground" (P5), ball pinned to the hip on the gather (P7).
+Demo ids may carry `s`/`e` (start/end second): the embed jumps to the demonstration. A Demo with a start/end plays once instead of looping.
+
+**Audit**
+
+| Exercise (demo id) | What was confusing / wrong | Video match |
+|---|---|---|
+| Ball Gather → 2-Foot Plant & Stick | One step crammed walk-dribble, gather, 1-2 plant and freeze; meta-note "(no shot; jump with the ball from Week 3)"; badge "Walk-in, 1 step" vs "dribble in at today's pace" | Partial: `dCL9BvAT_KI` shows the 1-2 stop but ends in a shot and a promo → cut at 38 s. **Explainer `CGdY7tC3uAo` removed** (TV game highlights, no drill) |
+| Plant & Stick · 3-Step Approach to Stick | Stage speed undefined in the steps; plant and block in one line | **No → replaced.** `aZl5jzW0HcY` is an NBA dunk montage; now `B1aa-2W4hRA` (penultimate jab drill, side view) from 34 s |
+| Approach Footwork (walk / jog / game pace / dribble) | "Walk or jog in" contradicted the stage badge; switch-lead rule inside a step | Partial: `AAokfpVLD00` continuous 2-foot jumps (footwork right, ends in a jump). Explainer `7NqL8OelCR4` now starts at 1:04 (cadence + footwork demos) |
+| Approach Jump & Reach (sub-max, 2-foot, primers) | "At the stated effort" vague; plant + sink + drive in one line | Partial: `vTrZF7MOk9w` opens lying prone → start at 9 s. Explainer `payi-29Q7nE` from 0:45 to 4:36 |
+| Plant & Go | Same as above | Same video, from 9 s. Explainer `dllhCH2pSnc` 0:18–3:48 (skips title cards and recap) |
+| Ball Gather Jump · Jump with Ball | "or finish a 2-foot layup" mixed two endings into one step | Partial: `qGUAWY2iFyw` team drill, high angle → cut to 11–43 s. **Explainer `YzSXr6uNNVQ` replaced** (whole-court camp camera, players too small) by `4B_mVfbX1Bo` (2-foot power layups, close side view) |
+| 1-Foot Approach Jump · 1-Foot Gather Layup Jump | Gather layup steps lacked a setup; both said "switch legs" inside a step | Partial: `jqhnITL9gJg` youth layup-jump warm-up, no ball → cut to 5–38 s. Explainers `o4BZJSmzyjc` from 0:36, `N0yqOFD1ELQ` from 1:05 |
+| Jump-and-Reach Test | Protocol fine; no setup line | Yes. Explainer `5mI2ztFC4RA` from 0:18 |
+| Max Rim/Target Touch · 3-Step Max Jump | Gate rules mixed into steps | Yes (`cMneykx-2wk`, contact mat, no rim). Gate moved to **Next** |
+| Slow Eccentric Step-Down | Fine; tightened | Yes, from 7 s (skips talking intro) |
+| Heavy Slow Calf Raise | Achilles stop rule inside a step → Don't | Yes, from 11 s (skips logo) |
+| Low Box Rebound Jump | "Straight up or onto a taller box" two options in one step | Yes |
+| Split-Stance / Loaded Plant-Position Iso, Wall sits, Calf hold, Pogos, Drop / Lateral Bound to Stick | Robotic wording ("= 1 rep", "&"), no setup line | Yes |
+| Strength + core (goblet squats, deadlifts, split squat, swings, RDLs, heel drop, dead bug, knee raise, side plank, Pallof) | Same | Yes (heel drop, swing, side plank are short clips from the front; acceptable) |
+| BW mode (tempo squat, bridge march, split squat/lunge, broad jump, good morning, calf lower, press-out, snap-down) | Same | Yes |
+
+**Still to find (owner to approve):**
+1. **Plant & Stick demo**: a ≤ 30 s side-view clip of an approach that ends in a **two-foot stick with no jump**. Search: `penultimate step stick drill`, `approach plant and stick basketball`, `two foot plant deceleration drill side view`.
+2. **Ball Gather explainer**: a coach explaining the **1-2 (first foot, second foot) gather stop** off the dribble, close side view, < 3 min. Search: `1-2 stop gather basketball footwork tutorial`, `inside foot outside foot gather two foot finish`.
+3. **Approach Footwork demo**: a walk-through or jog-through of the 2-foot approach **without the jump**. Search: `two foot approach footwork walk through`, `penultimate step walk-through drill`.
+4. **1-Foot Gather Layup Jump demo**: a layup-jump drill **with the ball and a dribble**. Search: `layup footwork drill gather one foot jump youth side view`.
+
 ---
 
 ## 8. Offline and install (added 17 Dec 2026)

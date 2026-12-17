@@ -282,12 +282,17 @@
   const isExpl = (id) => / · Explainer$/.test(id);
   function guideOf(i) {
     const ids = demoIds(i).filter((id) => !isExpl(id)); // explainers share their demo's guide
-    if (i.e.bwd) return [{ id: ids[0] || "", steps: stepsOf(i.e.bwd.r), url: ids[0] ? DEMO_MAP[ids[0]].u : "" }];
-    return ids.map((id) => ({
-      id,
-      steps: stepsOf(DEMO_MAP[id].r),
-      url: DEMO_MAP[id].u,
-    }));
+    // Setup · 3-4 steps · key cue · what not to do (spec 05 §7.6)
+    const one = (g, id) => ({ id, set: g.set || "", steps: stepsOf(g.r), k: g.k || "", x: g.x || "", nx: g.nx || "", url: id ? DEMO_MAP[id].u : "" });
+    if (i.e.bwd) return [one(i.e.bwd, ids[0] || "")];
+    return ids.map((id) => one(DEMO_MAP[id], id));
+  }
+  // Embed URL: the Demo autoplays muted (loops when it has no start/end), the Explainer waits for a tap; both jump to the demonstration.
+  function ytSrc(demoId, auto) {
+    const d = DEMO_MAP[demoId] || {},
+      y = ytId(d.u),
+      cut = (d.s ? `&start=${d.s}` : "") + (d.e ? `&end=${d.e}` : "");
+    return `https://www.youtube-nocookie.com/embed/${y}?rel=0&playsinline=1&modestbranding=1${cut}${auto ? `&autoplay=1&mute=1${cut ? "" : `&loop=1&playlist=${y}`}` : ""}`;
   }
   // 11-char video id from watch?v=, youtu.be/ and shorts/ URLs
   const ytId = (url) => {
@@ -1904,7 +1909,7 @@
       vkey = [sid, pl.idx, vidId, online ? 1 : 0].join("|");
     let slot;
     if (yid && online)
-      slot = `<div class="yt-wrap"><iframe src="https://www.youtube-nocookie.com/embed/${yid}?rel=0&playsinline=1&modestbranding=1${isExpl(vidId) ? "" : `&autoplay=1&mute=1&loop=1&playlist=${yid}`}" title="${esc(shortN(i.name))} ${isExpl(vidId) ? "explainer" : "demo"}" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe></div>`;
+      slot = `<div class="yt-wrap"><iframe src="${ytSrc(vidId, !isExpl(vidId))}" title="${esc(shortN(i.name))} ${isExpl(vidId) ? "explainer" : "demo"}" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe></div>`;
     else
       slot = `<div class="pv-art">${thumb(ex, 1)}${yid ? `<div class="pv-msg"><b>Video needs internet</b><span>The Guide works offline.</span><button data-act="guide" class="pbtn">${ic("info", 14)} Guide</button></div>` : ""}</div>`;
     const tabs =
@@ -2364,11 +2369,12 @@
     if (!ex0) return "";
     const i = exInfo(sid, ex0),
       gs = guideOf(i),
-      multi = gs.length > 1;
+      multi = gs.length > 1,
+      how = i.stage && STAGE_HOW[i.stage] ? `<p class="g-row"><b>Today’s approach</b>${esc(stageTxt(i.stage))}: ${esc(STAGE_HOW[i.stage])}</p>` : "";
     const body = gs
       .map(
         (g) =>
-          `${multi ? `<div class="font-bold text-sm mt-2">${esc(g.id)}</div>` : ""}<ol class="gsteps">${g.steps.map((s, n) => `<li><span>${n + 1}</span>${esc(s)}</li>`).join("")}</ol>${g.url ? `<button data-act="demo" data-k="${gs.indexOf(g)}" class="pbtn mt-2">${ic("play", 14)} Demo${multi ? ": " + esc(g.id) : ""}</button>` : ""}`,
+          `${multi ? `<div class="font-bold text-sm mt-2">${esc(g.id)}</div>` : ""}${g.set ? `<p class="g-row"><b>Setup</b>${esc(g.set)}</p>` : ""}${how}<ol class="gsteps">${g.steps.map((s, n) => `<li><span>${n + 1}</span>${esc(s)}</li>`).join("")}</ol>${g.k ? `<p class="g-row g-key"><b>Key cue</b>${esc(g.k)}</p>` : ""}${g.x ? `<p class="g-row g-not"><b>Avoid</b>${esc(g.x)}</p>` : ""}${g.nx ? `<p class="g-row g-nx"><b>Next</b>${esc(g.nx)}</p>` : ""}${g.url ? `<button data-act="demo" data-k="${gs.indexOf(g)}" class="pbtn mt-2">${ic("play", 14)} Demo${multi ? ": " + esc(g.id) : ""}</button>` : ""}`,
       )
       .join("");
     // "On court" and superset info live here, off the Player (spec 05 §3.6.2); Skip exercise only inside a workout.
@@ -2399,7 +2405,7 @@
     else if (!id)
       body = `<div class="yt-off"><b>Video unavailable</b><span>This link can’t be embedded.</span></div>`;
     else
-      body = `<div class="yt-wrap"><iframe src="https://www.youtube-nocookie.com/embed/${id}?rel=0&playsinline=1&modestbranding=1" title="${esc(shortN(i.name))} demo" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe></div>`;
+      body = `<div class="yt-wrap"><iframe src="${ytSrc(ids[k], false)}" title="${esc(shortN(i.name))} demo" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe></div>`;
     const fileNote =
       location.protocol === "file:"
         ? `<p class="yt-note">YouTube blocks embedded videos on file:// pages. Tap “Open in YouTube” below, or open the app from GitHub Pages or localhost.</p>`
