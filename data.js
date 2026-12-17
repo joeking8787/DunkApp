@@ -17,6 +17,7 @@
    BW_MAP / BW_MATCH: bodyweight swaps for equipment moves (see bottom of file).
    Check with tests/data.test.html after any change here.
    Never rename session keys (P1-W1-Mon ... P2-Micro_B): saved progress is keyed on them.
+   Phase 2 (spec 04) adds — exercise: alt { odd, even } (season-week parity override).
    ============================================================ */
 
 /* Advanced track: kettlebells, trap bar, 14-16" box */
@@ -623,17 +624,22 @@ const DATA = {
       week: 0,
       day: "Tue",
       ref: "Micro_A",
-      mins: 13,
-      note: ">48h post-Sun game, >90h pre-Sat game; retain strength",
-      title: "Micro A · Strength",
-      pc: 24,
+      mins: 15,
+      title: "Keep the Engine",
+      theme: "In-Season",
+      note: "The one real session of the week, far from games. Max Touch every 2nd week.",
+      pc: 19,
+      pf: { adult: { mins: 17, note: "+2 min warm-up: calf raises, ankle rocks, 2 build-up jogs. Achilles stiff (≥3/10) this morning? Sub-max today." } },
       ex: [
-        { o: "1", g: "A", ss: true, n: "Bilateral Wall Sit Isometric", s: 2, t: "40", u: "sec", r: 0, c: 0, l: "BW", tp: "Iso", q: "Thighs level, heels flat, back on wall. Breathe.", cat: "iso", sp: { sheet: 1, col: 0, row: 1 } },
-        { o: "2", g: "A", ss: true, n: "Low-Amplitude Ankle Pogo Hops", s: 2, t: "12", u: "reps", r: 30, c: 12, l: "BW", tp: "Reactive", q: "Stiff knees, quick bounce off your toes.", cat: "plyo", sp: { sheet: 2, col: 0, row: 0 } },
-        { o: "3", g: "B", ss: true, n: "Trap-Bar Deadlift (or Elevated KB Deadlift)", s: 2, t: "5", u: "reps", r: 0, c: 0, l: "35-45", tp: "2-0-1-0", q: "Flat back, push the floor away. Leave 2-3 reps.", cat: "hinge", sp: { sheet: 1, col: 1, row: 0 } },
-        { o: "4", g: "B", ss: true, n: "Side Plank", s: 2, t: "30", u: "sec", r: 60, c: 0, l: "BW", tp: "Iso", q: "Hips stacked, body in a straight line.", per: "side", cat: "core", sp: { sheet: 1, col: 2, row: 2 } },
+        { o: "0P", g: "A", ss: false, n: "Approach Footwork (game pace)", s: 1, t: "3", u: "reps", per: "side", r: 30, c: 0, l: "BW", tp: "Skill", q: "Rhythm first: long last step, foot lands ahead.", cat: "jump", ql: "bounce", mp: [1, 3, 6], lc: "PRIMER", spd: true },
+        { o: "1G", g: "B", ss: false, n: "Plant & Go (2-foot)", s: 2, t: "3", u: "reps", r: 75, c: 3, l: "BW", tp: "Drive hard", q: "Plant, sink, then drive up hard. Reach high.", cat: "jump", ql: "bounce", mp: [1, 2, 3, 5], lc: "FULL", spd: true, foot: "2", gate: "go", pre: "go_submax", iso: "split_iso" },
+        { o: "2T", g: "B", ss: false, n: "2-Foot Approach Jump & Reach", s: 2, t: "3", u: "reps", r: 75, c: 3, l: "BW", tp: "~85% effort", q: "Plant ahead, sink, then drive up through both legs.", cat: "jump", ql: "bounce", mp: [1, 5, 8], lc: "MOD", spd: true, foot: "2", pre: null, iso: null, max: true, touch: true, mx: { n: "Max Rim/Target Touch", s: 1, t: "3", r: 120, tp: "100% intent", q: "Full run, plant ahead, sink, explode. Reach!", lc: "FULL" } },
+        { o: "3P", g: "C", ss: false, n: "Ankle Pogo Hops", s: 1, t: "10", u: "reps", r: 45, c: 10, l: "BW", tp: "Reactive", q: "Stiff knees, quick bounce off your toes.", cat: "plyo", ql: "bounce", mp: [5], lc: "FULL", foot: "2", sp: { sheet: 2, col: 0, row: 0 } },
+        { o: "4A", g: "D", ss: true, n: "Trap-Bar Deadlift (or Elevated KB Deadlift)", s: 2, t: "4", u: "reps", r: 0, c: 0, l: "35-45", tp: "2-0-1-0", q: "Push the floor away, hips and chest rise together.", cat: "hinge", ql: "engine", mp: [5], lc: "MOD", sp: { sheet: 1, col: 1, row: 0 }, alt: { even: { n: "Rear-Foot Elevated Split Squat", t: "5", per: "leg", l: "10-14", tp: "3-1-1-0", q: "Torso tall, sink deep, drive through front foot.", cat: "squat", mp: [3, 4, 5], sp: { sheet: 1, col: 2, row: 0 } } } },
+        { o: "4B", g: "D", ss: true, n: "Bent-Knee Single-Leg Calf Isometric", s: 2, t: "30", u: "sec", per: "leg", r: 45, c: 0, l: "BW", tp: "Iso", q: "Heel off the step edge, knee soft, hold still.", cat: "iso", ql: "absorb", lc: "ISO", sp: { sheet: 1, col: 2, row: 1 }, pf: { adult: { n: "Heavy Slow Calf Raise", s: 3, t: "8", u: "reps", per: "", l: "8-16", tp: "3-0-3-0", q: "3s up, 3s down, full range. Stop if Achilles tight.", lc: "MOD", iso: "calf_hold", sp: { sheet: 1, col: 0, row: 2 } } } },
+        { o: "5S", g: "E", ss: false, n: "Side Plank", s: 1, t: "30", u: "sec", per: "side", r: 0, c: 0, l: "BW", tp: "Iso", q: "Hips stacked and high, glutes tight.", cat: "core", ql: "core", lc: "ISO", sp: { sheet: 1, col: 2, row: 2 }, alt: { even: { n: "Pallof Press Isometric Hold", l: "Band (Mod)", q: "Press out, resist the twist, stay square.", sp: { sheet: 2, col: 2, row: 2 } } } },
       ],
-      eq: "Wall · Trap Bar or Heavy KB (35–45 kg)",
+      eq: "Hoop or wall target · Trap bar or heavy KB (35–45 kg) · Kettlebell (10–14 kg) · Step · Band",
     },
     {
       key: "P2-Micro_B",
@@ -643,15 +649,20 @@ const DATA = {
       day: "Fri",
       ref: "Micro_B",
       mins: 13,
-      note: "13 min neuromuscular priming immediately pre-practice",
-      title: "Micro B · Priming",
-      pc: 6,
+      title: "Prime",
+      theme: "In-Season",
+      note: "Short and sharp, right before practice or the day before a game.",
+      pc: 10,
+      pf: { adult: { mins: 15, note: "+2 min warm-up: calf raises, ankle rocks, 2 build-up jogs." } },
       ex: [
-        { o: "1", g: "A", ss: false, n: "Bent-Knee Single-Leg Calf Isometric", s: 2, t: "30", u: "sec", r: 20, c: 0, l: "BW", tp: "Iso", q: "Heel off the step edge, knee soft, hold still.", per: "leg", cat: "iso", sp: { sheet: 1, col: 2, row: 1 } },
-        { o: "2", g: "B", ss: false, n: "Sub-Maximal 3-Step Penultimate Jump", s: 2, t: "3", u: "reps", r: 90, c: 3, l: "BW", tp: "Stick 3s", q: "Long 2nd-last step, jump at 80-85%, stick it.", cat: "jump", sp: { sheet: 2, col: 1, row: 1 } },
-        { o: "3", g: "C", ss: false, n: "Russian Kettlebell Swing (or Single-Leg RDL)", s: 2, t: "8-10", u: "reps", r: 60, c: 0, l: "16", tp: "Explosive", q: "Snap hips forward, arms loose. Power from glutes.", cat: "hinge", sp: { sheet: 2, col: 0, row: 2 } },
+        { o: "0P", g: "A", ss: false, n: "Approach Footwork with Dribble", s: 1, t: "3", u: "reps", per: "side", r: 30, c: 0, l: "BW", tp: "Skill", q: "Dribble in, gather on the long step. Eyes up.", cat: "jump", ql: "bounce", mp: [1, 3, 7], lc: "PRIMER", spd: true, ball: true },
+        { o: "2T", g: "B", ss: false, n: "2-Foot Approach Jump & Reach", s: 2, t: "2", u: "reps", r: 60, c: 2, l: "BW", tp: "~80% effort", q: "Plant ahead, sink, then drive up through both legs.", cat: "jump", ql: "bounce", mp: [1, 3, 5], lc: "PRIMER", spd: true, foot: "2" },
+        { o: "1F", g: "B", ss: false, n: "1-Foot Approach Jump & Reach", s: 1, t: "2", u: "reps", per: "leg", r: 45, c: 4, sl: 4, l: "BW", tp: "~80% effort", q: "Last step quick, drive knee up, reach high.", cat: "jump", ql: "bounce", mp: [1, 6], lc: "PRIMER", spd: true, foot: "1" },
+        { o: "1B", g: "B", ss: false, n: "Ball Gather → 2-Foot Jump & Reach", s: 1, t: "2", u: "reps", r: 45, c: 2, l: "BW", tp: "~80% effort", q: "Gather, plant ahead, sink, rise with the ball.", cat: "jump", ql: "bounce", mp: [2, 5, 7], lc: "PRIMER", foot: "2", ball: true },
+        { o: "3K", g: "C", ss: false, n: "Russian Kettlebell Swing (light, fast)", s: 2, t: "6", u: "reps", r: 30, c: 0, l: "12-16", tp: "Explosive", q: "Snap hips forward, arms loose. Power from glutes.", cat: "hinge", ql: "engine", mp: [5], lc: "PRIMER", sp: { sheet: 2, col: 0, row: 2 } },
+        { o: "5C", g: "D", ss: false, n: "Bent-Knee Single-Leg Calf Isometric", s: 1, t: "30", u: "sec", per: "leg", r: 0, c: 0, l: "BW", tp: "Iso", q: "Heel off the step edge, knee soft, hold still.", cat: "iso", ql: "absorb", lc: "ISO", sp: { sheet: 1, col: 2, row: 1 } },
       ],
-      eq: "Step/Stair · Kettlebell (16 kg)",
+      eq: "Basketball · Hoop or wall target · Kettlebell (12–16 kg) · Step",
     },
   ],
   schedule: [
@@ -662,14 +673,6 @@ const DATA = {
     { p: "Phase 1", d: "Fri", ty: "Workout", ref: "Block 1 / Block 2", m: 20, n: "20 min session; zero basketball" },
     { p: "Phase 1", d: "Sat", ty: "Rest", ref: "None", m: 0, n: "Weekend recovery; zero basketball" },
     { p: "Phase 1", d: "Sun", ty: "Rest", ref: "None", m: 0, n: "Weekend recovery; zero basketball" },
-    { p: "Phase 2", d: "Mon", ty: "Rest", ref: "None", m: 0, n: "Complete rest; passive recovery & tendon collagen synthesis" },
-    { p: "Phase 2", d: "Tue", ty: "Workout", ref: "Micro_A", m: 13, n: ">48h post-Sun game, >90h pre-Sat game; retain strength" },
-    { p: "Phase 2", d: "Wed", ty: "Practice", ref: "Practice 1", m: 90, n: "90-min court practice; no supplemental S&C" },
-    { p: "Phase 2", d: "Thu", ty: "Rest", ref: "None", m: 0, n: "Complete rest; nervous system & tendon recovery" },
-    { p: "Phase 2", d: "Fri", ty: "Workout", ref: "Micro_B", m: 13, n: "13 min neuromuscular priming immediately pre-practice" },
-    { p: "Phase 2", d: "Fri", ty: "Practice", ref: "Practice 2", m: 90, n: "90-min court practice immediately after Micro_B" },
-    { p: "Phase 2", d: "Sat", ty: "Game", ref: "Game 1", m: 45, n: "Morning game (~45m); >48h buffer from Tue heavy strength" },
-    { p: "Phase 2", d: "Sun", ty: "Game", ref: "Game 2", m: 45, n: "Morning game (~45m); followed by Mon complete rest" },
   ],
   guardrails: [
     { c: "Pain", t: "0-2 / 10 pain scale", l: "Green", a: "Safe to proceed if discomfort resolves within 24 hours." },
@@ -1286,17 +1289,22 @@ const DATA_BASIC = {
       week: 0,
       day: "Tue",
       ref: "Micro_A",
-      mins: 13,
-      note: ">48h post-Sun game, >90h pre-Sat game; retain strength",
-      title: "Micro A · Strength",
-      pc: 20,
+      mins: 15,
+      title: "Keep the Engine",
+      theme: "In-Season",
+      note: "The one real session of the week, far from games. Max Touch every 2nd week.",
+      pc: 19,
+      pf: { adult: { mins: 17, note: "+2 min warm-up: calf raises, ankle rocks, 2 build-up jogs. Achilles stiff (≥3/10) this morning? Sub-max today." } },
       ex: [
-        { o: "1", g: "A", ss: true, n: "Bilateral Wall Sit Isometric", s: 2, t: "35", u: "sec", r: 0, c: 0, l: "BW", tp: "Iso", q: "Thighs level, heels flat, back on wall. Breathe.", cat: "iso", sp: { sheet: 1, col: 0, row: 1 } },
-        { o: "2", g: "A", ss: true, n: "Low-Amplitude Ankle Pogo Hops", s: 2, t: "10", u: "reps", r: 30, c: 10, l: "BW", tp: "Reactive", q: "Stiff knees, quick bounce off your toes.", cat: "plyo", sp: { sheet: 2, col: 0, row: 0 } },
-        { o: "3", g: "B", ss: true, n: "Dumbbell Suitcase Deadlift (Elevated)", s: 2, t: "6", u: "reps", r: 0, c: 0, l: "10-14", tp: "2-0-1-0", q: "Flat back, weights at your sides. Leave 2-3 reps.", cat: "hinge", sp: { sheet: 1, col: 1, row: 0 } },
-        { o: "4", g: "B", ss: true, n: "Side Plank", s: 2, t: "25", u: "sec", r: 60, c: 0, l: "BW", tp: "Iso", q: "Hips stacked, body in a straight line.", per: "side", cat: "core", sp: { sheet: 1, col: 2, row: 2 } },
+        { o: "0P", g: "A", ss: false, n: "Approach Footwork (game pace)", s: 1, t: "3", u: "reps", per: "side", r: 30, c: 0, l: "BW", tp: "Skill", q: "Rhythm first: long last step, foot lands ahead.", cat: "jump", ql: "bounce", mp: [1, 3, 6], lc: "PRIMER", spd: true },
+        { o: "1G", g: "B", ss: false, n: "Plant & Go (2-foot)", s: 2, t: "3", u: "reps", r: 75, c: 3, l: "BW", tp: "Drive hard", q: "Plant, sink, then drive up hard. Reach high.", cat: "jump", ql: "bounce", mp: [1, 2, 3, 5], lc: "FULL", spd: true, foot: "2", gate: "go", pre: "go_submax", iso: "split_iso" },
+        { o: "2T", g: "B", ss: false, n: "2-Foot Approach Jump & Reach", s: 2, t: "3", u: "reps", r: 75, c: 3, l: "BW", tp: "~85% effort", q: "Plant ahead, sink, then drive up through both legs.", cat: "jump", ql: "bounce", mp: [1, 5, 8], lc: "MOD", spd: true, foot: "2", pre: null, iso: null, max: true, touch: true, mx: { n: "Max Rim/Target Touch", s: 1, t: "3", r: 120, tp: "100% intent", q: "Full run, plant ahead, sink, explode. Reach!", lc: "FULL" } },
+        { o: "3P", g: "C", ss: false, n: "Ankle Pogo Hops", s: 1, t: "10", u: "reps", r: 45, c: 10, l: "BW", tp: "Reactive", q: "Stiff knees, quick bounce off your toes.", cat: "plyo", ql: "bounce", mp: [5], lc: "FULL", foot: "2", sp: { sheet: 2, col: 0, row: 0 } },
+        { o: "4A", g: "D", ss: true, n: "Dumbbell Suitcase Deadlift (Elevated)", s: 2, t: "5", u: "reps", r: 0, c: 0, l: "10-14", tp: "2-0-1-0", q: "Push the floor away, hips and chest rise together.", cat: "hinge", ql: "engine", mp: [5], lc: "MOD", sp: { sheet: 1, col: 1, row: 0 }, alt: { even: { n: "Dumbbell Bulgarian Split Squat", t: "5", per: "leg", l: "6-10", tp: "3-1-1-0", q: "Torso tall, sink deep, drive through front foot.", cat: "squat", mp: [3, 4, 5], sp: { sheet: 1, col: 2, row: 0 } } } },
+        { o: "4B", g: "D", ss: true, n: "Bent-Knee Single-Leg Calf Isometric", s: 2, t: "30", u: "sec", per: "leg", r: 45, c: 0, l: "BW", tp: "Iso", q: "Heel off the step edge, knee soft, hold still.", cat: "iso", ql: "absorb", lc: "ISO", sp: { sheet: 1, col: 2, row: 1 }, pf: { adult: { n: "Heavy Slow Calf Raise", s: 3, t: "8", u: "reps", per: "", l: "5-10", tp: "3-0-3-0", q: "3s up, 3s down, full range. Stop if Achilles tight.", lc: "MOD", iso: "calf_hold", sp: { sheet: 1, col: 0, row: 2 } } } },
+        { o: "5S", g: "E", ss: false, n: "Side Plank", s: 1, t: "30", u: "sec", per: "side", r: 0, c: 0, l: "BW", tp: "Iso", q: "Hips stacked and high, glutes tight.", cat: "core", ql: "core", lc: "ISO", sp: { sheet: 1, col: 2, row: 2 }, alt: { even: { n: "Pallof Press Isometric Hold", l: "Band (Mod)", q: "Press out, resist the twist, stay square.", sp: { sheet: 2, col: 2, row: 2 } } } },
       ],
-      eq: "Wall · Dumbbells (10–14 kg each)",
+      eq: "Hoop or wall target · Dumbbells (10–14 kg each) · Step · Band",
     },
     {
       key: "P2-Micro_B",
@@ -1306,15 +1314,20 @@ const DATA_BASIC = {
       day: "Fri",
       ref: "Micro_B",
       mins: 13,
-      note: "13 min neuromuscular priming immediately pre-practice",
-      title: "Micro B · Priming",
-      pc: 6,
+      title: "Prime",
+      theme: "In-Season",
+      note: "Short and sharp, right before practice or the day before a game.",
+      pc: 10,
+      pf: { adult: { mins: 15, note: "+2 min warm-up: calf raises, ankle rocks, 2 build-up jogs." } },
       ex: [
-        { o: "1", g: "A", ss: false, n: "Bent-Knee Single-Leg Calf Hold", s: 2, t: "25", u: "sec", r: 20, c: 0, l: "BW", tp: "Iso", q: "Heel off the step edge, knee soft, hold still.", per: "leg", cat: "iso", sp: { sheet: 1, col: 2, row: 1 } },
-        { o: "2", g: "B", ss: false, n: "Sub-Max 3-Step Approach Jump to Stick", s: 2, t: "3", u: "reps", r: 90, c: 3, l: "BW", tp: "Stick 3s", q: "Long 2nd-last step, jump at 80-85%, stick it.", cat: "jump", sp: { sheet: 2, col: 1, row: 1 } },
-        { o: "3", g: "C", ss: false, n: "Banded Hip Hinge Pull-Through (or DB Swing)", s: 2, t: "8-10", u: "reps", r: 60, c: 0, l: "Band / 8-10", tp: "Explosive", q: "Snap hips forward, arms loose. Power from glutes.", cat: "hinge", sp: { sheet: 2, col: 0, row: 2 } },
+        { o: "0P", g: "A", ss: false, n: "Approach Footwork with Dribble", s: 1, t: "3", u: "reps", per: "side", r: 30, c: 0, l: "BW", tp: "Skill", q: "Dribble in, gather on the long step. Eyes up.", cat: "jump", ql: "bounce", mp: [1, 3, 7], lc: "PRIMER", spd: true, ball: true },
+        { o: "2T", g: "B", ss: false, n: "2-Foot Approach Jump & Reach", s: 2, t: "2", u: "reps", r: 60, c: 2, l: "BW", tp: "~80% effort", q: "Plant ahead, sink, then drive up through both legs.", cat: "jump", ql: "bounce", mp: [1, 3, 5], lc: "PRIMER", spd: true, foot: "2" },
+        { o: "1F", g: "B", ss: false, n: "1-Foot Approach Jump & Reach", s: 1, t: "2", u: "reps", per: "leg", r: 45, c: 4, sl: 4, l: "BW", tp: "~80% effort", q: "Last step quick, drive knee up, reach high.", cat: "jump", ql: "bounce", mp: [1, 6], lc: "PRIMER", spd: true, foot: "1" },
+        { o: "1B", g: "B", ss: false, n: "Ball Gather → 2-Foot Jump & Reach", s: 1, t: "2", u: "reps", r: 45, c: 2, l: "BW", tp: "~80% effort", q: "Gather, plant ahead, sink, rise with the ball.", cat: "jump", ql: "bounce", mp: [2, 5, 7], lc: "PRIMER", foot: "2", ball: true },
+        { o: "3K", g: "C", ss: false, n: "Dumbbell Swing (or Banded Pull-Through)", s: 2, t: "6", u: "reps", r: 30, c: 0, l: "8-10", tp: "Explosive", q: "Snap hips forward, arms loose. Power from glutes.", cat: "hinge", ql: "engine", mp: [5], lc: "PRIMER", sp: { sheet: 2, col: 0, row: 2 } },
+        { o: "5C", g: "D", ss: false, n: "Bent-Knee Single-Leg Calf Isometric", s: 1, t: "30", u: "sec", per: "leg", r: 0, c: 0, l: "BW", tp: "Iso", q: "Heel off the step edge, knee soft, hold still.", cat: "iso", ql: "absorb", lc: "ISO", sp: { sheet: 1, col: 2, row: 1 } },
       ],
-      eq: "Step/Stair · Resistance Band (or 8–10 kg DB)",
+      eq: "Basketball · Hoop or wall target · Dumbbell (8–10 kg) or band · Step",
     },
   ],
   schedule: [
@@ -1325,14 +1338,6 @@ const DATA_BASIC = {
     { p: "Phase 1", d: "Fri", ty: "Workout", ref: "Block 1 / Block 2", m: 20, n: "20 min session; zero basketball" },
     { p: "Phase 1", d: "Sat", ty: "Rest", ref: "None", m: 0, n: "Weekend recovery; zero basketball" },
     { p: "Phase 1", d: "Sun", ty: "Rest", ref: "None", m: 0, n: "Weekend recovery; zero basketball" },
-    { p: "Phase 2", d: "Mon", ty: "Rest", ref: "None", m: 0, n: "Complete rest; passive recovery & tendon collagen synthesis" },
-    { p: "Phase 2", d: "Tue", ty: "Workout", ref: "Micro_A", m: 13, n: ">48h post-Sun game, >90h pre-Sat game; retain strength" },
-    { p: "Phase 2", d: "Wed", ty: "Practice", ref: "Practice 1", m: 90, n: "90-min court practice; no supplemental S&C" },
-    { p: "Phase 2", d: "Thu", ty: "Rest", ref: "None", m: 0, n: "Complete rest; nervous system & tendon recovery" },
-    { p: "Phase 2", d: "Fri", ty: "Workout", ref: "Micro_B", m: 13, n: "13 min neuromuscular priming immediately pre-practice" },
-    { p: "Phase 2", d: "Fri", ty: "Practice", ref: "Practice 2", m: 90, n: "90-min court practice immediately after Micro_B" },
-    { p: "Phase 2", d: "Sat", ty: "Game", ref: "Game 1", m: 45, n: "Morning game (~45m); >48h buffer from Tue heavy strength" },
-    { p: "Phase 2", d: "Sun", ty: "Game", ref: "Game 2", m: 45, n: "Morning game (~45m); followed by Mon complete rest" },
   ],
   guardrails: [
     { c: "Pain", t: "0-2 / 10 pain scale", l: "Green", a: "Safe to proceed if discomfort resolves within 24 hours." },
@@ -1375,6 +1380,7 @@ const PRE_MAP = {
   approach_primer: { n: "Sub-Max Approach Jump (Primer)", s: 2, t: "2", u: "reps", c: 2, tp: "~70% effort", q: "Smooth approach, easy 70% jump, land soft.", lc: "PRIMER", test: false },
   pogo_primer: { n: "Ankle Pogo Hops (Primer)", s: 2, t: "8", u: "reps", c: 8, q: "Stiff knees, quick bounce off your toes.", lc: "PRIMER" },
   split_iso: { n: "Split-Stance Plant Iso", s: 2, t: "20", u: "sec", per: "side", c: 0, l: "BW", tp: "Iso", cat: "iso", ql: "absorb", mp: [3, 4], q: "Front foot ahead, hips low, push both feet down.", lc: "ISO", spd: false },
+  go_submax: { n: "2-Foot Approach Jump (80%, no stick)", s: 2, t: "3", u: "reps", c: 3, tp: "~80% effort", q: "Plant ahead, sink, smooth 80% jump. Land soft.", lc: "MOD", gate: null },
   go_primer: { n: "Plant & Go (easy pace)", s: 1, t: "3", u: "reps", c: 3, tp: "~70% effort", q: "Jog in, plant ahead, easy jump up. Land soft.", lc: "PRIMER", spd: false, gate: null },
   onefoot_primer: { n: "1-Foot Approach Jump (Primer)", s: 1, t: "2", u: "reps", per: "leg", c: 4, sl: 4, tp: "~70% effort", q: "Easy run-in, knee up, easy 70% jump.", lc: "PRIMER" },
   gather_primer: { n: "Ball Gather Jump (Primer)", s: 2, t: "2", u: "reps", c: 2, tp: "~70% effort", q: "Gather, plant, easy jump with the ball.", lc: "PRIMER", test: false, max: false, touch: false },
@@ -1385,7 +1391,34 @@ const PRE_MAP = {
    title. A session whose exercises (after the profile override) include a test, or a gated max
    version (Wk 7+), aims for FULL.
    Titles not listed aim for MOD. */
-const IDEAL = { "Brake Day": "FULL", "Approach Day": "MOD", "Link It": "MOD", "Brake & Bounce": "FULL", Launch: "MOD", "Game Speed": "MOD", "Micro A · Strength": "FULL", "Micro B · Priming": "PRIMER" };
+const IDEAL = { "Brake Day": "FULL", "Approach Day": "MOD", "Link It": "MOD", "Brake & Bounce": "FULL", Launch: "MOD", "Game Speed": "MOD", "Keep the Engine": "FULL", Prime: "PRIMER", Holds: "ISO" };
+
+/* Phase 2 in-season (spec 04 §6.2): defaults seeded on entering Phase 2 when the athlete set none,
+   rest-day preference, and the 8-min Holds routine (runtime id P2-W<n>-Holds, not a program session:
+   offered in overloaded weeks or when a session drops to ISO). Alternating Micro A moves use
+   ex.alt { odd, even } merged over the move by the season week's parity. */
+/* Monthly in-season check (spec 04 §3): replaces Micro A item 2 on the season's 4th, 8th … week. */
+const MONTHLY_EX = { o: "TM", g: "B", ss: false, n: "Monthly Jump-and-Reach Check", s: 1, t: "3+3", u: "reps", r: 90, c: 6, l: "BW", tp: "Best of 3", q: "A check, not a contest. Best of 3, rest fully.", cat: "jump", ql: "bounce", mp: [1, 2, 3, 4, 5, 6, 7, 8], lc: "FULL", spd: true, foot: "2", test: true, monthly: true };
+const P2_DEFAULTS = { games: ["Sat", "Sun"], practices: ["Wed", "Fri"], rest: "Mon" };
+const HOLDS = {
+  key: "P2-Holds",
+  phase: "Phase 2",
+  block: "In-Season",
+  week: 0,
+  day: "Mon",
+  mins: 8,
+  title: "Holds",
+  theme: "In-Season",
+  note: "Full week: keep the tendons loaded with holds only.",
+  pc: 0,
+  ex: [
+    { o: "H1", g: "A", ss: false, n: "Bilateral Wall Sit Isometric", s: 2, t: "40", u: "sec", r: 30, c: 0, l: "BW", tp: "Iso", q: "Thighs level, heels flat, back on wall. Breathe.", cat: "iso", ql: "absorb", lc: "ISO", sp: { sheet: 1, col: 0, row: 1 } },
+    { o: "H2", g: "B", ss: false, n: "Bent-Knee Single-Leg Calf Isometric", s: 2, t: "30", u: "sec", per: "leg", r: 20, c: 0, l: "BW", tp: "Iso", q: "Heel off the step edge, knee soft, hold still.", cat: "iso", ql: "absorb", lc: "ISO", sp: { sheet: 1, col: 2, row: 1 } },
+    { o: "H3", g: "C", ss: false, n: "Split-Stance Plant Iso", s: 1, t: "20", u: "sec", per: "side", r: 20, c: 0, l: "BW", tp: "Iso", q: "Front foot ahead, hips low, push both feet down.", cat: "iso", ql: "absorb", mp: [3, 4], lc: "ISO" },
+    { o: "H4", g: "D", ss: false, n: "Side Plank", s: 1, t: "20", u: "sec", per: "side", r: 0, c: 0, l: "BW", tp: "Iso", q: "Hips stacked and high, glutes tight.", cat: "core", ql: "core", lc: "ISO", sp: { sheet: 1, col: 2, row: 2 } },
+  ],
+  eq: "Wall · Step",
+};
 /* Day allowance labels for the engine (why text + version name). */
 const ALLOW_TXT = { NONE: "Game day", ISO: "Holds", PRIMER: "Primer", MOD: "Moderate", FULL: "Full" };
 

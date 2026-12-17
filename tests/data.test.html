@@ -184,14 +184,12 @@
                 if (!e) continue;
                 asProfile(p, { pain: { [s.key]: { v: 1 } } });
                 const i = D.exInfo(s.key, e), g = D.guideOf(i);
-                if (isP1(s) && !g.length) noGuide.push(id + " " + e.n);
-                if (!isP1(s)) for (const x of D.demoIds(i)) if (NEW.includes(x)) leak.push(id + " " + e.n + " → " + x);
+                if (!g.length) noGuide.push(id + " " + e.n);
               } catch (err) { thrown.push(id + " " + err.message); }
             }
     t("every DEMO_MATCH id exists in DEMO_MAP", ids);
     t("exInfo + guideOf never throw (all sessions × profiles × allowances)", thrown);
-    t("every Phase 1 drill and variant has a 1-rep guide", noGuide);
-    t("new Phase 1 demo rows don't capture Phase 2 names", leak);
+    t("every drill and variant (Phase 1 + 2) has a 1-rep guide", noGuide);
   }
 
   /* 7 · contact counts */

@@ -59,7 +59,9 @@
     ran: {},
     tests: [],
     touches: [],
-    settings: { autoRest: true, profile: "youth", games: [], gameDates: [], noGame: [] },
+    settings: { autoRest: true, profile: "youth", games: [], gameDates: [], noGame: [], practices: [], practiceDates: [], noPractice: [], p2Init: false },
+    force: {},
+    overrideLog: [],
   });
   function normalize(r) {
     const d = defState();
@@ -71,6 +73,13 @@
     st.games = Array.isArray(st.games) ? st.games.filter((x) => DAYS.includes(x)) : [];
     st.gameDates = Array.isArray(st.gameDates) ? st.gameDates.filter(isDate) : [];
     st.noGame = Array.isArray(st.noGame) ? st.noGame.filter(isDate) : [];
+    st.practices = Array.isArray(st.practices) ? st.practices.filter((x) => DAYS.includes(x)) : [];
+    st.practiceDates = Array.isArray(st.practiceDates) ? st.practiceDates.filter(isDate) : [];
+    st.noPractice = Array.isArray(st.noPractice) ? st.noPractice.filter(isDate) : [];
+    st.p2Init = !!st.p2Init;
+    o.overrideLog = Array.isArray(o.overrideLog)
+      ? o.overrideLog.filter((x) => x && isDate(x.d) && typeof x.sid === "string")
+      : [];
     const pl = parseInt(o.stage && o.stage.plant, 10);
     const up = o.stage && typeof o.stage.up === "string" ? o.stage.up : "";
     o.stage = { plant: pl >= 1 && pl <= 5 ? pl : 1 };
@@ -82,7 +91,7 @@
     o.touches = Array.isArray(o.touches)
       ? o.touches.filter((x) => x && isDate(x.d) && typeof x.sid === "string" && cm(x.cm))
       : [];
-    ["sets", "kg", "pain", "overrides", "done", "lastKg", "bw", "clean", "ran"].forEach((k) => {
+    ["sets", "kg", "pain", "overrides", "done", "lastKg", "bw", "clean", "ran", "force"].forEach((k) => {
       if (!o[k] || typeof o[k] !== "object" || Array.isArray(o[k])) o[k] = {};
     });
     // ran: { sid: {c: load ceiling the session started at, d: date} } (scheduling engine)
@@ -218,13 +227,34 @@
   }
   // The exercise as it is right now: profile → day allowance → BW swap. null = skipped today.
   // Growth deload caps jump drills at MOD (§6.10 B); the −35% contacts still apply on top.
+  // Phase 2 alternation (spec 04 §6.2): ex.alt.odd / ex.alt.even by season-week parity.
+  function withAlt(sid, ex) {
+    const w = seasonWk(sid),
+      o = ex.alt && w && ex.alt[w % 2 ? "odd" : "even"];
+    if (!ex.alt || !w) return ex;
+    const nx = Object.assign({}, ex, o || {});
+    delete nx.alt;
+    return nx;
+  }
+  // Adult Achilles stiffness ≥3/10 logged today (spec 04 §5): Plant & Go goes sub-max.
+  const achillesStiff = () =>
+    prof() === "adult" &&
+    Object.keys(S.pain).some((k) => {
+      const p = S.pain[k];
+      return p && p.loc === "achilles" && p.v >= 3 && p.d === today();
+    });
   function effEx(sid, ex, ceil) {
-    let p = withProfile(ex);
+    let p = withAlt(sid, withProfile(ex));
     if (heelWeek()) {
+      // In season, youth heel / knee-bump pain → no jumps at all that week (holds + strength, footwork).
+      if (isP2(sid) && p.c > 0) return null;
       if (p.sl > 0 && /pogo/i.test(p.n)) return null;
       if (p.gate && p.gate.youth && p.gate.youth.needNoHeelPain) p = Object.assign({}, p, { l: "BW" });
     }
     let c = ceil || ceilOf(sid);
+    // An override raises the day's class but never unlocks a test (spec 04 §4.4).
+    if (p.test && forced(sid)) c = RANKS[Math.min(rk(c), rk(ceilOf(sid, false, true)))];
+    if (p.gate === "go" && LC_RANK[c] > LC_RANK.MOD && achillesStiff()) c = "MOD";
     if (p.c > 0 && LC_RANK[c] > LC_RANK.MOD && deload().active) c = "MOD";
     const a = withAllowance(p, c);
     return a && withBW(sid, a);
@@ -363,8 +393,16 @@
   DATA_BASIC.sessions.forEach((s) => (BYKEY.basic[s.key] = s));
   const defOf = (sid) => {
     const m = /^P2-W\d+-(.+)$/.exec(sid);
+    if (m && m[1] === "Holds") return HOLDS;
     return BYKEY[P.track][m ? "P2-" + m[1] : sid];
   };
+  // Season week of a Phase 2 runtime id (P2-W<n>-…), else 0.
+  const seasonWk = (sid) => {
+    const m = /^P2-W(\d+)-/.exec(sid || "");
+    return m ? +m[1] : 0;
+  };
+  const isP2 = (sid) => seasonWk(sid) > 0;
+  const holdsSid = (w) => "P2-W" + w + "-Holds";
   const sidOf = (s, w) => (s.phase === "Phase 1" ? s.key : s.key.replace("P2-", "P2-W" + w + "-"));
   function weekSessions(phase, week) {
     if (phase === "Phase 1") {
@@ -414,43 +452,69 @@
   const RANKS = ["NONE", "ISO", "PRIMER", "MOD", "FULL"];
   const dayName = (s) => DAYS[(parse(s).getDay() + 6) % 7];
   const maxD = (...a) => a.filter(Boolean).sort().pop();
-  function isGame(s) {
-    const st = S.settings;
-    if (st.gameDates.includes(s)) return true;
-    if (st.noGame.includes(s)) return false;
-    return st.games.includes(dayName(s));
-  }
-  // Flip one date: drop a one-off game, mark a weekly game as a bye, or add a one-off game.
-  // One-offs and byes older than 2 weeks are pruned.
-  function toggleGame(dt) {
+  // Games and practices share one shape: weekly days + one-off dates − byes (spec 04 §4.1).
+  const EVK = {
+    game: ["games", "gameDates", "noGame"],
+    practice: ["practices", "practiceDates", "noPractice"],
+  };
+  function isEv(kind, s) {
     const st = S.settings,
-      wk = st.games.includes(dayName(dt)),
+      k = EVK[kind];
+    if (st[k[1]].includes(s)) return true;
+    if (st[k[2]].includes(s)) return false;
+    return st[k[0]].includes(dayName(s));
+  }
+  const isGame = (s) => isEv("game", s);
+  const isPractice = (s) => isEv("practice", s);
+  // Flip one date: drop a one-off, mark a weekly day as a bye, or add a one-off.
+  // One-offs and byes older than 2 weeks are pruned.
+  function toggleEv(kind, dt) {
+    const st = S.settings,
+      k = EVK[kind],
+      wk = st[k[0]].includes(dayName(dt)),
       old = addDays(today(), -14),
       keep = (a) => a.filter((x) => x !== dt && x >= old);
-    if (isGame(dt)) {
-      st.gameDates = keep(st.gameDates);
-      st.noGame = keep(st.noGame);
-      if (wk) st.noGame.push(dt);
-    } else {
-      st.noGame = keep(st.noGame);
-      st.gameDates = keep(st.gameDates);
-      if (!wk) st.gameDates.push(dt);
-    }
-    st.gameDates.sort();
-    st.noGame.sort();
+    const on = isEv(kind, dt);
+    st[k[1]] = keep(st[k[1]]);
+    st[k[2]] = keep(st[k[2]]);
+    if (on && wk) st[k[2]].push(dt);
+    if (!on && !wk) st[k[1]].push(dt);
+    st[k[1]].sort();
+    st[k[2]].sort();
+  }
+  const toggleGame = (dt) => toggleEv("game", dt);
+  const togglePractice = (dt) => toggleEv("practice", dt);
+  // In-season defaults (spec 04 §7.1), seeded once on entering Phase 2 if the athlete set none.
+  function seedSeason() {
+    const st = S.settings;
+    if (st.p2Init) return;
+    st.p2Init = true;
+    if (!st.games.length && !st.gameDates.length) st.games = P2_DEFAULTS.games.slice();
+    if (!st.practices.length && !st.practiceDates.length) st.practices = P2_DEFAULTS.practices.slice();
   }
   function gameSet(a, b) {
     const out = [];
     for (let s = a; s <= b; s = addDays(s, 1)) if (isGame(s)) out.push(s);
     return out;
   }
-  // The day's load ceiling and the rule that set it (§6.10 B).
+  // The day's load ceiling and the rule that set it (spec 02 §6.10 B + spec 04 §4.1, §5):
+  // every rule that applies is checked and the most restrictive wins (earliest listed on ties).
   function allowance(s) {
-    if (isGame(s)) return { lc: "NONE", why: "Game day" };
-    if (isGame(addDays(s, -1))) return { lc: "ISO", why: "Day after a game" };
-    if (isGame(addDays(s, 1))) return { lc: "PRIMER", why: "Game tomorrow" };
-    if (isGame(addDays(s, 2))) return { lc: "MOD", why: "Game in 2 days" };
-    return { lc: "FULL", why: "" };
+    const g = (n) => isGame(addDays(s, n)),
+      r = [];
+    if (g(0)) r.push(["NONE", "Game day", "G"]);
+    if (g(-1)) r.push(["ISO", "Day after a game", "G+1"]);
+    if (isPractice(s)) r.push(["PRIMER", "Practice day · pre-practice only", "P"]);
+    if (g(1)) r.push(["PRIMER", "Game tomorrow", "G-1"]);
+    if (g(2)) r.push(["MOD", "Game in 2 days", "G-2"]);
+    if (isPractice(addDays(s, -1))) r.push(["MOD", "Day after practice", "P+1"]);
+    // Adults: two games in 2 days → the G+2 day caps at MOD too (G+1 is already ISO).
+    if (prof() === "adult" && g(-2) && g(-3)) r.push(["MOD", "2 games back to back", "GG+2"]);
+    let best = ["FULL", "", ""];
+    r.forEach((x) => {
+      if (LC_RANK[x[0]] < LC_RANK[best[0]]) best = x;
+    });
+    return { lc: best[0], why: best[1], rule: best[2] };
   }
   // The class a session aims for: a test day is FULL, else IDEAL by title (data.js), else MOD.
   function idealOf(sid) {
@@ -510,9 +574,111 @@
     return best;
   }
   const isHard = (p, it) => Math.min(p.c, rk(it.ideal)) >= LC_RANK.MOD;
+  /* ---------- In-season placement (spec 04 §4.2) ---------- */
+  const HARD_MAX = 5;
+  const busyDay = (d) => isGame(d) || isPractice(d);
+  // Hard days (games + practices + MOD/FULL sessions) in the busiest rolling 7 days containing s.
+  function hardDays(s, hard) {
+    hard = hard || doneHard();
+    let worst = 0;
+    for (let k = 0; k < 7; k++) {
+      const a = addDays(s, -k),
+        b = addDays(a, 6);
+      let n = hard.filter((h) => h >= a && h <= b && !busyDay(h)).length;
+      for (let d = a; d <= b; d = addDays(d, 1)) if (busyDay(d)) n++;
+      if (n > worst) worst = n;
+    }
+    return worst;
+  }
+  // The week's guaranteed empty day: the day after a game if free, else the preferred rest day,
+  // else the last free day. null = no free day at all.
+  function restDayOf(mon) {
+    const free = Array.from({ length: 7 }, (_, k) => addDays(mon, k)).filter((d) => !busyDay(d));
+    if (!free.length) return null;
+    return (
+      free.find((d) => isGame(addDays(d, -1))) ||
+      free.find((d) => dayName(d) === P2_DEFAULTS.rest) ||
+      free[free.length - 1]
+    );
+  }
+  // Micro B preference: 3 = last practice before the next game, 2 = G−1, 1 = any PRIMER+ day.
+  function bTier(d) {
+    if (rk(allowance(d).lc) < LC_RANK.PRIMER) return 0;
+    if (isPractice(d))
+      for (let k = 1; k <= 7; k++) {
+        const x = addDays(d, k);
+        if (isGame(x)) return 3;
+        if (isPractice(x)) break;
+      }
+    return isGame(addDays(d, 1)) ? 2 : 1;
+  }
+  // Place one season week: Micro A on the highest-allowance day (earliest on ties), Micro B on the
+  // best pre-practice / G−1 day, ≥ 2 days apart, never on the rest day or a game day, never before
+  // o.from, never within 2 days of o.avoid. o.fixed {A, B} = days already taken (done or pinned).
+  // Returns {A, B, capA, capB, whyA, whyB, ruleA, ruleB, rest, holds}.
+  const lexGt = (a, b) => {
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] > b[i];
+    return false;
+  };
+  function placeWeekP2(mon, o) {
+    o = o || {};
+    const fx = o.fixed || {},
+      from = maxD(o.from, mon),
+      rest = restDayOf(mon),
+      hard = o.hard || doneHard(),
+      avoid = o.avoid || [],
+      days = Array.from({ length: 7 }, (_, k) => addDays(mon, k)),
+      ok = (d) =>
+        d >= from &&
+        d !== rest &&
+        allowance(d).lc !== "NONE" &&
+        !avoid.some((p) => Math.abs(diffDays(p, d)) < 2);
+    // Micro A never goes on a practice day (only a pre-practice primer fits there) or below PRIMER.
+    const okA = (d) => ok(d) && !isPractice(d) && rk(allowance(d).lc) >= LC_RANK.PRIMER,
+      candA = fx.A ? [fx.A] : o.needA === false ? [null] : days.filter(okA).concat([null]),
+      candB = fx.B
+        ? [fx.B]
+        : o.needB === false
+          ? [null]
+          : days.filter((d) => ok(d) && bTier(d) > 0).concat([null]);
+    let best = null;
+    candA.forEach((A) =>
+      candB.forEach((B) => {
+        if (A && B && Math.abs(diffDays(A, B)) < 2) return;
+        const sc = [
+          (A ? 1 : 0) + (B ? 1 : 0),
+          A ? rk(allowance(A).lc) : 0,
+          B ? bTier(B) : 0,
+          A ? -days.indexOf(A) : 0,
+          B ? days.indexOf(B) : 0,
+        ];
+        if (!best || lexGt(sc, best.sc)) best = { A, B, sc };
+      }),
+    );
+    // No day for Micro A = a full week: holds only (spec 04 §4.2 step 5), Micro B included.
+    const roomA = (d) => d !== rest && !isPractice(d) && rk(allowance(d).lc) >= LC_RANK.PRIMER,
+      holds = !fx.A && o.needA !== false && !days.some(roomA);
+    const out = holds ? { A: null, B: null, rest, holds } : { A: best.A, B: best.B, rest, holds };
+    ["A", "B"].forEach((k) => {
+      const d = out[k];
+      if (!d) return;
+      const a = allowance(d);
+      out["cap" + k] = a.lc;
+      out["why" + k] = a.why;
+      out["rule" + k] = a.rule;
+    });
+    // Hard-day cap: a MOD/FULL Micro A that would make the 6th hard day drops to PRIMER.
+    if (out.A && !fx.A && rk(out.capA) >= LC_RANK.MOD && hardDays(out.A, hard) + 1 > HARD_MAX) {
+      out.capA = "PRIMER";
+      out.whyA = "Busy week (" + HARD_MAX + " hard days)";
+      out.ruleA = "CAP";
+    }
+    return out;
+  }
   // items: unfinished sessions in program order {sid, phase, week, base, pin, ideal, n}.
   function placeSessions(items, t) {
     const dd = Object.keys(S.done)
+        .filter((k) => !/-Holds$/.test(k))
         .map((k) => S.done[k])
         .sort(),
       last = dd.length ? dd[dd.length - 1] : null,
@@ -527,7 +693,7 @@
           a = allowance(d),
           c = rk(a.lc);
         if (Math.min(c, rk(it.ideal)) >= LC_RANK.MOD) hard.push(d);
-        return Object.assign({}, it, { eff: d, c, why: a.why, fit: c >= rk(it.ideal) });
+        return Object.assign({}, it, { eff: d, c, why: a.why, rule: a.rule, fit: c >= rk(it.ideal) });
       });
     const pinDates = pins.map((p) => p.eff),
       rest = items.filter((it) => !it.pin),
@@ -541,7 +707,53 @@
         py = at(y, slots[k + 1], px.d, isHard(px, x) ? hard.concat(px.d) : hard);
       return { px, s: [+px.fit + +py.fit, px.c + py.c] };
     };
+    const p2key = (it) => (/Micro_A$/.test(it.sid) ? "A" : "B");
     while (rest.length) {
+      if (rest[0].phase === "Phase 2") {
+        // In season: the whole program week is placed together (spec 04 §4.2).
+        const w = rest[0].week,
+          grp = rest.filter((x) => x.phase === "Phase 2" && x.week === w),
+          mon = mondayOf(rest[0].base),
+          fixed = {},
+          need = {};
+        weekSessions("Phase 2", w).forEach((x) => {
+          const k = p2key(x),
+            pin = pins.find((p) => p.sid === x.sid);
+          if (S.done[x.sid]) fixed[k] = S.done[x.sid];
+          else if (pin) fixed[k] = pin.eff;
+          need[k] = grp.some((g) => g.sid === x.sid);
+        });
+        const used = out.map((x) => x.eff).concat(pinDates.filter((d) => d !== fixed.A && d !== fixed.B));
+        const pw = placeWeekP2(mon, {
+          from: maxD(t, prev && addDays(prev, 2)),
+          fixed: { A: need.A ? null : fixed.A, B: need.B ? null : fixed.B },
+          needA: need.A,
+          needB: need.B,
+          hard,
+          avoid: used,
+        });
+        grp.forEach((it) => {
+          const key = p2key(it);
+          rest.splice(rest.indexOf(it), 1);
+          let r;
+          if (pw[key]) {
+            const c = rk(pw["cap" + key]);
+            r = { d: pw[key], c, why: pw["why" + key], rule: pw["rule" + key], fit: c >= rk(it.ideal) };
+          } else if (pw.holds) {
+            // Full week: no day for the session. It waits on the week's last day; Home offers Holds.
+            const d = maxD(addDays(mon, 6), t);
+            r = { d, c: LC_RANK.ISO, why: "Full week: holds only", rule: "FULL-WEEK", fit: false, holds: true };
+          } else {
+            const ch = at(it, it.base, prev, hard);
+            r = Object.assign(ch, { rule: allowance(ch.d).rule });
+          }
+          if (isHard(r, it)) hard.push(r.d);
+          out.push(Object.assign({}, it, { eff: r.d, c: r.c, why: r.why, rule: r.rule, fit: r.fit, holds: !!r.holds, rest: pw.rest }));
+          if (!prev || r.d > prev) prev = r.d;
+          k++;
+        });
+        continue;
+      }
       let a = rest[0],
         pa;
       const b = rest[1];
@@ -587,7 +799,7 @@
       key =
         t +
         P.track +
-        JSON.stringify([S.done, S.overrides, S.ran, st.games, st.gameDates, st.noGame, st.profile, S.weekStart, S.week, S.phase]);
+        JSON.stringify([S.done, S.overrides, S.ran, st, S.weekStart, S.week, S.phase, S.tests.length]);
     if (planMemo.key !== key) {
       const items = queue().map((it, n) =>
         Object.assign(it, {
@@ -604,10 +816,18 @@
   const nextItem = () => rollPlan()[0] || null;
   // The session's load ceiling. Started sessions keep the ceiling they began at, but never above
   // today's allowance. A session opened in the Player before its planned day runs at today's.
-  function ceilOf(sid, live) {
+  // An athlete override (spec 04 §4.4) lifts today's ceiling to FULL for that session only.
+  const forced = (sid) => !!(S.force[sid] && S.force[sid].d === today() && !S.done[sid]);
+  // raw = the engine's own ceiling, ignoring an override (tests and Max Touch gates read this).
+  function ceilOf(sid, live, raw) {
+    const c0 = ceilRaw(sid, live);
+    return !raw && forced(sid) && c0 !== "NONE" ? "FULL" : c0;
+  }
+  function ceilRaw(sid, live) {
     const t = today(),
       r = S.ran[sid];
     if (S.done[sid]) return ranOf(sid);
+    if (/-Holds$/.test(sid)) return "ISO";
     if (r) return r.d === t ? r.c : RANKS[Math.min(rk(r.c), rk(allowance(t).lc))];
     const p = rollPlan().find((x) => x.sid === sid);
     if ((live || (ui.pl && ui.pl.sid === sid)) && (!p || p.eff > t)) return allowance(t).lc;
@@ -617,7 +837,7 @@
   function stampRun(sid) {
     const any = Object.keys(S.sets[sid] || {}).some((o) => (S.sets[sid][o] || []).some(Boolean));
     if (!any) delete S.ran[sid];
-    else if (!S.ran[sid]) S.ran[sid] = { c: ceilOf(sid, true), d: today() };
+    else if (!S.ran[sid]) S.ran[sid] = { c: ceilOf(sid, true, true), d: today() }; // raw: an override is not stamped
     if (S.ran[sid] && !S.ran[sid].mx) {
       const d = defOf(sid);
       if (d && d.ex.some((x) => { const i = exInfo(sid, x); return i.max && setsOf(sid, i.e).some(Boolean); }))
@@ -650,8 +870,9 @@
     const d0 = defOf(sid);
     if (!d0) return d0;
     const ceil = ceilOf(sid),
-      ow = carryTest(sid, ceil),
-      d = ow ? Object.assign({}, d0, { ex: d0.ex.concat(ow.ex) }) : d0;
+      ow = carryTest(sid, ceilOf(sid, false, true));
+    let d = ow ? Object.assign({}, d0, { ex: d0.ex.concat(ow.ex) }) : d0;
+    if (monthlyOn(sid)) d = Object.assign({}, d, { ex: d.ex.map((x) => (x.o === "2T" ? MONTHLY_EX : x)), monthly: true });
     const sc = scaleSession(sid, d, ceil);
     if (ow) {
       sc.mins += 8;
@@ -659,6 +880,19 @@
     }
     return Object.assign({}, d, { ex: sc.ex, mins: sc.mins, sc });
   }
+  /* ---------- Monthly in-season check (spec 04 §3, §6.4.4) ---------- */
+  // Due from season week 4 every 4 weeks (month m = floor(week / 4)) until one is logged for month m
+  // or later; it replaces Micro A item 2 on a FULL day only (moves on to the next week otherwise).
+  const monthOf = (w) => Math.floor(w / 4);
+  function monthlyDue(sid) {
+    const w = seasonWk(sid);
+    if (!w || w < 4 || !/Micro_A$/.test(sid)) return false;
+    if (S.tests.some((x) => x.kind === "monthly" && x.sid === sid)) return true;
+    return !S.tests.some((x) => x.kind === "monthly" && monthOf(x.wk) >= monthOf(w));
+  }
+  const monthlyOn = (sid) =>
+    monthlyDue(sid) &&
+    (S.tests.some((x) => x.sid === sid) || (!S.done[sid] && ceilOf(sid, false, true) === "FULL"));
   /* ---------- Jump-and-Reach test (spec 02 §3, §6.5.5, §6.10 E) ---------- */
   const DUNK_CM = 320;
   const testDrill = (sid) => {
@@ -702,7 +936,9 @@
     const src = ex.o === "TX" ? (owedTest() || {}).sid : sid;
     if (!src) return "No test due";
     S.tests = S.tests.filter((x) => x.sid !== src);
-    S.tests.push({ d: today(), reach, standTouch: st, appTouch: ap, wk: defOf(src).week, sid: src, at: sid });
+    const rec = { d: today(), reach, standTouch: st, appTouch: ap, wk: seasonWk(src) || defOf(src).week, sid: src, at: sid };
+    if (ex.monthly) rec.kind = "monthly";
+    S.tests.push(rec);
     S.sets[sid] = S.sets[sid] || {};
     S.sets[sid][ex.o] = Array.from({ length: ex.s || 1 }, () => Math.max(1, ex.c || 1));
     return null;
@@ -713,7 +949,7 @@
     const ts = S.tests.slice().sort((a, b) => (a.d < b.d ? -1 : 1)),
       last = ts[ts.length - 1] || null,
       best = bestTouch(),
-      byWk = (w) => ts.filter((x) => x.wk === w).pop() || null;
+      byWk = (w) => ts.filter((x) => x.wk === w && !x.kind).pop() || null;
     // Δ standing / approach jump of the latest test against the Wk 1 and Wk 4 tests (spec 03 §3)
     const delta = (w) => {
       const b = byWk(w);
@@ -749,6 +985,7 @@
     return dates.some((x) => Math.abs(diffDays(x, dt)) < 2);
   }
   function advanceTo(ph, wk) {
+    if (ph === "Phase 2") seedSeason();
     S.phase = ph;
     S.week = wk;
     S.weekStart = mondayOf(today());
@@ -759,14 +996,37 @@
   function syncWeek() {
     const t = today();
     if (!S.started || t < addDays(S.weekStart, 7)) return;
-    if (weekSessions(S.phase, S.week).every((i) => S.done[i.sid])) {
+    if (weekSessions(S.phase, S.week).every((i) => S.done[i.sid]) || holdsWeek(S.week)) {
       if (S.phase === "Phase 1" && S.week >= 8) {
         S.phase = "Phase 2";
         S.week = 1;
+        seedSeason();
       } else S.week++;
     }
     S.weekStart = mondayOf(t);
     save();
+  }
+  // The current season week had no room at all (spec 04 §4.2 step 5): it counts as done once over.
+  const holdsWeek = (w) =>
+    S.phase === "Phase 2" && placeWeekP2(S.weekStart, { from: S.weekStart }).holds && w === S.week;
+  // Athlete override of a load-management decision (spec 04 §4.4): lifts today's ceiling to FULL for
+  // this session and logs it. Safety gates (pain, deload, tests, Max Touch) still apply.
+  function overrideSession(sid) {
+    const from = ceilOf(sid, true, true);
+    if (S.done[sid] || from === "NONE" || from === "FULL") return null;
+    const p = rollPlan().find((x) => x.sid === sid),
+      a = allowance(today()),
+      rule = (p && p.eff === today() && p.rule) || a.rule || "CAP";
+    S.force[sid] = { d: today() };
+    S.overrideLog.push({ d: today(), sid, rule, from, to: "FULL", profile: prof() });
+    return S.overrideLog[S.overrideLog.length - 1];
+  }
+  // Season started before Phase 1 ended: jump to in-season week 1, keeping earned speed stages.
+  function switchToSeason() {
+    S.phase = "Phase 2";
+    S.week = 1;
+    S.weekStart = mondayOf(today());
+    seedSeason();
   }
   function finishInfo() {
     if (S.phase === "Phase 2") return { p2: true };
@@ -864,16 +1124,17 @@
   // Max sessions already run in the same program week (S.ran[sid].mx is stamped at a max set).
   function maxElsewhere(sid) {
     const d = defOf(sid);
-    return weekSessions(d.phase, d.week).some((it) => it.sid !== sid && S.ran[it.sid] && S.ran[it.sid].mx);
+    return weekSessions(d.phase, seasonWk(sid) || d.week).some((it) => it.sid !== sid && S.ran[it.sid] && S.ran[it.sid].mx);
   }
   // Why the max version is off today (null = on). Never overridable.
   function maxHold(sid) {
     const d = defOf(sid);
     if (!d || (d.phase === "Phase 1" && d.week < 7)) return "Max from Week 7";
+    if (isP2(sid) && !isMaxWeek(seasonWk(sid))) return "Max Touch is every 2nd week: sub-max today";
     if (speedStage(sid) < 5) return MAXJ.earn;
     if (level(sid) !== "green") return "Max needs Pain Green";
     if (deload().active) return "Growth deload: no max";
-    if (ceilOf(sid) !== "FULL") return "Max needs a full day";
+    if (ceilOf(sid, false, true) !== "FULL") return "Max needs a full day";
     if (maxElsewhere(sid)) return "One max session a week";
     if (prof() === "adult") {
       const p = rollPlan().find((x) => x.sid === sid),
@@ -881,6 +1142,19 @@
       if (gameSet(m, addDays(m, 6)).length >= 2) return "2+ games this week: sub-max";
     }
     return null;
+  }
+  // Max weeks in season (spec 04 §5): every 2nd week (2, 4, 6 …) for both profiles. A Max week whose
+  // Micro A never got a FULL day (and logged no max / monthly check) moves the cycle on by one week.
+  function isMaxWeek(w) {
+    let next = 2;
+    for (let k = 1; k < w; k++) {
+      if (k !== next) continue;
+      const r = S.ran["P2-W" + k + "-Micro_A"],
+        got = (r && (r.mx || r.c === "FULL")) || S.tests.some((x) => x.kind === "monthly" && x.wk === k),
+        past = S.phase === "Phase 2" && k < S.week;
+      next = got || (!r && !past) ? k + 2 : k + 1;
+    }
+    return w === next;
   }
   // Best touch so far (tests + logged max touches), for the dunk gap and the aim line.
   const bestTouch = () =>
@@ -2214,6 +2488,7 @@
         if (S.phase === "Phase 1" && S.week >= 8) {
           S.phase = "Phase 2";
           S.week = 1;
+          seedSeason();
         } else S.week++;
         const nm = addDays(S.weekStart, 7),
           cm = mondayOf(today());
@@ -2228,6 +2503,7 @@
           w = +$("#selWeek").value;
         S.phase = p;
         S.week = p === "Phase 1" ? Math.min(8, w) : w;
+        if (p === "Phase 2") seedSeason();
         S.weekStart = mondayOf(today());
         ui.focus = null;
         save();
@@ -2390,7 +2666,19 @@
       level,
       runDef,
       toggleGame,
+      togglePractice,
+      isPractice,
       stampRun,
+      placeWeekP2,
+      hardDays,
+      restDayOf,
+      isMaxWeek,
+      monthlyDue,
+      overrideSession,
+      switchToSeason,
+      seedSeason,
+      forced,
+      withAlt,
       getState: () => S,
       setState: (o) => {
         S = normalize(o);

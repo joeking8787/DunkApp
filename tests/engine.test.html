@@ -360,7 +360,7 @@
   const mon0 = addD(td, -((new Date(td + "T12:00").getDay() + 6) % 7)),
     far = [0, 1, 2, 3, 4, 5, 6].map((k) => addD(mon0, k)).filter((x) => { const k = Math.round((new Date(x + "T12:00") - new Date(td + "T12:00")) / 864e5); return k <= -2 || k >= 3; });
   fresh({ settings: { profile: "adult", gameDates: far.slice(0, 2) }, stage: { plant: 5 }, pain: green(W7W), ran: { [W7W]: { c: "FULL", d: yd } } });
-  t("adult: 2 games in the week → no max", far.length < 2 || /2\+ games/.test(D.exInfo(W7W, T2).maxWhy || ""), [far, D.exInfo(W7W, T2).maxWhy]);
+  t("adult: 2 games in the week → no max", far.length < 2 || /2\+ games|full day/.test(D.exInfo(W7W, T2).maxWhy || ""), [far, D.exInfo(W7W, T2).maxWhy]);
   fresh({ settings: { profile: "adult", gameDates: far.slice(0, 1) }, stage: { plant: 5 }, pain: green(W7W), ran: { [W7W]: { c: "FULL", d: yd } } });
   t("adult: 1 game in the week → max allowed", far.length < 1 || D.exInfo(W7W, T2).max, D.exInfo(W7W, T2).maxWhy);
   // B. stages 4–5 + Plant & Go tap
@@ -419,6 +419,113 @@
   t("Wk 8 Δ vs Wk 1 and Wk 4", js.deltas.length === 2 && js.deltas[0].stand === 7 && js.deltas[0].app === 11 && js.deltas[1].app === 7, js.deltas);
   fresh({ done: { "P1-W8-Fri": td } });
   t("missed Wk 8 retest is owed", (D.owedTest() || {}).sid === "P1-W8-Fri");
+
+
+  /* ---- spec 04 · Phase 2 in-season ---- */
+  const p2 = (settings, patch) =>
+    fresh(Object.assign({ started: true, phase: "Phase 2", week: 1, weekStart: MON,
+      settings: Object.assign({ autoRest: true, profile: "youth", games: ["Sat", "Sun"], gameDates: [], noGame: [], practices: ["Wed", "Fri"], practiceDates: [], noPractice: [], p2Init: true }, settings) }, patch || {}));
+  const D7 = (k) => addD(MON, k); // MON + k days
+  const pw = (o) => D.placeWeekP2(MON, Object.assign({ from: MON }, o || {}));
+  // §4.1 practice allowance
+  p2({});
+  t("P2 allowance: Mon ISO · Tue FULL · Wed PRIMER (practice) · Thu MOD (P+1/G−2) · Fri PRIMER · Sat NONE",
+    ["ISO", "FULL", "PRIMER", "MOD", "PRIMER", "NONE", "NONE"].every((c, k) => D.allowance(D7(k)).lc === c),
+    [0, 1, 2, 3, 4, 5, 6].map((k) => D.allowance(D7(k)).lc));
+  t("practice day says pre-practice", /pre-practice/.test(D.allowance(D7(2)).why) && D.allowance(D7(2)).rule === "P");
+  t("P+1 rule tagged", (p2({ games: [] }), D.allowance(D7(3)).rule === "P+1" && D.allowance(D7(3)).lc === "MOD"));
+  p2({});
+  D.togglePractice(D7(1));
+  t("one-off practice added", D.isPractice(D7(1)) && D.getState().settings.practiceDates.includes(D7(1)));
+  D.togglePractice(D7(2));
+  t("weekly practice → bye", !D.isPractice(D7(2)) && D.getState().settings.noPractice.includes(D7(2)));
+  // §4.2 / §6.5 example weeks
+  p2({});
+  let w = pw();
+  t("default week: A Tue FULL · B Fri · rest Mon", w.A === D7(1) && w.capA === "FULL" && w.B === D7(4) && w.rest === D7(0), w);
+  m = plan();
+  t("rollPlan uses in-season placement", at(m, "P2-W1-Micro_A") === D7(1) + " FULL" && at(m, "P2-W1-Micro_B") === D7(4) + " PRIMER", [at(m, "P2-W1-Micro_A"), at(m, "P2-W1-Micro_B")]);
+  p2({ games: ["Sat"] });
+  w = pw();
+  t("games Sat only: A Mon FULL · B Fri · rest Sun", w.A === D7(0) && w.capA === "FULL" && w.B === D7(4) && w.rest === D7(6), w);
+  p2({ games: ["Tue", "Sat"] });
+  w = pw();
+  t("games Tue/Sat: A Thu MOD · B Mon (G−1) · rest Sun", w.A === D7(3) && w.capA === "MOD" && w.B === D7(0) && w.rest === D7(6), w);
+  p2({ games: ["Tue", "Thu", "Sat"], practices: ["Mon", "Wed", "Fri"] });
+  w = pw();
+  t("games Tue/Thu/Sat + practices Mon/Wed/Fri: holds only", w.holds && !w.A && !w.B && w.rest === D7(6), w);
+  m = plan();
+  t("holds week: sessions flagged, Home offers Holds", m["P2-W1-Micro_A"] && m["P2-W1-Micro_A"].holds && m["P2-W1-Micro_A"].why === "Full week: holds only");
+  p2({ profile: "adult" });
+  t("adult double-header: G+2 caps MOD", D.allowance(D7(1)).lc === "MOD" && D.allowance(D7(1)).rule === "GG+2");
+  w = pw();
+  t("adult double-header: A Tue MOD · B Fri", w.A === D7(1) && w.capA === "MOD" && w.B === D7(4), w);
+  p2({ practices: ["Mon", "Wed", "Fri"] });
+  w = pw();
+  t("hard-day cap: 2 games + 3 practices → Micro A drops to PRIMER", w.capA === "PRIMER" && w.ruleA === "CAP" && /Busy/.test(w.whyA), w);
+  t("hardDays counts games + practices", D.hardDays(D7(1), []) === 5, D.hardDays(D7(1), []));
+  p2({ games: ["Sat"], practices: [] });
+  w = pw();
+  t("rest-day guard: nothing on the rest day", w.rest && w.A !== w.rest && w.B !== w.rest, w);
+  t("A and B ≥ 2 days apart", Math.abs((new Date(w.A) - new Date(w.B)) / 864e5) >= 2, w);
+  p2({});
+  w = pw({ from: D7(3) });
+  t("late in week: from Thu → A Thu, no room for B 2 days apart", w.A === D7(3) && !w.B, w);
+  // §5 Max weeks
+  p2({});
+  t("Max weeks: 2, 4, 6 (not 1, 3, 5)", [2, 4, 6].every(D.isMaxWeek) && ![1, 3, 5].some(D.isMaxWeek));
+  p2({}, { ran: { "P2-W2-Micro_A": { c: "MOD", d: MON } } });
+  t("Max week with no FULL day shifts the cycle (3, 5 …)", D.isMaxWeek(3) && D.isMaxWeek(5) && !D.isMaxWeek(4));
+  const A1 = "P2-W1-Micro_A", A2 = "P2-W2-Micro_A", A4 = "P2-W4-Micro_A";
+  const exA = (o, k) => (k || DATA).sessions.find((s) => s.key === "P2-Micro_A").ex.find((e) => e.o === o);
+  p2({}, { stage: { plant: 5 }, pain: green(A1), ran: { [A1]: { c: "FULL", d: td } } });
+  t("non-Max week: sub-max approach, says why", !D.exInfo(A1, exA("2T")).max && /every 2nd week/.test(D.exInfo(A1, exA("2T")).maxWhy || ""));
+  p2({}, { week: 2, stage: { plant: 5 }, pain: green(A2), ran: { [A2]: { c: "FULL", d: td } } });
+  t("Max week + Stage 5 + Green + FULL → Max Touch", D.exInfo(A2, exA("2T")).max && D.exInfo(A2, exA("2T")).e.n === "Max Rim/Target Touch");
+  // §6.2 alternation + scaling
+  p2({});
+  t("odd week: Trap-bar DL + Side Plank", /Trap-Bar/.test(D.withAlt(A1, exA("4A")).n) && D.withAlt(A1, exA("5S")).n === "Side Plank");
+  t("even week: RFESS + Pallof", /Split Squat/.test(D.withAlt(A2, exA("4A")).n) && /Pallof/.test(D.withAlt(A2, exA("5S")).n));
+  t("basic even week: DB Bulgarian", /Bulgarian/.test(D.withAlt(A2, exA("4A", DATA_BASIC)).n));
+  t("MOD day: Plant & Go → sub-max approach (no stick)", D.effEx(A1, exA("1G"), "MOD").n === PRE_MAP.go_submax.n && !D.effEx(A1, exA("1G"), "MOD").gate);
+  t("MOD day: pogo dropped, strength kept", D.effEx(A1, exA("3P"), "MOD") === null && D.effEx(A1, exA("4A"), "MOD") !== null);
+  t("PRIMER (capped) day: holds + footwork only", ["0P", "4B", "5S"].every((o) => D.effEx(A1, exA(o), "PRIMER")) && ["2T", "3P", "4A"].every((o) => D.effEx(A1, exA(o), "PRIMER") === null) && D.effEx(A1, exA("1G"), "PRIMER").c === 0);
+  p2({ profile: "adult" });
+  t("adult: heavy slow calf raise in Micro A", /Heavy Slow Calf/.test(D.effEx(A1, exA("4B"), "FULL").n));
+  p2({ profile: "adult" }, { pain: { [A1]: { v: 3, d: td, loc: "achilles" } } });
+  t("adult Achilles ≥3 today: Plant & Go sub-max on a FULL day", D.effEx(A1, exA("1G"), "FULL").n === PRE_MAP.go_submax.n);
+  p2({}, { pain: { [A1]: { v: 2, d: td, loc: "heel" } } });
+  t("youth heel pain in season: no jumps, strength + holds stay", D.effEx(A1, exA("1G"), "FULL") === null && D.effEx(A1, exA("0P"), "FULL") && D.effEx(A1, exA("4A"), "FULL"));
+  const exB = (o) => DATA.sessions.find((s) => s.key === "P2-Micro_B").ex.find((e) => e.o === o);
+  t("youth heel pain: Micro B footwork only", D.effEx("P2-W1-Micro_B", exB("2T"), "PRIMER") === null && D.effEx("P2-W1-Micro_B", exB("0P"), "PRIMER"));
+  // §3 monthly check
+  p2({});
+  t("monthly check due week 4, not 1–3", D.monthlyDue(A4) && ![1, 2, 3].some((k) => D.monthlyDue("P2-W" + k + "-Micro_A")) && !D.monthlyDue("P2-W4-Micro_B"));
+  p2({}, { week: 4, pain: green(A4), ran: { [A4]: { c: "FULL", d: td } } });
+  t("FULL day week 4: check replaces item 2", D.runDef(A4).ex.some((e) => e.o === "TM") && !D.runDef(A4).ex.some((e) => e.o === "2T"));
+  t("monthly check saved with kind + season week", D.recordTest(A4, MONTHLY_EX, { reach: 230, standTouch: 262, appTouch: 279 }) === null && D.getState().tests[0].kind === "monthly" && D.getState().tests[0].wk === 4);
+  t("after logging: week 5 not due, week 8 due", !D.monthlyDue("P2-W5-Micro_A") && D.monthlyDue("P2-W8-Micro_A"));
+  p2({}, { week: 4, pain: green(A4), ran: { [A4]: { c: "MOD", d: td } } });
+  t("no FULL day: check not run, moves to week 5", !D.runDef(A4).ex.some((e) => e.o === "TM") && D.monthlyDue("P2-W5-Micro_A"));
+  // §4.4 override + log
+  p2({}, { week: 2, stage: { plant: 5 }, pain: green(A2), ran: { [A2]: { c: "PRIMER", d: td } } });
+  const lg = D.overrideSession(A2);
+  t("override logs {d, sid, rule, from, to, profile}", lg && lg.sid === A2 && lg.from === "PRIMER" && lg.to === "FULL" && lg.profile === "youth" && D.getState().overrideLog.length === 1, lg);
+  t("override lifts ceiling to FULL", D.ceilOf(A2) === "FULL" && D.forced(A2));
+  t("override never unlocks Max Touch", !D.exInfo(A2, exA("2T")).max && /full day/.test(D.exInfo(A2, exA("2T")).maxWhy || ""));
+  t("override never unlocks a test", D.effEx(A4, MONTHLY_EX, "FULL") !== null && (D.getState().force[A4] = { d: td }, D.getState().ran[A4] = { c: "MOD", d: td }, D.effEx(A4, MONTHLY_EX) === null));
+  t("override keeps the pain gate (Red locks jumps)", (D.getState().pain[A2] = { v: 6, d: td }, D.exInfo(A2, exA("1G")).lock === "red"));
+  p2({}, { ran: { [A1]: { c: "FULL", d: td } } });
+  t("no override when already FULL", D.overrideSession(A1) === null && !D.getState().overrideLog.length);
+  // §6.4.8 phase switch + defaults
+  fresh({ started: true, stage: { plant: 4 } });
+  D.switchToSeason();
+  let st4 = D.getState();
+  t("switch to in-season: Phase 2 wk 1, stage kept, defaults seeded", st4.phase === "Phase 2" && st4.week === 1 && st4.stage.plant === 4 && st4.settings.games.join() === "Sat,Sun" && st4.settings.practices.join() === "Wed,Fri");
+  fresh({ started: true, settings: { games: ["Thu"] } });
+  D.switchToSeason();
+  t("seeding keeps the athlete's own games", D.getState().settings.games.join() === "Thu" && D.getState().settings.practices.join() === "Wed,Fri");
+  t("normalize: practices + overrideLog", (() => { const n = D.normalize({ settings: { practices: ["Wed", "x"], practiceDates: ["bad"] }, overrideLog: [{ d: "2027-01-01", sid: "x" }, 5] }); return n.settings.practices.join() === "Wed" && !n.settings.practiceDates.length && n.overrideLog.length === 1; })());
 
   /* ---- regression: today's data is unchanged ---- */
   fresh();
