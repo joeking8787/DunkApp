@@ -275,7 +275,12 @@ These drills currently show the letter-badge fallback. After the art lands, add 
 1. **Embeddable:** the uploader allows embedding (otherwise the app shows "Video unavailable"). Test with `https://www.youtube-nocookie.com/embed/<id>`.
 2. **Matches our technique**, not just the name: plant ahead of the hips, knees over toes, soft two-foot landings, "sink then drive" (never "be quick off the ground").
 3. **Age-appropriate:** no profanity, no supplement/betting ads inside the video, no unsafe youth loading (no heavy depth jumps for kids).
-4. **Straight to the reps (strict):** total length **≤ 60 s**, the movement is shown within the first ~3 s, with no talking-head intro, channel montage or sponsor read before the first rep. Shorts-format demos are preferred. Longer explainers are rejected even if they are good, rather than fixed with a start time.
+4. **Two tiers per skill drill:**
+   - **Demo (primary, strict):** ≤ 60 s, the movement shown within ~3 s, no talking-head intro or sponsor read before the first rep. Every exercise gets one where possible.
+   - **Explainer (optional, longer):** allowed over 60 s **only** if it is basketball-specific (a basketball, dunk or vertical-jump coach) or explains the
+     movement clearly better than any short demo. Used for the approach / plant / gather / take-off skills and the test, not for strength or iso drills,
+     where a short demo is enough. Shown as a second tab in the Demo sheet (the app already renders tabs when `DEMO_MATCH` lists two ids).
+   - If an explainer's cue conflicts with ours (e.g. "be quick off the ground"), the in-app cue and guide win. Our cue is "sink, then drive hard".
 5. **Equipment matches the track:** Advanced = KB / trap bar / box; Basic = DB / bands / step. If one video can't serve both, give two ids.
 6. **Stable source:** coaching channels, physio or S&C organisations; avoid re-uploads.
 7. **No brand impersonation:** the app never names the channel; the video is shown as-is.
@@ -300,13 +305,33 @@ description, so the confidence column says how directly the title names our dril
 | Slow Eccentric Step-Down | Slow Eccentric Step-Down | https://youtu.be/FAZpljV-n9w | 56 s | High: "Eccentric step down", physio clinic | https://youtu.be/oJmY2IyjGgg (7 s) |
 | Split-Stance Plant Iso | Split-Stance Plant Iso | https://youtu.be/zoq3_Evm0Uk | 22 s | High: "Isometric Split Squat [How To]" | https://youtu.be/nBWvsoXVk58 (28 s) |
 | Heavy Slow Calf Raise | Heavy Slow Calf Raise (adult) | https://youtu.be/iwkeoXrKXdk | 31 s | High: "Heavy Slow Resistance Heel Raise", physio | https://youtu.be/wH-nG_PNVlc (75 s, over limit) |
-| Jump-and-Reach Test | Jump-and-Reach Test / Retest / Monthly Check | *(none: leave empty)* | — | **No video ≤ 60 s found.** Wall-test videos run 71–242 s. The in-app guide covers it | https://youtu.be/XYepsZiJ2Rw (71 s, wall + sticky notes), only if the 60 s rule is relaxed |
+| Jump-and-Reach Test | Jump-and-Reach Test / Retest / Monthly Check | https://youtu.be/je0I9Ro-ruU | 99 s | High: step-by-step (standing reach → warm-up jumps at 25/50/75% → 2–4 max → subtract). Over 60 s, accepted under the explainer rule: no short wall test exists and it matches our protocol | https://youtu.be/XYepsZiJ2Rw (71 s, wall + sticky notes) |
 | Plant & Go | Plant & Go (2-foot), primer | https://youtu.be/fJ1_CjRKr_E | 37 s | Medium: penultimate step lowers you, then drive up | https://youtu.be/iawhSV-iYuA (48 s) |
 | Low Box Rebound Jump | Low Box / Step Rebound Jump | https://youtu.be/qHt7MmlCGRY | 34 s | High: "Drop Jump", low box, rebound | https://youtu.be/g8Nm9QOK_zw (20 s) |
 | 1-Foot Approach Jump | 1-Foot Approach Jump & Reach, primer | https://youtu.be/jqhnITL9gJg | 44 s | Medium: "Layup Jumps", single-leg take-off (NBA club academy) | https://youtu.be/D1eWN1P7ptU (53 s) |
 | 1-Foot Gather Layup Jump | 1-Foot Gather Layup Jump | https://youtu.be/jqhnITL9gJg | 44 s | High: layup jump drill | — |
-| Ball Gather Jump | Ball Gather → Jump with Ball / Jump & Reach, primer | https://youtu.be/4B_mVfbX1Bo | 37 s | Medium: 2-foot power layup through contact (description has a course link) | https://youtu.be/dCL9BvAT_KI (43 s) |
+| Ball Gather Jump | Ball Gather → Jump with Ball / Jump & Reach, primer | https://youtu.be/qGUAWY2iFyw | 49 s | High: "Jump Stop Layup", jump off both feet with the ball (basketball club) | https://youtu.be/4B_mVfbX1Bo (37 s) |
 | Loaded Plant-Position Iso | Loaded Plant-Position Iso | https://youtu.be/5hVaPNJUvLs | 28 s | Medium: weighted *Bulgarian* split-squat iso (rear foot raised; ours is floor split stance) | https://youtu.be/sh3RO6QYvew (47 s) |
+
+**Explainers (second tab, basketball-specific, reviewed 17 Dec 2026)**
+
+New `DEMO_MAP` ids named `<id> · Explainer`, each with the same `r` guide as its demo. Each was checked for length and embedding.
+Selection used title, channel and description; nobody watched them.
+
+| Explainer for | URL | Length | Channel / why chosen |
+|---|---|---|---|
+| Approach Footwork | https://youtu.be/7NqL8OelCR4 | 230 s | Flight Lab Hoops, "Mastering the 2 Foot Dunk, Part I: The Approach": keys of the two-foot approach |
+| Plant & Stick | https://youtu.be/risKwf7fbis | 383 s | THINCPRO Basketball: two-foot vertical by lengthening the second-to-last step (our P3/P4 plant) |
+| Approach Jump & Reach | https://youtu.be/payi-29Q7nE | 333 s | THINCPRO Basketball: jump higher off two feet |
+| Plant & Go | https://youtu.be/dllhCH2pSnc | 239 s | Simple Speed Coach: quick step (not T-step) into a two-foot approach jump |
+| Ball Gather | https://youtu.be/CGdY7tC3uAo | 94 s | BTG Basketball: the two-foot jump stop going downhill (control, finishing) |
+| Ball Gather Jump | https://youtu.be/YzSXr6uNNVQ | 290 s | Coach Ashworth: layup drill, play off two feet |
+| 1-Foot Approach Jump | https://youtu.be/o4BZJSmzyjc | 245 s | THINCPRO Basketball: one-leg dunk, speed of approach |
+| 1-Foot Gather Layup Jump | https://youtu.be/N0yqOFD1ELQ | 333 s | THINCPRO Basketball: one-leg take-off balance |
+| Jump-and-Reach Test | https://youtu.be/5mI2ztFC4RA | 242 s | Simple Speed Coach: where and how to reach, stance for the test |
+
+Considered and not used: `dN1gatltwNg` (539 s, too long), `kJB6DIGre7o` (973 s), `Qi5JYzM4FFs` (353 s, overlaps THINCPRO),
+`ffe9O1pSk9k` (channel retired), `hW2WJUZinFc` (strength exercises, not technique), `FRXDTRQwQrg` (440 s, overlaps).
 
 **Exercises with no demo id at all** (`DEMO_MATCH` finds nothing). Add an id + guide text + URL:
 
@@ -328,7 +353,8 @@ Rejected for embedding: `x8iyDWw8kPE` (glute bridge march, `playableInEmbed: fal
 > 1. For each row, set `DEMO_MAP["<id>"].u` to the URL exactly as given (any shape `ytId()` accepts). Leave `r` (guide text) unchanged.
 > 2. For each new id, add a `DEMO_MAP` entry with `u` and a 3-step `r` guide in our style ("1. … 2. … 3. … = 1 rep"), and add its `DEMO_MATCH` row
 >    **above** any broader regex that would catch it first. Widen the Jump-and-Reach regex to include "check".
-> 3. Leave `Jump-and-Reach Test` with an empty `u` (no video passes §7.2).
+> 3. Add each Explainer as a `DEMO_MAP` id `<id> · Explainer` (copy `r` from its demo) and append it as the **second** id in that drill's `DEMO_MATCH` rows,
+>    so the Demo sheet shows `Demo | Explainer` tabs. The short demo stays first (it opens by default).
 > 4. Verify: every `DEMO_MATCH` id exists in `DEMO_MAP`; every non-empty `u` yields an 11-char id from `ytId()`; every exercise in
 >    `DATA`, `DATA_BASIC`, `BW_MAP`, `PRE_MAP` and `MONTHLY_EX` resolves to at least one demo id; the app still works offline (Demo shows the offline message).
 > 5. Commit as `spec05 §7: demo register`.
