@@ -553,6 +553,40 @@
   sv = html(V.viewSettings);
   t("Phase 1 Settings offers switch to in-season", /switch to in-season now/.test(sv));
 
+  /* ---- Player v2: one-button flow (spec 05 §3.6) ---- */
+  fresh({ started: true });
+  const M = "P1-W1-Mon", mdef = D.runDef(M), ix = (o) => mdef.ex.findIndex((e) => e.o === o);
+  let ns = D.afterSet(M, mdef, ix("3A"));
+  t("superset member done → partner, no rest", ns.idx === ix("4S") && ns.rest === 0, ns);
+  D.getState().sets[M] = { "3A": [1, 1], "4S": [1] };
+  ns = D.afterSet(M, mdef, ix("4S"));
+  t("end of superset round → prescribed rest", ns.rest === 60, ns);
+  ns = D.afterSet(M, mdef, ix("2B"));
+  t("set done (not superset) → stays on the move with its rest", ns.idx === ix("2B") && ns.rest === 60, ns);
+  const pa = (o, run) => D.plAction(M, mdef, ix(o), run);
+  t("no pain logged on a jump → Log pain check", pa("1P").t === "Log pain check");
+  D.getState().pain[M] = { v: 0, d: td };
+  t("reps → Set done", pa("1P").t === "Set done" && pa("1P").act === "plset");
+  t("timed hold → Start hold", pa("1A").t === "Start hold");
+  t("resting → Skip rest", pa("1P", "rest").t === "Skip rest");
+  t("holding → Stop", pa("1A", "hold").act === "plstop" && pa("1A", "switch").act === "plstop");
+  D.getState().pain[M] = { v: 6, d: td };
+  t("Red pain → skip label, never Set done", /no jumping/.test(pa("1P").t) && pa("1P").act === "plskip" && pa("1P", null).act !== "plset");
+  D.getState().pain[M] = { v: 0, d: td };
+  D.getState().sets[M] = { "1P": [3, 3, 3] };
+  t("progression tap open → Next exercise disabled", pa("1P").off === true);
+  D.getState().clean[M + ":1P"] = true;
+  t("tap answered → Next exercise", pa("1P").t === "Next exercise" && !pa("1P").off);
+  t("normalize clock: kept, running clock stopped", (() => { const n = D.normalize({ clock: { sid: M, ms: 5000, at: 123 } }); return n.clock.ms === 5000 && n.clock.at === 0; })());
+  t("normalize clock: junk → null", D.normalize({ clock: { sid: 3 } }).clock === null && D.normalize({}).clock === null);
+  D.ui.pl = { sid: M, idx: ix("1A"), fin: false };
+  let pv2 = html(V.viewPlayer);
+  t("Player renders one primary button, no rest pills", !/^THROW/.test(pv2) && (pv2.match(/class="bar-p/g) || []).length === 1 && !/data-act="timer"/.test(pv2) && !/plprev/.test(pv2), pv2.slice(0, 200));
+  t("Player: clock + progress bar, no ring when ready", /id="plClock"/.test(pv2) && /class="pseg/.test(pv2) && !/id="ring"/.test(pv2));
+  D.ui.pl.paused = true;
+  t("Player paused → Resume overlay", /data-act="plresume"/.test(html(V.viewPlayer)));
+  D.ui.pl = null;
+
   /* ---- regression: today's data is unchanged ---- */
   fresh();
   let same = true, bad = null;

@@ -2572,3 +2572,145 @@ body {
   max-width: 28rem;
   width: 100%;
 }
+
+/* Player v2: one-button workout flow (spec 05 §3.6) */
+.pl2 {
+  gap: 10px;
+}
+.pl2 .pl-top {
+  grid-template-columns: 44px 1fr auto;
+}
+.pl-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--trim);
+  background: var(--glass-2);
+  font-family: var(--font-head);
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--bone);
+}
+.pl-clock .ic {
+  color: var(--gold-hi);
+}
+.pl-prog {
+  display: flex;
+  gap: 3px;
+}
+.pseg {
+  flex: 1;
+  min-height: 24px;
+  display: grid;
+  align-items: center;
+}
+.pseg span {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--glass-2);
+}
+.pseg-on span {
+  background: var(--gold);
+}
+.pseg-cur span {
+  background: var(--gold-hi);
+  box-shadow: 0 0 0 2px rgb(var(--gold-rgb) / 0.35);
+}
+.pl-ex {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pl-exb {
+  min-width: 0;
+  flex: 1;
+}
+.pl2 .pl-title {
+  text-align: left;
+  font-size: 26px;
+}
+.pl-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 6px 0 2px;
+}
+.hero-v {
+  font-family: var(--font-head);
+  font-size: 84px;
+  font-weight: 800;
+  line-height: 0.95;
+  color: var(--bone);
+}
+.hero-u {
+  font-family: var(--font-head);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gold-hi);
+}
+.hero-s {
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--ash);
+}
+.hero-next {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 8px;
+}
+.hero-next b {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--bone);
+}
+.hero-plus {
+  min-height: 44px;
+  padding: 0 16px;
+  font-weight: 700;
+}
+.pl-bar1 {
+  grid-template-columns: 1fr;
+}
+.pl-bar1 .bar-p {
+  min-height: 56px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.pl-bar1 .bar-p:disabled {
+  opacity: 0.55;
+}
+.pl-pause {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  background: rgb(var(--ink-rgb) / 0.94);
+  text-align: center;
+}
+.pl-pause .cta {
+  max-width: 20rem;
+}
+.pl-pause-t {
+  font-family: var(--font-head);
+  font-size: 64px;
+  font-weight: 800;
+  color: var(--bone);
+}

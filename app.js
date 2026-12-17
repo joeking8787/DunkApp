@@ -8,7 +8,7 @@
 
 (function () {
   "use strict";
-  // Constants (DAYS, PILLS, TEMPO, MAXJ, DEMO_MAP, DEMO_MATCH, BW_MAP, BW_MATCH) and the two program datasets (DATA, DATA_BASIC) are defined in data.js.
+  // Constants (DAYS, TEMPO, MAXJ, DEMO_MAP, DEMO_MATCH, BW_MAP, BW_MATCH) and the two program datasets (DATA, DATA_BASIC) are defined in data.js.
   const $ = (s) => document.querySelector(s);
   const esc = (s) =>
     String(s == null ? "" : s).replace(
@@ -62,6 +62,7 @@
     settings: { autoRest: true, profile: "youth", games: [], gameDates: [], noGame: [], practices: [], practiceDates: [], noPractice: [], p2Init: false },
     force: {},
     overrideLog: [],
+    clock: null,
   });
   function normalize(r) {
     const d = defState();
@@ -100,6 +101,12 @@
       if (!r || !(r.c in { NONE: 1, ISO: 1, PRIMER: 1, MOD: 1, FULL: 1 }) || !isDate(r.d)) delete o.ran[k];
     });
     if (!Array.isArray(o.heights)) o.heights = [];
+    // clock: workout clock of the session in the Player (spec 05 §3.6.3)
+    const ck = o.clock;
+    o.clock =
+      ck && typeof ck.sid === "string" && typeof ck.ms === "number" && ck.ms >= 0 && typeof ck.at === "number"
+        ? { sid: ck.sid, ms: ck.ms, at: 0 } // a clock left running when the app closed stops at its last save
+        : null;
     if (o.phase !== "Phase 1" && o.phase !== "Phase 2") o.phase = "Phase 1";
     o.week = Math.max(1, parseInt(o.week, 10) || 1);
     if (o.phase === "Phase 1") o.week = Math.min(8, o.week);
@@ -1324,38 +1331,50 @@
   const advisoryHTML = () =>
     `<div class="rounded-xl bg-pamber/15 border border-pamber text-pamber px-3 py-2 text-sm font-semibold mb-3">${ic("warn", 14)} ${ADVISORY}</div>`;
 
-  /* ---------- timer (rest + hold ring in the player) ---------- */
+  /* ---------- timer (hold + rest countdowns in the player, spec 05 §3.6) ----------
+     The countdown only exists while something counts down: a hold (per side when the target is per side/leg,
+     with a 5 s switch between) or the prescribed rest that starts by itself after a set. Wall-clock based,
+     so a locked phone shows the right time when it wakes. */
   const RC = 2 * Math.PI * 70;
-  const T = { end: 0, total: 0, mode: "rest", iv: null, ctx: null, flash: false };
+  const T = { end: 0, total: 0, mode: "rest", iv: null, ctx: null, flash: false, side: 0, tgt: 0, left: 0, tick: 0 };
   function unlockAudio() {
     try {
       T.ctx = T.ctx || new (window.AudioContext || window.webkitAudioContext)();
       if (T.ctx.state === "suspended") T.ctx.resume();
     } catch (e) {}
   }
-  function beep() {
+  function tone(at, hz, len) {
     const c = T.ctx;
     if (!c) return;
-    [0, 0.28, 0.56].forEach((d, i) => {
-      const o = c.createOscillator(),
-        g = c.createGain(),
-        t = c.currentTime + d;
-      o.type = "sine";
-      o.frequency.value = i === 2 ? 1175 : 880;
-      o.connect(g);
-      g.connect(c.destination);
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.45, t + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
-      o.start(t);
-      o.stop(t + 0.24);
-    });
+    const o = c.createOscillator(),
+      g = c.createGain(),
+      t = c.currentTime + at;
+    o.type = "sine";
+    o.frequency.value = hz;
+    o.connect(g);
+    g.connect(c.destination);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.45, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.start(t);
+    o.stop(t + len + 0.02);
   }
-  function startTimer(secs, mode) {
+  function beep() {
+    [0, 0.28, 0.56].forEach((d, i) => tone(d, i === 2 ? 1175 : 880, 0.22));
+    try {
+      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    } catch (e) {}
+  }
+  const tickBeep = () => tone(0, 660, 0.08);
+  // mode: "hold" | "switch" | "rest". side: 1 or 2 for per-side holds (0 = one hold).
+  function startTimer(secs, mode, side) {
     unlockAudio();
     T.mode = mode || "rest";
     T.total = secs;
     T.flash = false;
+    T.left = 0;
+    T.tick = 0;
+    if (side !== undefined) T.side = side;
     T.end = Date.now() + secs * 1000;
     clearInterval(T.iv);
     T.iv = setInterval(tick, 250);
@@ -1365,53 +1384,124 @@
     clearInterval(T.iv);
     T.iv = null;
     T.end = 0;
+    T.left = 0;
+    T.side = 0;
     T.flash = false;
     drawTimer();
   }
+  // Pause keeps the remaining time; resume restarts the countdown from it.
+  function pauseTimer() {
+    if (!T.end) return;
+    T.left = Math.max(0, T.end - Date.now());
+    T.end = 0;
+    clearInterval(T.iv);
+    T.iv = null;
+  }
+  function resumeTimer() {
+    if (!T.left) return;
+    T.end = Date.now() + T.left;
+    T.left = 0;
+    clearInterval(T.iv);
+    T.iv = setInterval(tick, 250);
+    tick();
+  }
+  const timerRun = () => (T.end || T.left ? T.mode : null); // a paused countdown still counts as running
   function tick() {
     if (T.end && Date.now() >= T.end) {
       beep();
+      const mode = T.mode;
       T.end = 0;
       clearInterval(T.iv);
       T.iv = null;
-      T.flash = true;
-      drawTimer();
-      setTimeout(() => {
-        if (T.flash && !T.end) {
-          T.flash = false;
-          drawTimer();
-        }
-      }, 3000);
+      const inPl = ui.view === "player" && ui.pl && !ui.pl.fin && !ui.pl.paused;
+      if (mode === "hold" && T.side === 1) startTimer(5, "switch");
+      else if (mode === "switch") startTimer(T.tgt, "hold", 2);
+      else {
+        T.side = 0;
+        if (inPl && mode === "hold") return completeSet();
+      }
+      if (inPl) render(true);
       return;
+    }
+    if (T.end && T.mode === "rest") {
+      const left = Math.ceil((T.end - Date.now()) / 1000);
+      if (left >= 1 && left <= 3 && T.tick !== left) {
+        T.tick = left;
+        tickBeep();
+      }
     }
     drawTimer();
   }
   function drawTimer() {
     const ring = $("#ring");
-    if (!ring) return;
-    const run = T.end > 0,
-      ms = run ? Math.max(0, T.end - Date.now()) : 0,
+    if (!ring || !T.end) return;
+    const ms = Math.max(0, T.end - Date.now()),
       left = Math.ceil(ms / 1000);
-    $("#ringArc").setAttribute(
-      "stroke-dashoffset",
-      (RC * (1 - (run ? Math.min(1, ms / (T.total * 1000)) : 0))).toFixed(1),
-    );
-    ring.classList.toggle("ring-run", run);
-    ring.classList.toggle("ring-hold", run && T.mode === "hold");
-    ring.classList.toggle("ring-go", T.flash);
-    $("#ringTxt").textContent = run
-      ? Math.floor(left / 60) + ":" + pad(left % 60)
-      : T.flash
-        ? "Go!"
-        : ring.dataset.idle;
-    $("#ringSub").textContent = run
-      ? T.mode === "hold"
-        ? "HOLD"
-        : "REST"
-      : T.flash
-        ? "NEXT SET"
-        : ring.dataset.sub;
+    $("#ringArc").setAttribute("stroke-dashoffset", (RC * (1 - Math.min(1, ms / (T.total * 1000)))).toFixed(1));
+    ring.classList.toggle("ring-hold", T.mode !== "rest");
+    $("#ringTxt").textContent = Math.floor(left / 60) + ":" + pad(left % 60);
+    $("#ringSub").textContent =
+      T.mode === "switch" ? "SWITCH SIDES" : T.mode === "hold" ? (T.side ? "HOLD · SIDE " + T.side : "HOLD") : "REST";
   }
+
+  /* ---------- workout clock + screen wake lock (spec 05 §3.6.3–4) ----------
+     S.clock = { sid, ms, at }: ms counted so far, at = when it last started (0 = stopped). */
+  const clockMs = (sid) => {
+    const c = S.clock;
+    if (!c || (sid && c.sid !== sid)) return 0;
+    return c.ms + (c.at ? Date.now() - c.at : 0);
+  };
+  const fmtDur = (ms) => {
+    const s = Math.floor(ms / 1000),
+      h = Math.floor(s / 3600);
+    return (h ? h + ":" + pad(Math.floor(s / 60) % 60) : Math.floor(s / 60)) + ":" + pad(s % 60);
+  };
+  let clockIv = null;
+  function clockStart(sid) {
+    if (!S.clock || S.clock.sid !== sid) S.clock = { sid, ms: 0, at: 0 };
+    if (!S.clock.at) S.clock.at = Date.now();
+    save();
+    clearInterval(clockIv);
+    clockIv = setInterval(() => {
+      const el = $("#plClock");
+      if (el) el.textContent = fmtDur(clockMs());
+    }, 1000);
+  }
+  function clockStop() {
+    clearInterval(clockIv);
+    clockIv = null;
+    if (S.clock && S.clock.at) {
+      S.clock.ms += Date.now() - S.clock.at;
+      S.clock.at = 0;
+      save();
+    }
+  }
+  let WAKE = null;
+  async function wakeOn() {
+    try {
+      if (!WAKE && navigator.wakeLock && document.visibilityState === "visible") {
+        WAKE = await navigator.wakeLock.request("screen");
+        WAKE.addEventListener("release", () => (WAKE = null));
+      }
+    } catch (e) {}
+  }
+  function wakeOff() {
+    try {
+      if (WAKE) WAKE.release();
+    } catch (e) {}
+    WAKE = null;
+  }
+  const playing = () => ui.view === "player" && ui.pl && !ui.pl.fin && !ui.pl.paused;
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && playing()) wakeOn();
+  });
+  // Closing the app mid-workout banks the clock; coming back from the page cache restarts it.
+  window.addEventListener("pagehide", () => {
+    if (playing()) clockStop();
+  });
+  window.addEventListener("pageshow", (e) => {
+    if (e.persisted && playing()) clockStart(ui.pl.sid);
+  });
 
   /* ---------- small UI helpers ---------- */
   function toast(m) {
@@ -1444,6 +1534,7 @@
     next: '<path d="M9 5l7 7-7 7"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
     play: '<path d="M8 5v14l11-7z"/>',
+    pause: '<path d="M9 5v14M15 5v14"/>',
     lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
     warn: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/>',
     stop: '<path d="M8 3h8l5 5v8l-5 5H8l-5-5V8z"/><path d="M8 12h8"/>',
@@ -1665,7 +1756,7 @@
         .filter((i) => tapOpen(sid, i) && S.clean[bwKey(sid, i.e.o)] === undefined)
         .map((i) => cleanCard(sid, i))
         .join("");
-    return `<div class="pl pl-fin"><div class="fin-ic">${ic("star", 44)}</div><h1 class="h1">Session complete</h1><p class="text-bone2 mt-1">${st.done}/${st.total} sets${st.cDone ? " · " + st.cDone + " plyo contacts" : ""}</p><p class="text-sm text-ash mt-2">Rest up, eat protein, sleep 8.5+ hours.</p>${taps ? `<div class="mt-4">${taps}</div>` : ""}<button data-act="finish" class="cta mt-4">Back to Home</button></div>`;
+    return `<div class="pl pl-fin"><div class="fin-ic">${ic("star", 44)}</div><h1 class="h1">Session complete</h1><p class="text-bone2 mt-1">${clockMs(sid) ? fmtDur(clockMs(sid)) + " · " : ""}${st.done}/${st.total} sets${st.cDone ? " · " + st.cDone + " plyo contacts" : ""}</p><p class="text-sm text-ash mt-2">Rest up, eat protein, sleep 8.5+ hours.</p>${taps ? `<div class="mt-4">${taps}</div>` : ""}<button data-act="finish" class="cta mt-4">Back to Home</button></div>`;
   }
   // Max Touch aim line (spec 03 §6.5.4): 2–5 cm above the best touch so far.
   function aimTxt() {
@@ -1699,6 +1790,27 @@
     return `<div class="tst"><b>${prof() === "youth" ? "This is a check, not a contest." : "Best of 3, rest fully between."}</b>${f("tReach", "Standing reach", prev ? prev.reach : null, "flat feet, arm up")}${f("tStand", "Standing touch", null, "best of 3")}${f("tApp", "Approach touch", null, "best of 3, your stage")}${ex.monthly && heightDue() ? `<label class="tst-f"><span>Height<i>optional · shoes off</i></span><input id="tHeight" type="number" inputmode="decimal" step="0.1" min="100" max="230" placeholder="cm" class="kgin"></label>` : ""}</div>`;
   }
   const gapTxt = (touch) => (DUNK_CM - touch <= 0 ? "reached!" : Math.round((DUNK_CM - touch) * 10) / 10 + " cm");
+  // The one primary action of the Player (spec 05 §3.6.1). run = timerRun(): "hold" | "switch" | "rest" | null.
+  // Locks keep their own labels; no label ever gets past a lock.
+  function plAction(sid, def, idx, run) {
+    const i = exInfo(sid, def.ex[idx]),
+      ex = i.e,
+      rec = setsOf(sid, ex),
+      left = i.n - rec.slice(0, i.n).filter(Boolean).length,
+      others = def.ex.some((_, j) => j !== idx && isOpen(sid, def, j));
+    if (run === "hold" || run === "switch") return { act: "plstop", t: "Stop" };
+    if (run === "rest") return { act: "plskiprest", t: "Skip rest" };
+    if (i.lock === "red") return { act: "plskip", t: others ? "Skip · no jumping today" : "Finish workout" };
+    if (i.lock === "test") return { act: "plskip", t: others ? "Skip · test moves" : "Finish workout" };
+    if (i.lock === "gate") return { act: "plset", t: "Log pain check" };
+    if (ex.test && left > 0) return { act: "plset", t: "Save test" };
+    if (left <= 0) {
+      if (tapOpen(sid, i) && S.clean[bwKey(sid, ex.o)] === undefined) return { act: "plnext", t: "Next exercise", off: true };
+      return others ? { act: "plnext", t: "Next exercise" } : { act: "plend", t: "Finish workout" };
+    }
+    if (ex.u === "sec") return { act: "plhold", t: "Start hold" };
+    return { act: "plset", t: !others && left === 1 ? "Finish workout" : "Set done" };
+  }
   function viewPlayer() {
     const pl = ui.pl,
       def = pl && runDef(pl.sid);
@@ -1720,64 +1832,72 @@
     if (all) k = i.n - 1;
     const sec = ex.u === "sec",
       loaded = /\d/.test(String(ex.l)),
-      locked = !!i.lock,
-      canBw = !!bwDef(ex0),
-      ids = demoIds(i);
-    const chips = [chip((ex.ss ? "Superset " : "Block ") + esc(ex.g), "bg-glass2 text-bone2")];
-    if (ex.bwd) chips.push(chip("Bodyweight mode", "bg-pgreen/20 text-pgreen"));
+      run = timerRun(),
+      act = plAction(sid, def, pl.idx, run),
+      ids = demoIds(i),
+      canBw = !!bwDef(ex0);
+    // At most two chips, only for things that change how the move is done.
+    const chips = [];
+    if (i.extra) chips.push(chip("Extra 45s hold", "bg-pamber text-ink"));
     if (i.max) chips.push(chip("MAX INTENT", "bg-gold text-ink"));
     if (i.stage) chips.push(chip(esc(stageTxt(i.stage)), "bg-gold/20 text-gold-hi"));
-    if (i.extra) chips.push(chip("Extra 45s hold", "bg-pamber text-ink"));
-    if (isPlyo(ex)) chips.push(chip(i.cps + " contacts/set", "bg-gold/20 text-gold-hi"));
-    if (tempoOf(i)) chips.push(chip(esc(tempoOf(i))));
-    if (loaded) chips.push(chip("Target: " + esc(wl(ex.l))));
-    else if (ex.l && ex.l !== "BW") chips.push(chip(esc(ex.l)));
-    const idle = locked
-      ? ["–", "LOCKED"]
-      : sec
-        ? [i.tgt + "s", "TAP TO HOLD"]
-        : i.rest > 0
-          ? [i.rest + "s", "REST"]
-          : ["→", "NO REST"];
-    const arcC = RC.toFixed(1);
-    const ringHTML = `<button id="ring" data-act="ring" data-idle="${esc(idle[0])}" data-sub="${idle[1]}" class="ring-btn" aria-label="Timer"><svg viewBox="0 0 176 176" width="176" height="176"><circle cx="88" cy="88" r="70" class="ring-track"/><circle id="ringArc" cx="88" cy="88" r="70" class="ring-arc" stroke-dasharray="${arcC}" stroke-dashoffset="${arcC}" transform="rotate(-90 88 88)"/></svg><span id="ringTxt" class="ring-txt tnum">${esc(idle[0])}</span><span id="ringSub" class="ring-sub">${idle[1]}</span></button>`;
-    const tgtBox = `<div class="pbox"><div class="pbox-l">TARGET</div><div class="pbox-v tnum">${i.f < 1 ? `<s class="pbox-old">${esc(ex.t)}</s>` : ""}${esc(i.tgt)}</div><div class="pbox-u">${sec ? "sec" : "reps"}${ex.per ? " / " + esc(ex.per) : ""}</div></div>`;
-    const setBox = `<div class="pbox"><div class="pbox-l">${k >= ex.s ? "EXTRA" : "SET"}</div><div class="pbox-v tnum">${k + 1}/${i.n}</div><div class="pbox-u">${all ? "all done" : "to go: " + (i.n - rec.filter(Boolean).length)}</div></div>`;
-    const dots = Array.from(
-      { length: i.n },
-      (_, j) =>
-        `<button data-act="dot" data-k="${j}" class="sdot${rec[j] ? " sdot-on" : ""}${j === k && !all ? " sdot-cur" : ""}" aria-label="Set ${j + 1}"><span></span></button>`,
-    ).join("");
-    let low = "";
+    if (ex.bwd) chips.push(chip("Bodyweight mode", "bg-pgreen/20 text-pgreen"));
+    const qk = QUAL[ex.ql] ? ex.ql : QUAL[ex0.ql] ? ex0.ql : "",
+      d0 = defOf(sid),
+      title = d0 ? d0.title || (d0.phase === "Phase 1" ? "Week " + d0.week : "Session") : "";
+    // Hero: the target while ready, a countdown ring while holding or resting.
+    let hero;
     if (i.lock === "red")
-      low = `<div class="stop"><b>${ic("stop", 18)} Stop: no jumping today</b><span>${esc((activeData().guardrails.find((g) => g.l === "Red") || {}).a || "")}</span><span>Tell your parent or coach now.</span></div>`;
+      hero = `<div class="stop"><b>${ic("stop", 18)} Stop: no jumping today</b><span>${esc((activeData().guardrails.find((g) => g.l === "Red") || {}).a || "")}</span><span>Tell your parent or coach now.</span></div>`;
     else if (i.lock === "gate")
-      low = `<div class="gate">${ic("lock", 16)} Log your pain check to unlock jumps.<button data-act="painsheet" data-sid="${sid}" class="pbtn">Pain?</button></div>`;
+      hero = `<div class="gate">${ic("lock", 16)} Log your pain check to unlock jumps.</div>`;
     else if (i.lock === "test")
-      low = `<div class="gate">${ic("lock", 16)} ${deload().active ? "Growth deload on" : "Pain must be Green"}: no test today. It moves to your next full day.</div>`;
-    else if (ex.test) low = testForm(sid, ex);
-    else {
-      low = `<div class="dots">${dots}</div>`;
-      if (tapOpen(sid, i)) low += cleanCard(sid, i);
-      if (i.max) low += `<div class="aim">${esc(aimTxt())}</div>`;
-      else if (i.maxWhy && i.maxWhy !== "Max from Week 7") low += `<div class="aim aim-off">Sub-max today · ${esc(i.maxWhy)}</div>`;
-      if (i.max && i.e.touch && all) low += touchForm(sid, i.e);
-      if (loaded)
-        low += `<label class="kgrow"><input data-act="kg" data-sid="${sid}" data-o="${esc(ex.o)}" data-k="${k}" type="text" inputmode="decimal" autocomplete="off" placeholder="${esc(S.lastKg[ex.n] || ex.l)}" value="${esc(kgs[k] || "")}" class="kgin"><span class="text-sm text-ash">kg lifted</span></label>`;
+      hero = `<div class="gate">${ic("lock", 16)} ${deload().active ? "Growth deload on" : "Pain must be Green"}: no test today. It moves to your next full day.</div>`;
+    else if (ex.test && !run) hero = testForm(sid, ex);
+    else if (run) {
+      const nx = all ? def.ex.slice(pl.idx + 1).map((e) => exInfo(sid, e))[0] : null,
+        up = !all
+          ? `${esc(shortN(i.name))} · set ${k + 1} of ${i.n}`
+          : nx
+            ? `${esc(shortN(nx.name))} · ${esc(brief(nx.e, nx))}`
+            : "Finish";
+      hero = `<div class="hero"><div id="ring" class="ring-btn" role="timer" aria-live="off"><svg viewBox="0 0 176 176" width="176" height="176"><circle cx="88" cy="88" r="70" class="ring-track"/><circle id="ringArc" cx="88" cy="88" r="70" class="ring-arc" stroke-dasharray="${RC.toFixed(1)}" stroke-dashoffset="0" transform="rotate(-90 88 88)"/></svg><span id="ringTxt" class="ring-txt tnum"></span><span id="ringSub" class="ring-sub"></span></div>${run === "rest" ? `<div class="hero-next"><span class="eyebrow">Up next</span><b>${up}</b></div><button data-act="plplus" class="lnk hero-plus">+15s</button>` : ""}</div>`;
+    } else {
+      const sub = [all ? "All sets done" : `Set ${k + 1} of ${i.n}`];
+      if (tempoOf(i)) sub.push(esc(tempoOf(i)));
+      if (loaded) sub.push("Target " + esc(wl(ex.l)));
+      if (isPlyo(ex)) sub.push(i.cps + " contacts");
+      hero = `<div class="hero"><div class="hero-v tnum">${i.f < 1 ? `<s class="pbox-old">${esc(ex.t)}</s>` : ""}${esc(i.tgt)}${sec ? "s" : ""}</div><div class="hero-u">${sec ? "hold" : "reps"}${ex.per ? " / " + esc(ex.per) : ""}</div><div class="hero-s">${sub.join(" · ")}</div></div>`;
+    }
+    let low = "";
+    if (!i.lock && !ex.test) {
+      low = `<div class="dots">${Array.from(
+        { length: i.n },
+        (_, j) =>
+          `<button data-act="dot" data-k="${j}" class="sdot${rec[j] ? " sdot-on" : ""}${j === k && !all ? " sdot-cur" : ""}" aria-label="Set ${j + 1}${rec[j] ? " done, tap to undo" : ""}"><span></span></button>`,
+      ).join("")}</div>`;
+      if (!run) {
+        if (tapOpen(sid, i)) low += cleanCard(sid, i);
+        if (i.max) low += `<div class="aim">${esc(aimTxt())}</div>`;
+        else if (i.maxWhy && i.maxWhy !== "Max from Week 7") low += `<div class="aim aim-off">Sub-max today · ${esc(i.maxWhy)}</div>`;
+        if (i.max && i.e.touch && all) low += touchForm(sid, i.e);
+        if (loaded && !all)
+          low += `<label class="kgrow"><input data-act="kg" data-sid="${sid}" data-o="${esc(ex.o)}" data-k="${k}" type="text" inputmode="decimal" autocomplete="off" placeholder="${esc(S.lastKg[ex.n] || ex.l)}" value="${esc(kgs[k] || "")}" class="kgin"><span class="text-sm text-ash">kg lifted</span></label>`;
+      }
     }
     const vid = ids.findIndex((id) => DEMO_MAP[id].u); // guide-only drills (no URL yet) get no Demo pill
     const pills = `${vid >= 0 ? `<button data-act="demo" data-k="${vid}" class="pbtn">${ic("play", 14)} Demo</button>` : ""}${canBw ? `<button data-act="bw" class="pbtn${ex.bwd ? " pbtn-on" : ""}">BW</button>` : ""}<button data-act="guide" class="pbtn">${ic("info", 14)} Guide</button>`;
-    const pre = PILLS.map(
-      (p) => `<button data-act="timer" data-p="${p}" class="pre">${p}s</button>`,
-    ).join("");
-    const main = i.lock === "red" ? "Locked" : all ? "Next" : ex.test && !locked ? "Save Test" : "Complete Set";
-    const qk = QUAL[ex.ql] ? ex.ql : QUAL[ex0.ql] ? ex0.ql : "",
-      d0 = defOf(sid),
-      ctx = d0 ? (d0.phase === "Phase 1" ? "Week " + d0.week + " · " + d0.theme : d0.title) : "",
-      nx0 = def.ex[pl.idx + 1],
-      nx = nx0 && exInfo(sid, nx0),
-      upnext = nx ? `<div class="upnext">${thumb(nx.e)}<span class="upnext-b"><span class="eyebrow">Up next</span><b>${esc(shortN(nx.name))}</b></span><span class="upnext-t tnum">${esc(brief(nx.e, nx))}</span></div>` : "";
-    return `<div class="pl"><div class="pl-top"><button data-act="plback" class="pl-back" aria-label="Back">${ic("back", 24)}</button><div class="pl-ctx eyebrow">${esc(ctx)}</div><div class="pl-cnt tnum">${pl.idx + 1} of ${N}</div></div><div class="pl-head">${qk ? `<div class="pl-q">${ic(qk, 16)}<span>${esc(QUAL[qk].n)}</span></div>` : ""}<h1 class="pl-title">${esc(shortN(i.name))}</h1>${qk ? `<p class="pl-court"><b>On court:</b> ${esc(QUAL[qk].court)}</p>` : ""}<div class="flex flex-wrap justify-center gap-1.5 mt-2">${chips.join("")}</div></div><div class="pl-art">${thumb(ex, 1)}</div><div class="pl-mid">${tgtBox}${ringHTML}${setBox}</div><div class="pl-pills">${pills}</div><p class="pl-cue">${esc(i.cue)}</p>${low}<div class="pl-pre"><span>Rest</span>${pre}</div>${upnext}</div><div class="pl-bar dock-b"><button data-act="plprev" class="bar-s" ${pl.idx === 0 ? "disabled" : ""}>${ic("back", 16)} Prev</button><button data-act="plset" class="bar-p${i.lock === "red" ? " bar-off" : ""}">${main}</button><button data-act="plnext" class="bar-s" ${pl.idx >= N - 1 ? "disabled" : ""}>Next ${ic("next", 16)}</button></div>`;
+    const prog = def.ex
+      .map((e, j) => {
+        const ij = exInfo(sid, e),
+          done = firstOpenSet(setsOf(sid, ij.e), ij.n) < 0;
+        return `<button data-act="plgo" data-k="${j}" class="pseg${done ? " pseg-on" : ""}${j === pl.idx ? " pseg-cur" : ""}" aria-label="Exercise ${j + 1} of ${N}: ${esc(shortN(ij.name))}"><span></span></button>`;
+      })
+      .join("");
+    const pause = pl.paused
+      ? `<div class="pl-pause" role="dialog" aria-label="Paused"><div class="eyebrow">Paused</div><div class="pl-pause-t tnum">${fmtDur(clockMs(sid))}</div><p class="text-sm text-ash">Timers are stopped. Your sets are saved.</p><button data-act="plresume" class="cta">Resume</button><button data-act="plback" class="lnk">End workout</button></div>`
+      : "";
+    return `<div class="pl pl2"><div class="pl-top"><button data-act="plback" class="pl-back" aria-label="Exit workout">${ic("back", 24)}</button><div class="pl-ctx eyebrow">${esc(title)} · ${pl.idx + 1}/${N}</div><button data-act="plpause" class="pl-clock tnum" aria-label="Pause workout">${ic("pause", 14)}<span id="plClock">${fmtDur(clockMs(sid))}</span></button></div><div class="pl-prog">${prog}</div><div class="pl-ex" id="plEx">${thumb(ex)}<div class="pl-exb">${qk ? `<div class="pl-q">${ic(qk, 14)}<span>${esc(QUAL[qk].n)}</span></div>` : ""}<h1 class="pl-title">${esc(shortN(i.name))}</h1>${chips.length ? `<div class="pl-chips">${chips.slice(0, 2).join("")}</div>` : ""}</div></div>${hero}${low}<p class="pl-cue">${esc(i.cue)}</p><div class="pl-pills">${pills}</div></div><div class="pl-bar pl-bar1 dock-b"><button data-act="${act.act}" class="bar-p${act.off ? " bar-off" : ""}"${act.off ? " disabled" : ""}>${esc(act.t)}</button></div>${pause}`;
   }
 
   function weekDoneHTML() {
@@ -2060,7 +2180,6 @@
       whoGamesCard() +
       `<section class="rounded-2xl bg-glass border border-trim p-3 mb-3"><h2 class="font-bold mb-2">Program position</h2><div class="grid grid-cols-2 gap-2"><select id="selPhase" class="${sel}" style="height:48px"><option value="Phase 1" ${S.phase === "Phase 1" ? "selected" : ""}>Phase 1</option><option value="Phase 2" ${S.phase === "Phase 2" ? "selected" : ""}>Phase 2 In-Season</option></select><select id="selWeek" class="${sel}" style="height:48px">${weeks}</select></div><button data-act="setpos" class="mt-2 w-full rounded-xl bg-glass2 border border-trim font-semibold">Jump here (week starts this Monday)</button><p class="text-xs text-ash mt-2">Week runs ${fmt(S.weekStart)} – ${fmt(addDays(S.weekStart, 6))}. Your logged sets are kept.</p></section>` +
       historyCard() +
-      `<section class="rounded-2xl bg-glass border border-trim p-3 mb-3"><label class="flex items-center justify-between gap-3" style="min-height:44px"><span><b>Auto-start rest timer</b><br><span class="text-xs text-ash">Starts when you complete a set</span></span><input id="autoRest" type="checkbox" class="w-7 h-7 accent-gold" ${S.settings.autoRest ? "checked" : ""}></label></section>` +
       `<section class="rounded-2xl bg-glass border border-trim p-3 mb-3"><h2 class="font-bold mb-2">Backup</h2><div class="grid grid-cols-2 gap-2"><button data-act="export" class="rounded-xl bg-gold text-ink font-bold">Export</button><button data-act="copy" class="rounded-xl bg-glass2 border border-trim font-semibold">Copy</button></div><label class="mt-2 flex items-center justify-center rounded-xl bg-glass2 border border-trim font-semibold" style="min-height:44px">Import file<input id="impFile" type="file" accept="application/json,.json" class="hidden"></label><textarea id="impTxt" rows="3" placeholder="…or paste backup JSON here" class="mt-2 w-full rounded-xl bg-ink border border-trim p-2 text-sm"></textarea><button data-act="import" class="mt-2 w-full rounded-xl bg-glass2 border border-trim font-semibold">Import pasted backup</button></section>` +
       `<section class="rounded-2xl bg-glass border border-pred/40 p-3 mb-3"><button data-act="reset" class="w-full rounded-xl bg-pred/20 text-pred font-bold">Erase all data</button></section><p class="text-center text-xs text-ash2">Data lives on this device (${curKey()}).</p>`
     );
@@ -2227,7 +2346,13 @@
           `${multi ? `<div class="font-bold text-sm mt-2">${esc(g.id)}</div>` : ""}<ol class="gsteps">${g.steps.map((s, n) => `<li><span>${n + 1}</span>${esc(s)}</li>`).join("")}</ol>${g.url ? `<button data-act="demo" data-k="${gs.indexOf(g)}" class="pbtn mt-2">${ic("play", 14)} Demo${multi ? ": " + esc(g.id) : ""}</button>` : ""}`,
       )
       .join("");
-    return `<div class="flex items-center justify-between mb-2"><h2 class="text-lg font-extrabold leading-tight">${esc(shortN(i.name))}</h2><button data-act="close" class="sh-x" aria-label="Close">${ic("close", 20)}</button></div><div class="flex items-center gap-3 mb-2">${thumb(i.e)}<p class="text-sm text-bone">${esc(i.cue)}</p></div><div class="flex flex-wrap gap-1.5 mb-1">${chip("1-rep guide", "bg-gold/20 text-gold-hi")}${tempoOf(i) ? chip(esc(tempoOf(i))) : ""}${i.e.bwd ? chip("Bodyweight mode", "bg-pgreen/20 text-pgreen") : ""}</div>${body || '<p class="text-sm text-ash mt-2">Move smoothly and stop with 2-3 reps left.</p>'}`;
+    // "On court" and superset info live here, off the Player (spec 05 §3.6.2); Skip exercise only inside a workout.
+    const qk = QUAL[i.e.ql] ? i.e.ql : QUAL[ex0.ql] ? ex0.ql : "",
+      court = qk ? `<p class="text-sm text-ash mb-2"><b class="text-bone">On court:</b> ${esc(QUAL[qk].court)}</p>` : "",
+      ss = i.e.ss ? `<p class="text-xs text-ash mb-2">Superset ${esc(i.e.g)}: no rest between partners, rest after the round.</p>` : "",
+      inPl = ui.view === "player" && ui.pl && !ui.pl.fin && ui.pl.sid === sid,
+      skip = inPl ? `<button data-act="plskip" class="lnk mt-3">Skip exercise ${ic("next", 14)}</button>` : "";
+    return `<div class="flex items-center justify-between mb-2"><h2 class="text-lg font-extrabold leading-tight">${esc(shortN(i.name))}</h2><button data-act="close" class="sh-x" aria-label="Close">${ic("close", 20)}</button></div>${court}${ss}<div class="flex items-center gap-3 mb-2">${thumb(i.e)}<p class="text-sm text-bone">${esc(i.cue)}</p></div><div class="flex flex-wrap gap-1.5 mb-1">${chip("1-rep guide", "bg-gold/20 text-gold-hi")}${tempoOf(i) ? chip(esc(tempoOf(i))) : ""}${i.e.bwd ? chip("Bodyweight mode", "bg-pgreen/20 text-pgreen") : ""}</div>${body || '<p class="text-sm text-ash mt-2">Move smoothly and stop with 2-3 reps left.</p>'}${skip}`;
   }
   function demoSheet(sid, o, k) {
     const def = defOf(sid),
@@ -2302,6 +2427,8 @@
   }
   function leavePlayer(view) {
     stopTimer();
+    clockStop();
+    wakeOff();
     ui.view = view || "home";
     ui.pl = null;
   }
@@ -2323,12 +2450,39 @@
     save();
     const js = jumpSummary();
     toast("Approach jump " + js.appJump + " cm · dunk gap " + gapTxt(js.best));
-    if (S.done[sid]) {
-      ui.focus = sid;
-      pl.fin = true;
-      stopTimer();
-    }
+    if (S.done[sid]) return toFinish();
+    const nx = afterSet(sid, def, pl.idx);
+    pl.idx = nx.idx;
+    if (nx.rest) startTimer(nx.rest, "rest");
     render();
+    enterStep();
+  }
+  // End of the workout: stop the clock and timers, show the finish screen.
+  function toFinish() {
+    const pl = ui.pl;
+    ui.focus = pl.sid;
+    pl.fin = true;
+    pl.paused = false;
+    stopTimer();
+    clockStop();
+    wakeOff();
+    render();
+  }
+  // Next exercise with an open set after idx (wrapping), else the finish screen.
+  function nextEx() {
+    const pl = ui.pl,
+      def = runDef(pl.sid),
+      N = def.ex.length;
+    if (T.mode !== "rest") stopTimer();
+    for (let d = 1; d < N; d++) {
+      const j = (pl.idx + d) % N;
+      if (isOpen(pl.sid, def, j)) {
+        pl.idx = j;
+        render();
+        return enterStep();
+      }
+    }
+    toFinish();
   }
   function completeSet() {
     const pl = ui.pl,
@@ -2346,29 +2500,21 @@
     S.sets[sid] = S.sets[sid] || {};
     const arr = (S.sets[sid][ex.o] = S.sets[sid][ex.o] || []),
       k = firstOpenSet(arr, i.n);
-    if (k < 0) {
-      if (pl.idx < def.ex.length - 1) pl.idx++;
-      render();
-      return enterStep();
-    }
+    if (k < 0) return nextEx();
+    stopTimer();
     arr[k] = isPlyo(ex) ? i.cps : 1;
     autoDone(sid);
     save();
-    if (S.done[sid]) {
-      ui.focus = sid;
-      pl.fin = true;
-      stopTimer();
-      return render();
-    }
+    if (S.done[sid]) return toFinish();
+    // Rest is automatic and prescribed (spec 05 §3.6): it starts on every set done, except between superset members.
     if (tapOpen(sid, i) && S.clean[bwKey(sid, ex.o)] === undefined) {
-      if (i.rest && S.settings.autoRest) startTimer(i.rest, "rest");
+      if (i.rest) startTimer(i.rest, "rest");
       render();
       return toast("Last set done: were all reps stuck clean?");
     }
     const nx = afterSet(sid, def, pl.idx);
     pl.idx = nx.idx;
-    if (nx.rest && S.settings.autoRest) startTimer(nx.rest, "rest");
-    else if (!nx.rest) stopTimer();
+    if (nx.rest) startTimer(nx.rest, "rest");
     render();
     enterStep();
   }
@@ -2427,10 +2573,36 @@
   function step(d) {
     const pl = ui.pl,
       def = runDef(pl.sid);
+    if (T.mode !== "rest") stopTimer();
     pl.idx = Math.max(0, Math.min(def.ex.length - 1, pl.idx + d));
     render();
     enterStep();
   }
+  // Swipe the exercise left / right to move between exercises (replaces Prev / Next, spec 05 §3.6.2).
+  let swipe = null;
+  document.addEventListener(
+    "touchstart",
+    (e) => {
+      const t = e.touches[0];
+      swipe =
+        playing() && e.touches.length === 1 && e.target.closest(".pl") && !e.target.closest("input,select,textarea")
+          ? { x: t.clientX, y: t.clientY }
+          : null;
+    },
+    { passive: true },
+  );
+  document.addEventListener(
+    "touchend",
+    (e) => {
+      if (!swipe || !playing()) return;
+      const t = e.changedTouches[0],
+        dx = t.clientX - swipe.x,
+        dy = t.clientY - swipe.y;
+      swipe = null;
+      if (Math.abs(dx) > 70 && Math.abs(dy) < 50) step(dx < 0 ? 1 : -1);
+    },
+    { passive: true },
+  );
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-act]");
     if (!b || b.tagName === "INPUT") return;
@@ -2458,6 +2630,11 @@
         const def = runDef(d.sid);
         if (!S.done[d.sid]) ui.pl.idx = firstOpenEx(d.sid, def);
         ui.view = "player";
+        if (!S.done[d.sid]) {
+          clockStart(d.sid);
+          wakeOn();
+          unlockAudio();
+        }
         render();
         enterStep();
         break;
@@ -2467,14 +2644,63 @@
         leavePlayer("home");
         render();
         break;
-      case "plprev":
-        step(-1);
-        break;
-      case "plnext":
-        step(1);
-        break;
       case "plset":
         completeSet();
+        break;
+      case "plhold": {
+        const pl = ui.pl,
+          i = exInfo(pl.sid, runDef(pl.sid).ex[pl.idx]);
+        if (i.lock) break;
+        T.tgt = Math.max(5, parseInt(i.tgt, 10) || 30);
+        startTimer(T.tgt, "hold", i.e.per ? 1 : 0);
+        render(true);
+        break;
+      }
+      case "plstop": // ends a hold early: the set still counts
+        stopTimer();
+        completeSet();
+        break;
+      case "plskiprest":
+        stopTimer();
+        render(true);
+        break;
+      case "plplus":
+        if (T.end && T.mode === "rest") {
+          T.end += 15000;
+          T.total += 15;
+          T.tick = 0;
+          drawTimer();
+        }
+        break;
+      case "plnext":
+      case "plskip":
+        if (a === "plskip") closeSheet();
+        nextEx();
+        break;
+      case "plend":
+        toFinish();
+        break;
+      case "plgo":
+        if (T.mode !== "rest") stopTimer();
+        ui.pl.idx = +d.k;
+        render();
+        enterStep();
+        break;
+      case "plpause":
+        if (!ui.pl || ui.pl.fin || ui.pl.paused) break;
+        pauseTimer();
+        clockStop();
+        wakeOff();
+        ui.pl.paused = true;
+        render(true);
+        break;
+      case "plresume":
+        ui.pl.paused = false;
+        clockStart(ui.pl.sid);
+        wakeOn();
+        unlockAudio();
+        resumeTimer();
+        render(true);
         break;
       case "dot": {
         const pl = ui.pl,
@@ -2509,18 +2735,6 @@
         toast(answerClean(d.sid, d.o, d.y === "1"));
         save();
         render(true);
-        break;
-      case "ring": {
-        const pl = ui.pl,
-          i = exInfo(pl.sid, runDef(pl.sid).ex[pl.idx]);
-        if (T.end) stopTimer();
-        else if (i.lock) break;
-        else if (i.e.u === "sec") startTimer(Math.max(5, parseInt(i.tgt, 10) || 30), "hold");
-        else startTimer(i.rest || 60, "rest");
-        break;
-      }
-      case "timer":
-        startTimer(+d.p, "rest");
         break;
       case "bw": {
         const pl = ui.pl,
@@ -2816,10 +3030,7 @@
   );
   document.addEventListener("change", (e) => {
     const el = e.target;
-    if (el.id === "autoRest") {
-      S.settings.autoRest = el.checked;
-      save();
-    } else if (el.id === "selPhase") {
+    if (el.id === "selPhase") {
       const w = $("#selWeek");
       const max = el.value === "Phase 1" ? 8 : 30;
       w.innerHTML = Array.from(
@@ -2887,6 +3098,8 @@
       heelWeek,
       level,
       runDef,
+      afterSet,
+      plAction,
       toggleGame,
       togglePractice,
       isPractice,
@@ -2901,7 +3114,7 @@
       seedSeason,
       forced,
       withAlt,
-      views: { viewHome, viewPlan, viewSettings, viewProgram, weekSheet, gamesSheet, overrideSheet, holdsCard },
+      views: { viewHome, viewPlan, viewSettings, viewProgram, viewPlayer, weekSheet, gamesSheet, overrideSheet, holdsCard },
       ui,
       getState: () => S,
       setState: (o) => {

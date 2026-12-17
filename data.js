@@ -1352,7 +1352,6 @@ const DATA_BASIC = {
 
 /* Calendar + UI constants */
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const PILLS = [45, 60, 90, 120];
 /* Earned approach speed stages (spec 02 §4.1, spec 03 §4.1). Index = stage. */
 const STAGES = ["", "Walk-in, 1 step", "Jog, 2 steps", "Controlled 3-step", "3-step game pace", "Full approach"];
 

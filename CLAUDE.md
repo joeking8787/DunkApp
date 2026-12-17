@@ -94,7 +94,7 @@ DunkApp/                 ← repo root = what GitHub Pages serves
 ├── specs/               numbered specs (source of truth) + README index
 ├── index.html           shell, meta, manifest link, court-line SVG, #main #dock #sheet #toast
 ├── styles.css           theme tokens (:root), utilities, app CSS
-├── data.js              DATA, DATA_BASIC, BW_MAP/BW_MATCH, DEMO_MAP/DEMO_MATCH, QUAL, WEEKS, DAYS, PILLS, TEMPO, MAXJ
+├── data.js              DATA, DATA_BASIC, BW_MAP/BW_MATCH, DEMO_MAP/DEMO_MATCH, QUAL, WEEKS, DAYS, TEMPO, MAXJ
 ├── app.js               one IIFE: state, dates, program model, pain/deload, timer, views, sheets, backup, events
 ├── sw.js                service worker (versioned cache; bump VERSION when a cached file changes)
 ├── manifest.webmanifest install manifest
@@ -148,8 +148,11 @@ DunkApp/                 ← repo root = what GitHub Pages serves
 - **Program Map** (replaces the old Progress tab; nav = `Home · Program · Settings`): sessions done, four quality meters,
   all weeks with themes and unlock milestones, dunk gap and best touch; week detail sheet with "what changes / on court"; in season,
   game ●, practice ◐ and session ★ icons.
-- **Player:** one exercise per screen; quality eyebrow + "on court" line; ring timer; Target / Set / Load; pills `Demo · BW · Guide`;
-  "Up next" card; `Prev · Complete Set · Next`; progression tap after Plant & Stick / Plant & Go; best-touch input after Max Touch.
+- **Player (spec 05 §3.6):** one exercise per screen; **one primary button** that names the next action (`Set done` · `Start hold` · `Stop` ·
+  `Skip rest` · `Next exercise` · `Finish workout`; locks keep their own labels); workout clock + pause in the header, segmented progress bar
+  (tap or swipe to move); big target as the hero, a countdown ring only while holding or resting; rest is automatic and prescribed
+  (Skip / +15s only, no rest picker); "On court" line and Skip exercise live in the Guide sheet; progression tap after Plant & Stick / Plant & Go;
+  best-touch input after Max Touch; screen wake lock + vibration where supported.
 - **Visual direction:** dark, black + translucent glass + gold trim. Inspired by the look of a premium basketball academy app,
   with no third-party names or logos.
   Tokens: ink `#050505` · glass `rgba(255,255,255,.045)` + 1px `rgba(201,162,74,.30)` border + 14px blur · gold `#C9A24A` (CTA, done, trim) ·

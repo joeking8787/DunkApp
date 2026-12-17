@@ -102,7 +102,7 @@ Each one is replaced by an SVG from one `ICONS` map in `app.js`.
 | **Pain pill** | Glass with a 1px border in the pain colour, dot + "Pain 1 · Green"; "Pain?" in ash when unset |
 | **Quality row** | Icon · quality name (Barlow 700) · exercises in Inter 13 ash · status at the right (`✓ Done` SVG tick gold, `Next` gold-hi, or rounds) |
 | **Progress meter** | 6px track `--glass-2`, fill `--gold`, radius 999 |
-| **Ring timer** | 220px, 8px track `--glass-2`, gold arc, Barlow 800 44px digits |
+| **Ring timer** | 176px, 8px track `--glass-2`, gold arc (green while holding), Barlow 800 44px digits; shown only while holding or resting (§3.6) |
 | **Sheet** | Bottom sheet, glass + blur, top radius 22px, grab handle 36×4 ash, ink scrim `rgba(0,0,0,.6)` |
 | **Toast** | Glass pill, bone text, bottom above the dock |
 | **Inputs** | Glass, trim border, bone text, gold-hi focus ring 2px |
@@ -132,6 +132,94 @@ Back · `WEEK 3 · <theme>` · `3 OF 8`. Quality eyebrow (icon + name) · exerci
 Thumb at 140px, or a demo video slot · ring timer (rest/work) · stat row `TARGET / SET / LOAD` (Barlow numbers) · pills `Demo · BW · Guide` ·
 cue (Inter 16 bone, under 60 characters) · "Up next" card (glass, thumb 48 + name + `2 × 4`) · bottom bar `Prev · COMPLETE SET (gold) · Next`.
 The progression tap (Plant & Stick / Plant & Go) and the best-touch input (Max Touch) appear as glass cards above the bottom bar.
+
+> **Superseded by §3.6** (implemented 18 Dec 2026). The paragraph above describes the old Player.
+
+### 3.6 Player v2: one-button workout flow (18 Dec 2026) · **Approved and implemented 18 Dec 2026**
+
+**Problem.** The current Player shows a 220px ring labelled `60s · REST` *before* the athlete has done anything, a row of optional rest
+pills (`45s 60s 90s 120s`) that each start a timer at once, a ring that starts/stops a rest when tapped, and `Prev · Complete Set · Next`
+as three equal-looking choices. Rest already starts by itself after **Complete Set**, so every one of those controls is optional,
+and the screen reads as "pick a rest time".
+
+**Research (workout-app patterns, Dec 2026).**
+- Set loggers (Hevy, Strong, JEFIT) start the rest countdown **automatically when a set is marked done**; the only rest controls are
+  small ±15 s steps and **Skip**. JEFIT's rest timer cannot even be paused. Rest is something that happens to you, not something you choose.
+- Guided-class players (Apple Fitness+) keep a small **workout clock** (elapsed or remaining) in a corner, with controls hidden until needed.
+- Timer UX analysis: give each state its own single control (ready → Start, running → Skip/adjust, paused → Resume), and never show a
+  default duration as if it were a live countdown.
+- Keep **what comes next** visible during rest; signal the end of rest with sound and vibration so the athlete can look away from the phone.
+
+Sources: hevyapp.com/features/workout-rest-timer · help.hevyapp.com (Rest Timer, Live Activity) · jefit.com/features/rest-timer ·
+support.apple.com/guide/fitness-plus/apd12f665e17 · screensdesign.com/articles/workout-app-rest-timer-controls-ux ·
+support.stronglifts.com/article/25-rest-timer.
+
+**Principles.**
+1. **One primary button**, full width at the bottom, whose label always says the next action. No other control is needed to finish a workout.
+2. **The workout clock is the always-on timer**, small in the header. A countdown appears only while something is counting down (a hold or a rest).
+3. **Rest is automatic and prescribed** by the program (`ex.r`). The athlete can only skip it or add 15 s; there is no rest picker.
+4. **The next thing is always visible** during rest.
+
+#### 3.6.1 States of one exercise screen
+
+| State | Hero (centre of screen) | Primary button | Secondary | Goes to |
+|---|---|---|---|---|
+| **Ready · reps** | Target as the big number: `4` `REPS / LEG` · `SET 2 OF 3` · tempo or load underneath (`3s down` · `16 kg`) | `SET DONE` | — | Rest (or superset partner, no rest) |
+| **Ready · hold** (`u: "sec"`) | `20s` `HOLD` · `SET 2 OF 3` | `START HOLD` | — | Holding |
+| **Holding** | Gold ring counting down, `0:14` `HOLD` | `STOP` (ends early, the set still counts) | — | At 0: beep + vibrate, set logged → Rest |
+| **Resting** | Ring counting down, `0:45` `REST` · below it **Up next**: `Set 3 of 3` or the next exercise (thumb + name + `2 × 4`) | `SKIP REST` | `+15s` text button | At 0: beep + vibrate → Ready (next set or next exercise, automatically) |
+| **Exercise done, waiting on a check** (progression tap; the best-touch input is optional) | The check card | `NEXT EXERCISE` (disabled until the progression tap is answered) | — | Next exercise |
+| **Test** (`ex.test`) | Test form (unchanged) | `SAVE TEST` | — | Rest → next |
+| **Locked · Red** | Stop card (unchanged wording) | `SKIP · NO JUMPING TODAY` | — | Next exercise |
+| **Locked · pain gate** | Gate card + `Pain?` | `LOG PAIN CHECK` (opens the pain sheet) | — | Ready |
+| **Last set of the workout** | as Ready | `FINISH WORKOUT` | — | Finish screen |
+
+- Superset members (`ss: true`) keep today's rule: no rest between members; the rest runs after the last member of the round.
+- The ring is shown **only** in Holding and Resting. In Ready states there is no ring and no idle duration.
+- `+15s` adds to the current rest only (it does not change the program).
+
+#### 3.6.2 Layout (390×844, no scroll)
+
+1. **Header:** `‹` exit (progress kept) · session title (`Brake Day`) · **workout clock** `12:34` with a pause icon · `3/8`.
+   Under it a thin segmented progress bar, one segment per exercise (gold done, gold-hi current).
+2. **Exercise block:** quality eyebrow (icon + name) · exercise name (Barlow 800 26) · thumb 48px beside the name ·
+   at most two chips, only for things that change how to do it: `MAX INTENT`, speed stage, `Bodyweight mode`, Amber `Extra 45s hold`.
+   `Superset A`, tempo and contacts/set move into the hero sub-line or the Guide sheet.
+3. **Hero** per the state table. Set dots under the hero (tap a done dot to undo it). The `kg lifted` field stays under the hero for loaded moves.
+4. **Cue** (Inter 16 bone) · pills `Demo · BW · Guide`.
+5. **Primary button** (gold, 56px, full width).
+
+The "On court:" line moves into the Guide sheet (top line) to keep the screen calm. `Prev` / `Next` leave the bottom bar:
+moving between exercises is done from the progress bar (tap a segment) or by swiping the exercise block; `Skip exercise` sits in the Guide sheet.
+
+#### 3.6.3 Workout clock and pause
+- Starts on **Begin / Resume workout**, counts up `mm:ss`. Kept inside the existing state JSON (`S.clock = { sid, ms, at }`) so Resume continues it.
+- Tap the clock → **Paused** overlay: `RESUME` (primary) · `End workout` (ghost; progress kept, back to Home). Pause freezes the clock and any running hold or rest.
+- The finish screen shows the total time: `21:40 · 14/14 sets · 37 plyo contacts`.
+
+#### 3.6.4 Signals and screen
+- End of hold or rest: the existing triple beep **plus** `navigator.vibrate([200,100,200])` where supported (Android; iOS ignores it).
+  Short ticks at 3-2-1 before the end of a rest.
+- **Screen Wake Lock** (`navigator.wakeLock.request("screen")`) while the Player is open, released on exit or pause; silently skipped when unsupported.
+  Both are on-device APIs: no network, offline-first is unchanged.
+- Timers stay wall-clock based (`Date.now()`), so a locked or backgrounded phone shows the right time when it comes back.
+
+#### 3.6.5 Removed
+- Rest pills `45s 60s 90s 120s` (`PILLS` in `data.js` and the `timer` action).
+- Tap-the-ring to start/stop a rest.
+- Settings → "Auto-start rest timer" (rest is always automatic; `SKIP REST` is the opt-out). `settings.autoRest` is ignored, not deleted.
+- The `EXTRA` set label: Amber extra holds now read `Set 3 of 3` like any other set.
+- Bottom-bar `Prev` / `Next` (see §3.6.2).
+
+#### 3.6.6 Unchanged (safety and program logic)
+Pain check before any jump exercise (`c > 0`), Amber / Red / growth-deload scaling and locks, gates on tests and Max Touch, the progression tap,
+the best-touch input, superset logic, prescribed rests, saved sets and session IDs. The new primary-button labels never bypass a lock.
+
+#### 3.6.7 Implementation order (each step one commit, `spec05 §3.6`)
+1. State model + primary button + hero (Ready / Holding / Resting), remove pills and ring tap.
+2. Header clock, pause overlay, progress bar, finish-screen time.
+3. Vibrate, 3-2-1 ticks, wake lock. 4. Settings clean-up, CLAUDE.md §7 + ARCHITECTURE.md, `sw.js` VERSION, tests
+   (engine: a set done starts the prescribed rest; supersets skip rest; Red/gate/test locks keep their primary labels).
 
 ### 3.3 Program Map
 Title "The road to the rim". Header stats: `WEEK n OF 8`, sessions done `8 OF 24`, finish date. Four quality meters with a one-line on-court meaning.
