@@ -605,6 +605,38 @@
   t("Player paused → Resume overlay", /data-act="plresume"/.test(html(V.viewPlayer)));
   D.ui.pl = null;
 
+  /* ---- spec 08 §4.3: Video Library index, search, filters ---- */
+  {
+    const ly = D.libIndex("basic", "youth"), la = D.libIndex("advanced", "adult"), lby = D.libIndex("basic", "adult");
+    const get = (l, n) => l.find((e) => e.name === n) || {};
+    t("libIndex: 30 entries per track/profile", ly.length === 30 && la.length === 30, [ly.length, la.length]);
+    t("libIndex: every entry has a quality, a type, ≥ 1 muscle and ≥ 1 clip",
+      ly.concat(la).every((e) => QUAL[e.ql] && ["Jump", "Strength", "Hold", "Test"].includes(e.type) && e.mg.length && e.ids.length),
+      ly.concat(la).filter((e) => !(QUAL[e.ql] && e.mg.length && e.ids.length)).map((e) => e.name));
+    const ajY = get(ly, "Approach Jump"), ajA = get(la, "Approach Jump");
+    t("youth Approach Jump: Youth safety Modify line, no Adult line", ajY.mds.some((m) => m.why === "Youth safety") && !ajY.mds.some((m) => m.why === "Adult"), ajY.mds);
+    t("adult Approach Jump: Adult line, no Youth safety line", ajA.mds.some((m) => m.why === "Adult") && !ajA.mds.some((m) => m.why === "Youth safety"), ajA.mds);
+    t("Approach Jump Max week line is gated", ajY.mds.some((m) => m.why === "Max week" && m.gate));
+    t("Heavy Slow Calf Raise is adult-only, not in a youth program", get(ly, "Heavy Slow Calf Raise").adultOnly && !get(ly, "Heavy Slow Calf Raise").mine && get(la, "Heavy Slow Calf Raise").mine);
+    t("jump entries (c > 0) carry jump: true; Test has no Fixes", get(ly, "Pogo Hops").jump && get(ly, "Explosive Broad Jump to Stick").jump && !get(ly, "Wall Sit").jump && get(ly, "Jump-and-Reach Test").type === "Test" && !get(ly, "Jump-and-Reach Test").mp.length);
+    t("named swap knows what it replaces", get(ly, "Glute Bridge March").swapFor.includes("Deadlift") && get(ly, "Glute Bridge March").where.includes("No-equipment swap"));
+    t("extras are marked Extra and not in the program", ["KB / DB RDL", "Single-Leg RDL", "Hanging Knee Raise", "Single-Leg Bodyweight Good Morning"].every((n) => get(ly, n).where.includes("Extra") && !get(ly, n).mine));
+    t("Deadlift on Basic selects the Dumbbell clip first; Advanced the Trap bar", get(lby, "Deadlift").ids[0].lab === "Dumbbell" && get(la, "Deadlift").ids[0].lab === "Trap bar");
+    t("Explainer is the last clip", ajY.ids[ajY.ids.length - 1].lab === "Explainer");
+    t("Swing no longer shows the RDL clip (D3)", !get(la, "Swing").ids.some((x) => /RDL/.test(x.id)));
+    const names = (l) => l.map((e) => e.name);
+    t("search 'plant' finds Approach Jump (alias)", names(D.libSearch("plant", ly)).includes("Approach Jump"));
+    t("search 'bulgarian' finds Split Squat", names(D.libSearch("bulgarian", ly))[0] === "Split Squat");
+    t("search ranks name matches first ('wall' → Wall Sit)", names(D.libSearch("wall", ly))[0] === "Wall Sit");
+    t("search words are AND-ed ('calf hold' → calf hold only)", names(D.libSearch("calf hold", ly)).join() === "Bent-Knee Single-Leg Calf Isometric", names(D.libSearch("calf hold", ly)));
+    t("empty search returns everything", D.libSearch("  ", ly).length === 30);
+    const eng = names(D.libFilter(ly, { ql: ["engine"], eq: ["db"], mine: true })).sort();
+    t("Engine + Dumbbell on Basic (in my program) → Deadlift, Goblet Squat, Split Squat, Swing", eng.join() === "Deadlift,Goblet Squat,Split Squat,Swing", eng);
+    t("equipment 'none' = no equipment", D.libFilter(ly, { eq: ["none"] }).every((e) => !e.eq.length) && D.libFilter(ly, { eq: ["none"] }).length > 5);
+    t("filter OR within a group, AND across", D.libFilter(ly, { ql: ["core", "engine"], type: ["Hold"] }).every((e) => ["core", "engine"].includes(e.ql) && e.type === "Hold"));
+    t("filter by P1–P8 and by Phase 1 week", D.libFilter(ly, { mp: [7] }).every((e) => e.mp.includes(7)) && names(D.libFilter(ly, { wk: 6 })).includes("Rebound Jump") && !names(D.libFilter(ly, { wk: 1 })).includes("Rebound Jump"));
+  }
+
   /* ---- regression: today's data is unchanged ---- */
   fresh();
   let same = true, bad = null;

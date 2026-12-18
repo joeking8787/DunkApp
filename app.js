@@ -296,6 +296,190 @@
     if (i.e.bwd && i.e.bwd.r) return [one(i.e.bwd, ids[0] || "")];
     return ids.map((id) => one(DEMO_MAP[id], id));
   }
+  /* ---------- Video Library index (spec 08 §4.3) ----------
+     One entry per LIB key (= exercise). Hand tags (mg, eq, why, al, clips) come from LIB; quality, type, P1–P8,
+     where it appears, sessions and Modify lines are derived from the program data, for one gear track + profile. */
+  const LIB_WHERE = ["Block 1", "Block 2", "In-season", "Holds", "No-equipment swap", "Extra"];
+  const LIB_TYPES = ["Jump", "Strength", "Hold", "Test"];
+  const MAX_GATE = "Unlocks with Stage 5, Green pain, no growth deload, on a full day.";
+  const libCache = {};
+  const matchIds = (n) => {
+    for (const m of DEMO_MATCH) if (m[0].test(n)) return m[1];
+    return [];
+  };
+  function libIndex(track, profile) {
+    track = track === "basic" ? "basic" : track === "advanced" ? "advanced" : P.track === "basic" ? "basic" : "advanced";
+    profile = profile === "adult" || profile === "youth" ? profile : prof();
+    const ck = track + "|" + profile;
+    if (libCache[ck]) return libCache[ck];
+    const occ = {}; // name -> [{ track, p, s, row, kind }]
+    const put = (n, o) => n && (occ[n] = occ[n] || []).push(o);
+    const T = { advanced: DATA, basic: DATA_BASIC };
+    const mdsOf = {}; // name -> { "why|t": {why, t, gate} } for this track + profile
+    const addM = (n, why, t, gate) => {
+      if (!n || !t) return;
+      (mdsOf[n] = mdsOf[n] || {})[why + "|" + t] = { why, t, gate: !!gate };
+    };
+    for (const tk of ["advanced", "basic"])
+      for (const s of T[tk].sessions)
+        for (const e of s.ex)
+          for (const p of ["youth", "adult"]) {
+            const po = (e.pf || {})[p],
+              v = Object.assign({}, e, po || {});
+            if (v.off) continue;
+            const mine = tk === track && p === profile,
+              vers = [v];
+            if (v.alt) for (const k of ["odd", "even"]) if (v.alt[k]) vers.push(Object.assign({}, v, v.alt[k], { altMd: v.alt[k].md }));
+            vers.forEach((x, j) => {
+              put(x.n, { track: tk, p, s, row: x, kind: j ? "alt" : "row" });
+              if (!mine) return;
+              if (!j && e.md && x.n === e.n) addM(x.n, "This week", e.md);
+              if (!j && po && po.md) addM(x.n, p === "youth" ? "Youth safety" : "Adult", po.md);
+              if (j && x.altMd) addM(x.n, "This week", x.altMd);
+              if (x.max && x.mx && x.mx.md) addM(x.n, "Max week", x.mx.md, true);
+              // adult Achilles stiffness ≥ 3/10 → Approach Jump goes sub-max (effEx); shown as an Adult line
+              if (p === "adult" && x.gate === "aj" && PRE_MAP.aj_submax) addM(x.n, "Adult", PRE_MAP.aj_submax.md.replace(/\.$/, "") + " if your Achilles is stiff (3+).");
+              for (const k of ["pre", "iso"]) {
+                const pv = typeof x[k] === "string" ? PRE_MAP[x[k]] : x[k];
+                if (pv && typeof pv === "object" && pv.md) addM(pv.n || x.n, "Light day", pv.md);
+              }
+              const b = bwDef(x);
+              if (b && b.md) addM(x.n, "No equipment", b.md);
+            });
+          }
+    HOLDS.ex.forEach((e) => {
+      for (const tk of ["advanced", "basic"]) for (const p of ["youth", "adult"]) put(e.n, { track: tk, p, s: HOLDS, row: e, kind: "holds" });
+    });
+    for (const tk of ["advanced", "basic"]) for (const p of ["youth", "adult"]) put(MONTHLY_EX.n, { track: tk, p, s: null, row: MONTHLY_EX, kind: "monthly" });
+    // named bodyweight swaps: which program exercises they replace
+    const swapFor = {};
+    for (const [rx, key] of BW_MATCH) {
+      const b = BW_MAP[key];
+      if (!b || !b.n) continue;
+      Object.keys(occ).forEach((n) => {
+        if (rx.test(n) && n !== b.n) (swapFor[b.n] = swapFor[b.n] || new Set()).add(n);
+      });
+    }
+    const bwByName = {};
+    Object.values(BW_MAP).forEach((b) => b.n && (bwByName[b.n] = b));
+    const out = Object.keys(LIB).map((name) => {
+      const L = LIB[name],
+        os = occ[name] || [],
+        bw = bwByName[name],
+        rows = os.map((o) => o.row),
+        here = os.filter((o) => o.track === track && o.p === profile),
+        sw = swapFor[name] ? [...swapFor[name]].filter((n) => (occ[n] || []).some((o) => o.track === track && o.p === profile)) : [];
+      const where = new Set();
+      os.forEach((o) => {
+        if (o.kind === "holds") where.add("Holds");
+        else if (o.kind === "monthly" || (o.s && o.s.phase === "Phase 2")) where.add("In-season");
+        else if (o.s) where.add(o.s.week <= 4 ? "Block 1" : "Block 2");
+      });
+      if (bw && swapFor[name]) where.add("No-equipment swap");
+      if (L.extra || (bw && !swapFor[name])) where.add("Extra");
+      const src = rows.length ? rows : bw ? [bw] : [];
+      const ql = L.extra ? L.ql : (src.find((r) => QUAL[r.ql]) || {}).ql || "";
+      const test = rows.some((r) => r.test),
+        jump = src.some((r) => r.c > 0);
+      const type = test ? "Test" : jump ? "Jump" : src.length && src.every((r) => r.u === "sec") ? "Hold" : "Strength";
+      const mp = test ? [] : [...new Set((L.extra ? L.mp : src.flatMap((r) => r.mp || [])).map(Number))].sort((a, b) => a - b);
+      const foot = [...new Set(src.map((r) => r.foot).filter(Boolean))].sort();
+      const profs = new Set(os.map((o) => o.p));
+      const adultOnly = profs.size === 1 && profs.has("adult");
+      // sessions for this athlete (Phase 1 weeks + Phase 2 micros), one per session key
+      const seen = new Set(),
+        sessions = [];
+      here.forEach((o) => {
+        if (!o.s || !o.s.key || seen.has(o.s.key) || o.kind === "holds") return;
+        seen.add(o.s.key);
+        sessions.push({ sid: o.s.key, phase: o.s.phase, week: o.s.week, day: o.s.day, title: o.s.title });
+      });
+      // clips: main demo (or the gear-track clip first), then the explainer
+      const m = L.extra ? [name] : matchIds(name),
+        expl = m.find(isExpl) || "",
+        main = m.find((id) => !isExpl(id)) || "",
+        dmT = (here.find((o) => o.row.dm) || os.find((o) => o.track === track && o.row.dm) || {}).row;
+      let ids = L.clips ? L.clips.map((c) => ({ id: c[0], lab: c[1] })) : main ? [{ id: main, lab: "Demo" }] : [];
+      const mineId = dmT ? dmT.dm : main;
+      ids.sort((a, b) => (b.id === mineId) - (a.id === mineId));
+      if (expl) ids.push({ id: expl, lab: "Explainer" });
+      ids = ids.filter((x) => DEMO_MAP[x.id]);
+      const eq = Array.isArray(L.eq) ? L.eq : (L.eq && L.eq[track]) || [];
+      const r0 = here[0] ? here[0].row : src[0] || {};
+      return {
+        name,
+        short: shortN(name),
+        ids,
+        ql,
+        mp,
+        type,
+        foot,
+        mg: L.mg.slice(),
+        eq: eq.slice(),
+        why: L.why,
+        al: L.al || [],
+        where: LIB_WHERE.filter((w) => where.has(w)),
+        sessions,
+        swapFor: sw.length ? sw : swapFor[name] ? [...swapFor[name]] : [],
+        mds: Object.values(mdsOf[name] || {}),
+        jump,
+        adultOnly,
+        extra: !!L.extra,
+        mine: here.length > 0 || sw.length > 0,
+        tracks: [...new Set(os.map((o) => o.track))],
+        sp: r0.sp || (bw && bw.sp) || null,
+        cat: r0.cat || (bw && bw.cat) || (ql === "core" ? "core" : "hinge"),
+      };
+    });
+    return (libCache[ck] = out);
+  }
+  // Search (spec 08 §7.2): words AND-ed over name, aliases and tags; name prefix > name > alias > tag.
+  const libNorm = (s) =>
+    String(s || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
+  function libSearch(q, list) {
+    list = list || libIndex();
+    const words = libNorm(q).split(" ").filter(Boolean);
+    if (!words.length) return list.slice();
+    const scored = [];
+    for (const e of list) {
+      const nm = libNorm(e.name),
+        al = e.al.map(libNorm).join(" | "),
+        tags = libNorm(
+          [QUAL[e.ql] ? QUAL[e.ql].n : "", e.type, ...e.mg.map((m) => MG[m]), ...(e.eq.length ? e.eq.map((x) => EQ[x]) : ["no equipment"]), ...e.mp.map((n) => "P" + n + " " + MP[n].n), ...e.where].join(" "),
+        );
+      let score = 0,
+        ok = true;
+      for (const w of words) {
+        const s = nm.startsWith(w) ? 4 : (" " + nm).includes(" " + w) ? 3 : nm.includes(w) ? 2.5 : al.includes(w) ? 2 : tags.includes(w) ? 1 : 0;
+        if (!s) {
+          ok = false;
+          break;
+        }
+        score += s;
+      }
+      if (ok) scored.push([score, e]);
+    }
+    return scored.sort((a, b) => b[0] - a[0] || a[1].short.localeCompare(b[1].short)).map((x) => x[1]);
+  }
+  // Filters: OR within a group, AND across groups. f = { ql, mg, eq ("none" = no equipment), type, mp, where: [] , mine, wk }
+  function libFilter(list, f) {
+    f = f || {};
+    const any = (vals, has) => !vals || !vals.length || vals.some(has);
+    return list.filter(
+      (e) =>
+        any(f.ql, (v) => e.ql === v) &&
+        any(f.mg, (v) => e.mg.includes(v)) &&
+        any(f.eq, (v) => (v === "none" ? !e.eq.length : e.eq.includes(v))) &&
+        any(f.type, (v) => e.type === v) &&
+        any(f.mp, (v) => e.mp.includes(+v)) &&
+        any(f.where, (v) => e.where.includes(v)) &&
+        (!f.mine || e.mine) &&
+        (!f.wk || e.sessions.some((s) => s.phase === "Phase 1" && s.week === +f.wk)),
+    );
+  }
   // Embed URL: the Demo autoplays muted (loops when it has no start/end), the Explainer waits for a tap; both jump to the demonstration.
   function ytSrc(demoId, auto) {
     const d = DEMO_MAP[demoId] || {},
@@ -3135,6 +3319,9 @@
       exInfo,
       guideOf,
       demoIds,
+      libIndex,
+      libSearch,
+      libFilter,
       normalize,
       defState,
       LC_RANK,
