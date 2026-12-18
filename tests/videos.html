@@ -34,12 +34,18 @@
   textarea { width:100%; min-height:54px; margin-top:8px; font:inherit; color:var(--bone); background:#000; border:1px solid var(--trim); border-radius:8px; padding:6px; }
   .done { border-color:var(--gold); }
   .hide { display:none; }
+  .it { border-bottom:1px solid var(--trim); padding-bottom:10px; margin-bottom:6px; }
+  .it .rule { display:block; color:var(--hi); font-size:12px; margin-top:2px; }
+  .g ul { margin:4px 0 0; padding-left:18px; }
+  .imark { align-items:center; }
 </style>
 </head>
 <body>
 <h1>Video review</h1>
 <p class="meta">Watch each video next to its guide and mark it. Marks save in this browser. When done, press <b>Export</b> and save the file in the project folder
   as <code>tests/video-review.json</code>, then ask Claude to read it. The video plays the part the app plays (start/end from <code>data.js</code>).
+  <b>Intent</b> (right column) shows what the exercise is for in the current program: skill drills must be the whole jump (spec 09), capacity work loads tissue.
+  Check the demo against it and answer <b>Matches the intent?</b>
   <b>Candidate</b> tabs are possible replacements: mark a candidate <b>Match</b> if it is better than the current demo.</p>
 <div class="bar">
   <span class="sum" id="sum"></span>
@@ -50,6 +56,8 @@
     <option value="wrong">Wrong</option>
     <option value="jump">Jumping drills</option>
     <option value="cand">Has candidates</option>
+    <option value="itodo">Intent not checked</option>
+    <option value="ifail">Fails intent</option>
   </select>
   <button id="export">Export</button>
   <button id="copy">Copy JSON</button>
@@ -67,10 +75,10 @@
   // spec 07 merge: marks made under the old demo ids move to the merged exercise (same video)
   const RENAMED = { "Approach Jump & Reach": "Approach Jump", "Plant & Stick": "Approach Jump", "Approach Footwork": "Approach Jump",
     "Ball Gather Jump": "Approach Jump with Ball", "Ball Gather": "Approach Jump with Ball", "Max Rim/Target Touch": "Approach Jump",
-    "Split-Stance Plant Iso": "Plant-Position Iso", "Loaded Plant-Position Iso": "Plant-Position Iso", "Low Box Rebound Jump": "Rebound Jump",
+    "Low Box Rebound Jump": "Rebound Jump",
     "Bilateral Wall Sit": "Wall Sit", "Ankle Pogo Hops": "Pogo Hops", "Single-Leg Pogo Hops": "Pogo Hops", "Kettlebell Goblet Squat": "Goblet Squat",
     "Tempo Squat": "Goblet Squat", "Eccentric Heel Drop / Calf Lower": "Eccentric Calf Lower" };
-  const SAME_VIDEO = ["Approach Jump & Reach", "Ball Gather Jump", "Split-Stance Plant Iso", "Loaded Plant-Position Iso", "Low Box Rebound Jump",
+  const SAME_VIDEO = ["Approach Jump & Reach", "Ball Gather Jump", "Low Box Rebound Jump",
     "Bilateral Wall Sit", "Ankle Pogo Hops", "Kettlebell Goblet Squat", "Eccentric Heel Drop / Calf Lower"];
   {
     let moved = false;
@@ -105,6 +113,41 @@
     (usedBy[m[1][0]] = usedBy[m[1][0]] || []).push(n);
     if (jumpNames.has(n)) jumpIds.add(m[1][0]);
   });
+  // Intent per exercise name, from every row and layer the app can show (spec 09: skill drills must be the whole jump)
+  const intent = {}; // name -> {skill, ql:Set, mp:Set, q:Set, md:Set}
+  const take = (e) => {
+    if (!e || typeof e !== "object" || !e.n) return;
+    [e, ...Object.values(e.pf || {}), ...Object.values(e.wk || {}), e.mx, e.alt && e.alt.odd, e.alt && e.alt.even, e.alt].filter((x) => x && typeof x === "object").forEach((x) => {
+      const n = x.n || e.n, I = (intent[n] = intent[n] || { skill: false, ql: new Set(), mp: new Set(), q: new Set(), md: new Set() });
+      const c = x.c != null ? x.c : e.c;
+      if (c > 0 || x.spd || e.spd || x.ball || e.ball || x.test || e.test) I.skill = true;
+      if (x.ql || (!x.n && e.ql)) I.ql.add(x.ql || e.ql);
+      (x.mp || (!x.n ? e.mp : null) || []).forEach((p) => I.mp.add(p));
+      if (x.q) I.q.add(x.q);
+      if (x.md) I.md.add(x.md);
+    });
+  };
+  [DATA, DATA_BASIC].forEach((T) => T.sessions.forEach((s) => s.ex.forEach(take)));
+  if (typeof HOLDS !== "undefined") HOLDS.ex.forEach(take);
+  if (typeof MONTHLY_EX !== "undefined") take(MONTHLY_EX);
+  Object.values(BW_MAP).forEach((b) => b.n && take(b));
+  const intentOf = (id) => {
+    const ns = usedBy[id] || [], A = { skill: false, ql: new Set(), mp: new Set(), q: new Set(), md: new Set() };
+    ns.forEach((n) => { const I = intent[n]; if (!I) return; A.skill = A.skill || I.skill; ["ql", "mp", "q", "md"].forEach((k) => I[k].forEach((v) => A[k].add(v))); });
+    return A;
+  };
+  const RULE = {
+    skill: "Skill drill: one rep shows the whole jump (approach or drop → take-off → flight → landing). Fails if it stops before take-off, holds a jump position still, or rehearses without jumping.",
+    cap: "Capacity work (strength / tendon / core): shows the loaded movement or hold at the dose the app sets. Fails if it is sold as teaching the jump pattern.",
+  };
+  function intentHTML(id) {
+    const A = intentOf(id), li = (set, f) => [...set].map((v) => `<li>${esc(f ? f(v) : v)}</li>`).join("");
+    return `<div class="g it"><b>Intent · ${A.skill ? "Skill (whole jump)" : "Capacity"}</b><span class="rule">${esc(A.skill ? RULE.skill : RULE.cap)}</span>
+      ${A.ql.size ? `<b>Quality</b>${esc([...A.ql].map((q) => (QUAL[q] || { n: q }).n).join(", "))}` : ""}
+      ${A.mp.size ? `<b>Fixes</b><ul>${li(new Set([...A.mp].sort()), (p) => "P" + p + " " + (MP[p] ? MP[p].n + ": " + MP[p].t : ""))}</ul>` : ""}
+      ${A.q.size ? `<b>Cues in the program</b><ul>${li(A.q)}</ul>` : ""}
+      ${A.md.size ? `<b>Modify lines</b><ul>${li(A.md)}</ul>` : ""}</div>`;
+  }
   // Video Library entry (spec 08) that owns each demo id, so tags can be checked while reviewing
   const libOf = {};
   if (typeof LIB !== "undefined")
@@ -124,7 +167,6 @@
   const cand = (forId, vid, note, s, e, src = "Isaiah Rivera") => { CAND[`${forId} · ${src} ${vid}`] = { for: forId, u: "https://youtu.be/" + vid, s: s || 0, e: e || 0, src, note }; };
   const gd = (forId, vid, note, s, e) => cand(forId, vid, note, s, e, "Good Drill");
   cand("Approach Jump", "tqqFfY5YtwU", "Penultimate step practice (5 s, no coaching)");
-  cand("Drop to Stick", "HHJuIIf8YGo", "Depth drops for knee health (8 s; check box height)");
   cand("Goblet Squat", "KXRtxRaezJk", "Slow barbell squats (9 s; app uses goblet/bodyweight)");
   cand("Heavy Slow Calf Raise", "vtsSnv4hync", "Calf training (12 s; calf part from ~4 s)", 4);
   cand("Wall Sit", "YkL88TORvZI", "Knee-pain routine: iso hold, slow squats, depth landings, max jumps (20 s)");
@@ -136,8 +178,6 @@
   gd("Approach Jump", "ozO7YOxNB5k", "Explainer: approach jumps section of a coached walkthrough", 445, 560);
   gd("Goblet Squat", "2rOB7UD4dME", "Coach demo + cues, goblet squat section", 45, 108);
   gd("Split Squat", "2rOB7UD4dME", "Coach demo, Bulgarian split squat section", 275, 360);
-  gd("Plant-Position Iso", "xfs7yUdgvWE", "Weighted isometric lunge section (hold in split stance)", 440, 535);
-  gd("Plant-Position Iso", "mPQptivKh9c", "Isometric split lunge with weight (long talk; check section)", 60, 270);
   gd("Pogo Hops", "OKOZE6LiDEg", "Single-leg hops section, outdoors (check it is low and springy)", 140, 210);
   const V = (k) => DEMO_MAP[k] || CAND[k];
   const candOf = {};
@@ -164,6 +204,10 @@
     return `<div class="mark" data-vk="${esc(vk)}">${["match", "partial", "wrong"].map((v) => `<button class="m-${v}${m.v === v ? " on" : ""}" data-v="${v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join("")}</div>
       <textarea data-vk="${esc(vk)}" placeholder="What's wrong, or a better video link (optional)">${esc(m.note || "")}</textarea>`;
   }
+  function intentMarkHTML(id) {
+    const m = marks[id + " · intent"] || {};
+    return `<div class="mark imark" data-vk="${esc(id)} · intent"><span class="meta">Matches the intent?</span>${[["yes", "match"], ["no", "wrong"]].map(([v, c]) => `<button class="m-${c}${m.v === v ? " on" : ""}" data-v="${v}">${v === "yes" ? "Yes" : "No"}</button>`).join("")}</div>`;
+  }
   function card(id) {
     const d = DEMO_MAP[id], ex = expl[id];
     const cs = candOf[id] || [];
@@ -175,8 +219,8 @@
     return `<section class="card" id="c-${esc(id)}" data-id="${esc(id)}">
       <div><h2>${esc(id)}</h2><div class="ex">Used by: ${esc((usedBy[id] || ["no program row (Library extra)"]).join(" · "))}</div><div class="ex">${tagsOf(id)}</div>
         <div class="vid" data-slot>${embed(id)}</div>${tabs}<div class="meta" data-meta>${metaOf(id)}</div>
-        <div data-marks>${markHTML(id)}</div></div>
-      ${g}</section>`;
+        <div data-marks>${markHTML(id)}</div>${intentMarkHTML(id)}</div>
+      <div>${intentHTML(id)}${g}</div></section>`;
   }
   const list = document.getElementById("list");
   list.innerHTML = demoIds.map(card).join("");
@@ -211,10 +255,11 @@
   function summary() {
     const n = vids.filter((k) => marks[k] && marks[k].v).length;
     const c = (v) => vids.filter((k) => marks[k] && marks[k].v === v).length;
-    document.getElementById("sum").textContent = `${n} of ${vids.length} videos marked · ${c("match")} match · ${c("partial")} partial · ${c("wrong")} wrong`;
+    const iv = (v) => demoIds.filter((id) => marks[id + " · intent"] && marks[id + " · intent"].v === v).length;
+    document.getElementById("sum").textContent = `${n} of ${vids.length} videos marked · ${c("match")} match · ${c("partial")} partial · ${c("wrong")} wrong · intent ${iv("yes") + iv("no")} of ${demoIds.length} checked, ${iv("no")} fail`;
     demoIds.forEach((id) => {
       const keys = [id, expl[id], ...(candOf[id] || [])].filter(Boolean);
-      document.getElementById("c-" + id).classList.toggle("done", keys.every((k) => marks[k] && marks[k].v));
+      document.getElementById("c-" + id).classList.toggle("done", keys.every((k) => marks[k] && marks[k].v) && !!(marks[id + " · intent"] && marks[id + " · intent"].v));
     });
     filter();
   }
@@ -222,7 +267,8 @@
     const f = document.getElementById("filter").value;
     demoIds.forEach((id) => {
       const keys = [id, expl[id], ...(candOf[id] || [])].filter(Boolean), vs = keys.map((k) => marks[k] && marks[k].v);
-      const show = f === "all" || (f === "todo" && vs.some((v) => !v)) || ((f === "partial" || f === "wrong") && vs.includes(f)) || (f === "jump" && jumpIds.has(id)) || (f === "cand" && !!candOf[id]);
+      const show = f === "all" || (f === "todo" && vs.some((v) => !v)) || ((f === "partial" || f === "wrong") && vs.includes(f)) || (f === "jump" && jumpIds.has(id)) || (f === "cand" && !!candOf[id])
+        || (f === "itodo" && !(marks[id + " · intent"] && marks[id + " · intent"].v)) || (f === "ifail" && marks[id + " · intent"] && marks[id + " · intent"].v === "no");
       document.getElementById("c-" + id).classList.toggle("hide", !show);
     });
   }
@@ -231,6 +277,7 @@
   function report() {
     return JSON.stringify({
       reviewed: new Date().toISOString().slice(0, 10),
+      intent: demoIds.map((id) => ({ id, kind: intentOf(id).skill ? "skill" : "capacity", usedBy: usedBy[id] || [], matches: (marks[id + " · intent"] && marks[id + " · intent"].v) || null })),
       videos: vids.map((k) => ({ id: k, candidateFor: (CAND[k] && CAND[k].for) || undefined, url: V(k).u, s: V(k).s || 0, e: V(k).e || 0, mark: (marks[k] && marks[k].v) || null, note: (marks[k] && marks[k].note) || "" })),
     }, null, 2);
   }
