@@ -321,6 +321,48 @@
     t("retired names are gone from DEMO_MATCH and the data", gone.filter((n) => JSON.stringify([DATA, DATA_BASIC, PRE_MAP]).includes(n)));
   }
 
+  /* 11 · Video Library tags (spec 08 §4, §11) */
+  {
+    // every exercise name the program can show
+    const names = new Set(), add = (e) => { if (!e) return; [e, ...Object.values(e.pf || {}), ...Object.values(e.wk || {}), e.mx, ...Object.values(e.alt || {})].forEach((x) => x && x.n && names.add(x.n)); };
+    for (const set of Object.values(TRACKS)) for (const s of set.sessions) s.ex.forEach(add);
+    Object.values(PRE_MAP).forEach(add); HOLDS.ex.forEach(add); add(MONTHLY_EX);
+    Object.values(BW_MAP).forEach((b) => b.n && names.add(b.n));
+    t("every program exercise has a Library entry", [...names].filter((n) => !LIB[n]));
+    t("every Library entry is a program exercise or an extra", Object.keys(LIB).filter((k) => !names.has(k) && !LIB[k].extra));
+    // demo ids: each non-explainer id belongs to exactly one entry
+    const owner = {}, own = (id, k) => (owner[id] = owner[id] || []).push(k), demo = (n) => { const m = DEMO_MATCH.find((r) => r[0].test(n)); return m ? m[1] : []; };
+    for (const [k, L] of Object.entries(LIB)) {
+      const ids = new Set(L.extra ? [k] : demo(k).filter((id) => !/ · Explainer$/.test(id)));
+      (L.clips || []).forEach((c) => ids.add(c[0]));
+      ids.forEach((id) => own(id, k));
+    }
+    const ids = Object.keys(DEMO_MAP).filter((id) => !/ · Explainer$/.test(id));
+    t("every demo id belongs to exactly one Library entry", ids.filter((id) => (owner[id] || []).length !== 1).map((id) => id + " → " + (owner[id] || ["none"]).join(", ")));
+    t("every explainer attaches to a Library entry", Object.keys(DEMO_MAP).filter((id) => / · Explainer$/.test(id)).filter((x) => !Object.keys(LIB).some((k) => demo(k).includes(x))));
+    t("every Library clip and demo id resolves", Object.keys(owner).filter((id) => !DEMO_MAP[id]));
+    // tag values
+    const bad = [], als = new Set(), lower = Object.keys(LIB).map((k) => k.toLowerCase());
+    for (const [k, L] of Object.entries(LIB)) {
+      if (!Array.isArray(L.mg) || L.mg.length < 1 || L.mg.length > 3 || L.mg.some((m) => !MG[m])) bad.push(k + ": mg");
+      const eqs = Array.isArray(L.eq) ? [L.eq] : L.eq && typeof L.eq === "object" ? [L.eq.advanced, L.eq.basic] : [null];
+      if (eqs.some((e) => !Array.isArray(e) || e.some((x) => !EQ[x]))) bad.push(k + ": eq");
+      if (!L.why || L.why.length > 90) bad.push(k + ": why");
+      for (const a of L.al || []) { if (a !== a.toLowerCase() || als.has(a) || lower.includes(a)) bad.push(k + ": alias " + a); als.add(a); }
+      if (L.extra && (!QL.includes(L.ql) || !Array.isArray(L.mp) || L.mp.some((m) => !(m >= 1 && m <= 8)))) bad.push(k + ": extra ql/mp");
+      for (const c of L.clips || []) if (!Array.isArray(c) || !c[0] || !c[1]) bad.push(k + ": clip");
+    }
+    t("every Library tag value is valid (mg 1–3, eq, why ≤ 90, aliases, extras ql/mp)", bad);
+    // one quality per exercise
+    const qls = {};
+    const addQ = (e) => { if (e && e.n && e.ql) (qls[e.n] = qls[e.n] || new Set()).add(e.ql); };
+    for (const set of Object.values(TRACKS)) for (const s of set.sessions) s.ex.forEach((e) => { addQ(e); Object.values(e.pf || {}).forEach((o) => addQ(Object.assign({}, e, o))); });
+    HOLDS.ex.forEach(addQ);
+    t("one quality per exercise (spec 08 D4)", Object.entries(qls).filter(([, v]) => v.size > 1).map(([n, v]) => n + ": " + [...v].join("/")));
+    t("named bodyweight swaps carry ql and mp", Object.entries(BW_MAP).filter(([, b]) => b.n && (!QL.includes(b.ql) || !Array.isArray(b.mp))).map(([k]) => k));
+    t("MP has labels for P1–P8", [1, 2, 3, 4, 5, 6, 7, 8].filter((n) => !MP[n] || !MP[n].n || !MP[n].t).map(String));
+  }
+
   fresh();
   document.getElementById("sum").textContent = (fail ? "✗ " : "✓ ") + pass + " passed, " + fail + " failed";
   document.getElementById("sum").className = fail ? "bad" : "ok";
