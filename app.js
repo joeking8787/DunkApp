@@ -1965,8 +1965,11 @@
         .map((ex) => exInfo(sid, ex))
         .filter((i) => tapOpen(sid, i) && S.clean[bwKey(sid, i.e.o)] === undefined)
         .map((i) => cleanCard(sid, i))
+        .join(""),
+      watch = [...new Set(def.ex.map((ex) => exInfo(sid, ex).name).filter((n) => LIB[n]))]
+        .map((n) => `<button data-act="libopen" data-n="${esc(n)}" class="btn-s">${ic("vid", 14)} ${esc(shortN(n))}</button>`)
         .join("");
-    return `<div class="pl pl-fin"><div class="fin-ic">${ic("star", 44)}</div><h1 class="h1">Session complete</h1><p class="text-bone2 mt-1">${clockMs(sid) ? fmtDur(clockMs(sid)) + " · " : ""}${st.done}/${st.total} sets${st.cDone ? " · " + st.cDone + " plyo contacts" : ""}</p><p class="text-sm text-ash mt-2">Rest up, eat protein, sleep 8.5+ hours.</p>${taps ? `<div class="mt-4">${taps}</div>` : ""}<button data-act="finish" class="cta mt-4">Back to Home</button></div>`;
+    return `<div class="pl pl-fin"><div class="fin-ic">${ic("star", 44)}</div><h1 class="h1">Session complete</h1><p class="text-bone2 mt-1">${clockMs(sid) ? fmtDur(clockMs(sid)) + " · " : ""}${st.done}/${st.total} sets${st.cDone ? " · " + st.cDone + " plyo contacts" : ""}</p><p class="text-sm text-ash mt-2">Rest up, eat protein, sleep 8.5+ hours.</p>${taps ? `<div class="mt-4">${taps}</div>` : ""}${watch ? `<div class="fin-lib"><div class="eyebrow">Watch again</div><div class="fin-lib-l">${watch}</div></div>` : ""}<button data-act="finish" class="cta mt-4">Back to Home</button></div>`;
   }
   // Max Touch aim line (spec 03 §6.5.4): 2–5 cm above the best touch so far.
   function aimTxt() {
@@ -2168,7 +2171,7 @@
     return Object.keys(QUAL)
       .map((q) => {
         const p = tot[q] ? Math.round((100 * (dn[q] || 0)) / tot[q]) : 0;
-        return `<div class="qm"><div class="qm-h">${ic(q, 18)}<b>${esc(QUAL[q].n)}</b><span class="tnum">${p}%</span></div><div class="meter"><i style="width:${p}%"></i></div><p>${esc(QUAL[q].court)}</p></div>`;
+        return `<button data-act="libq" data-v="${q}" class="qm qm-b" aria-label="${esc(QUAL[q].n)} ${p}%: open its videos"><span class="qm-h">${ic(q, 18)}<b>${esc(QUAL[q].n)}</b><span class="tnum">${p}%</span></span><span class="meter"><i style="width:${p}%"></i></span><p>${esc(QUAL[q].court)}</p></button>`;
       })
       .join("");
   }
@@ -2224,7 +2227,7 @@
         return `<div class="ws-row"><div class="ws-d"><b>${esc(it.def.day)}</b><span>${date ? esc(fmt(date)) : ""}</span></div><div class="ws-m"><b>${esc(it.def.title)}</b><span class="${done ? "text-gold-hi" : "text-ash"}">${done ? ic("check", 12) + " " : ""}${status}</span></div><div class="ws-b">${btns}</div></div>`;
       })
       .join("");
-    return `<div class="sh-h"><div><div class="eyebrow">Week ${w} · ${esc(d0.block)}</div><h2 class="sh-t">${esc(d0.theme)}</h2></div><button data-act="close" class="sh-x" aria-label="Close">${ic("close", 20)}</button></div><div class="pills mb-3">${qs.map((q) => `<span class="pill">${ic(q, 13)} ${esc(QUAL[q].n)}</span>`).join("")}</div><h3 class="h3">What changes</h3><p class="text-sm text-bone2 mb-3">${esc(W.changes || "")}</p><h3 class="h3">On court</h3><p class="text-sm text-bone2 mb-3">${esc(W.court || "")}</p>${W.lock ? `<p class="text-xs text-ash mb-3">${ic("lock", 12)} ${esc(W.lock)}</p>` : ""}<div class="ws">${rows}</div>${nx ? `<p class="text-sm text-ash mt-3">Next week · <b class="text-bone">${esc(nx.def.theme)}</b></p>` : `<p class="text-sm text-ash mt-3">Next · Phase 2 in-season</p>`}`;
+    return `<div class="sh-h"><div><div class="eyebrow">Week ${w} · ${esc(d0.block)}</div><h2 class="sh-t">${esc(d0.theme)}</h2></div><button data-act="close" class="sh-x" aria-label="Close">${ic("close", 20)}</button></div><div class="pills mb-3">${qs.map((q) => `<span class="pill">${ic(q, 13)} ${esc(QUAL[q].n)}</span>`).join("")}</div><h3 class="h3">What changes</h3><p class="text-sm text-bone2 mb-3">${esc(W.changes || "")}</p><h3 class="h3">On court</h3><p class="text-sm text-bone2 mb-3">${esc(W.court || "")}</p>${W.lock ? `<p class="text-xs text-ash mb-3">${ic("lock", 12)} ${esc(W.lock)}</p>` : ""}<div class="ws">${rows}</div><button data-act="libwkgo" data-w="${w}" class="lnk lnk-gold mt-2">${ic("vid", 14)} Videos for this week</button>${nx ? `<p class="text-sm text-ash mt-3">Next week · <b class="text-bone">${esc(nx.def.theme)}</b></p>` : `<p class="text-sm text-ash mt-3">Next · Phase 2 in-season</p>`}`;
   }
   // In-season map (spec 04 §6.4.5): this week and the next 2, game ● / practice ◐ / session ★ per day,
   // ⚠ where an override was logged; header = season week · best touch · dunk gap.
@@ -2736,7 +2739,9 @@
       court = qk ? `<p class="text-sm text-ash mb-2"><b class="text-bone">On court:</b> ${esc(QUAL[qk].court)}</p>` : "",
       ss = i.e.ss ? `<p class="text-xs text-ash mb-2">Superset ${esc(i.e.g)}: no rest between partners, rest after the round.</p>` : "",
       inPl = ui.view === "player" && ui.pl && !ui.pl.fin && ui.pl.sid === sid,
-      skip = inPl ? `<button data-act="plskip" class="lnk mt-3">Skip exercise ${ic("next", 14)}</button>` : "";
+      skip = inPl
+        ? `<button data-act="plskip" class="lnk mt-3">Skip exercise ${ic("next", 14)}</button>`
+        : `<button data-act="libopen" data-n="${esc(i.name)}" class="lnk lnk-gold mt-3">${ic("vid", 14)} Open in Video Library ${ic("next", 14)}</button>`;
     return `<div class="flex items-center justify-between mb-2"><h2 class="text-lg font-extrabold leading-tight">${esc(shortN(i.name))}</h2><button data-act="close" class="sh-x" aria-label="Close">${ic("close", 20)}</button></div>${court}${ss}<div class="flex items-center gap-3 mb-2">${thumb(i.e)}<p class="text-sm text-bone">${esc(i.cue)}</p></div><div class="flex flex-wrap gap-1.5 mb-1">${chip("1-rep guide", "bg-gold/20 text-gold-hi")}${tempoOf(i) ? chip(esc(tempoOf(i))) : ""}${i.e.bwd ? chip("Bodyweight mode", "bg-pgreen/20 text-pgreen") : ""}</div>${body || '<p class="text-sm text-ash mt-2">Move smoothly and stop with 2-3 reps left.</p>'}${skip}`;
   }
   function demoSheet(sid, o, k) {
@@ -3287,7 +3292,7 @@
         const L = libUi();
         if (ui.sheet) closeSheet();
         if (ui.view === "library") L.y = window.scrollY;
-        L.back = ui.view === "library" ? "library" : ui.view;
+        L.back = ui.view === "player" ? "home" : ui.view;
         L.ent = d.n;
         L.vk = 0;
         if (ui.view === "player") leavePlayer("libent");
@@ -3305,6 +3310,28 @@
         ui.sheet = { type: "week", w: +d.w };
         drawSheet();
         break;
+      case "libq": {
+        const L = libUi();
+        LIB_GROUPS.forEach((g) => (L.f[g] = []));
+        L.f.ql = [d.v];
+        L.q = "";
+        L.wk = 0;
+        L.mine = false;
+        ui.view = "library";
+        render();
+        break;
+      }
+      case "libwkgo": {
+        const L = libUi();
+        if (ui.sheet) closeSheet();
+        LIB_GROUPS.forEach((g) => (L.f[g] = []));
+        L.q = "";
+        L.mine = false;
+        L.wk = +d.w;
+        ui.view = "library";
+        render();
+        break;
+      }
       case "libback": {
         const L = libUi();
         ui.view = L.back && L.back !== "libent" ? L.back : "library";

@@ -3202,3 +3202,27 @@ body {
   grid-column: 2;
   grid-row: 1 / span 2;
 }
+.qm-b {
+  display: block;
+  width: 100%;
+  text-align: left;
+}
+.qm-b .qm-h,
+.qm-b .meter {
+  display: flex;
+}
+.fin-lib {
+  margin-top: 16px;
+  text-align: left;
+}
+.fin-lib-l {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.fin-lib-l .btn-s {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
