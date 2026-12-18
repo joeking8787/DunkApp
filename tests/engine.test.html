@@ -68,7 +68,7 @@
   t("NONE ceiling → skipped (null)", D.effEx(SID, pogo, "NONE") === null);
   t("no pre/iso above ceiling → null", D.effEx(SID, { o: "Z", n: "Depth Jump", c: 5, lc: "FULL" }, "MOD") === null);
   const ref = (p) => Object.assign({}, pogo, { iso: null }, p);
-  t("PRE_MAP string ref → variant", D.effEx(SID, ref({ pre: "pogo_primer" }), "PRIMER").n === PRE_MAP.pogo_primer.n);
+  t("PRE_MAP string ref → light version keeps the name + Modify line (spec 07)", (() => { const e = D.effEx(SID, ref({ pre: "pogo_primer" }), "PRIMER"); return e.n === pogo.n && e.c === PRE_MAP.pogo_primer.c && e.mds.some((m) => m.why === "Light day" && m.t === PRE_MAP.pogo_primer.md); })());
   t("PRE_MAP iso ref on ISO day", D.effEx(SID, ref({ pre: null, iso: "calf_hold" }), "ISO").lc === "ISO");
   t("pre:null (profile opt-out) → skipped", D.effEx(SID, ref({ pre: null }), "PRIMER") === null);
   t("unknown PRE_MAP id → skipped, no throw", D.effEx(SID, ref({ pre: "nope" }), "PRIMER") === null);
@@ -114,47 +114,53 @@
   fresh({ stage: { plant: 3 } });
   t("speedStage = min(stored, week cap)", D.speedStage("P1-W1-Mon") === 1 && D.speedStage("P1-W3-Mon") === 3);
   t("no stageCap (Phase 2) → stored stage", D.speedStage("P2-W1-Micro_A") === 3);
-  t("spd drill carries stage in exInfo", D.exInfo("P1-W3-Mon", DATA.sessions.find((s) => s.key === "P1-W3-Mon").ex.find((e) => e.o === "1P")).stage === 3);
+  t("spd drill carries stage in exInfo", D.exInfo("P1-W3-Mon", DATA.sessions.find((s) => s.key === "P1-W3-Mon").ex.find((e) => e.o === "AJ")).stage === 3);
   const p1 = [DATA, DATA_BASIC].flatMap((d) => d.sessions.filter((s) => s.phase === "Phase 1" && s.week <= 4));
-  t("every Block 1 Plant & Stick (1P) is a stick gate, 16 total", p1.flatMap((s) => s.ex.filter((e) => e.o === "1P")).filter((e) => e.gate === "stick").length === 16 && p1.every((s) => s.ex.every((e) => e.o === "1P" || !e.gate)));
+  t("Block 1 Approach Jump taps (Mon + Fri): 16 total, no other gates", p1.flatMap((s) => s.ex.filter((e) => e.gate === "aj")).length === 16 && p1.every((s) => s.ex.every((e) => e.o === "AJ" || !e.gate)));
 
-  const W2 = "P1-W2-Mon", K2 = W2 + ":1P";
+  const W2 = "P1-W2-Mon", K2 = W2 + ":AJ";
   fresh({ pain: { [W2]: G, "P1-W2-Fri": G } });
-  D.answerClean(W2, "1P", true);
+  D.answerClean(W2, "AJ", true);
   t("✓ clean + Green + FULL → stage 2", D.getState().stage.plant === 2 && D.getState().clean[K2] === true);
   t("raise applies from next session, not this one", D.speedStage(W2) === 1 && D.speedStage("P1-W2-Wed") === 2);
-  D.answerClean(W2, "1P", true);
+  D.answerClean(W2, "AJ", true);
   t("second ✓ on same drill → no double raise", D.getState().stage.plant === 2);
-  D.answerClean(W2, "1P", false);
+  D.answerClean(W2, "AJ", false);
   t("✗ after ✓ → raise undone", D.getState().stage.plant === 1 && D.getState().clean[K2] === false && !D.getState().stage.up);
-  D.answerClean(W2, "1P", true);
+  D.answerClean(W2, "AJ", true);
   t("✓ again after undo → stage 2", D.getState().stage.plant === 2);
   t("stage.up survives normalize", D.normalize(JSON.parse(JSON.stringify(D.getState()))).stage.up === K2);
-  D.answerClean("P1-W2-Fri", "1P", true);
+  D.answerClean("P1-W2-Fri", "AJ", true);
   t("at week cap → holds (youth W2 cap 2)", D.getState().stage.plant === 2);
   t("cap reason given", /top/.test(D.stageHold("P1-W2-Fri") || ""), D.stageHold("P1-W2-Fri"));
   fresh({ pain: { [W2]: { v: 3 } } });
-  D.answerClean(W2, "1P", true);
+  D.answerClean(W2, "AJ", true);
   t("Amber → stage holds, clean recorded", D.getState().stage.plant === 1 && D.getState().clean[K2] === true);
   fresh();
-  D.answerClean(W2, "1P", true);
+  D.answerClean(W2, "AJ", true);
   t("no pain logged → stage holds", D.getState().stage.plant === 1);
   fresh({ pain: { [W2]: G } });
-  D.answerClean(W2, "1P", true, "PRIMER");
+  D.answerClean(W2, "AJ", true, "PRIMER");
   t("PRIMER day → holds", D.getState().stage.plant === 1);
   fresh({ pain: { [W2]: G } });
-  D.answerClean(W2, "1P", true, "MOD");
+  D.answerClean(W2, "AJ", true, "MOD");
   t("MOD day → advances", D.getState().stage.plant === 2);
   fresh({ pain: { [W2]: G }, heights: [{ d: iso(new Date(d0 - 30 * 864e5)), cm: 160 }, { d: iso(back), cm: 161 }] });
-  D.answerClean(W2, "1P", true);
+  D.answerClean(W2, "AJ", true);
   t("growth deload → stage frozen", D.getState().stage.plant === 1 && /deload/i.test(D.stageHold(W2)));
   fresh({ pain: { [W2]: G } });
-  D.answerClean(W2, "1P", false);
+  D.answerClean(W2, "AJ", false);
   t("✗ without prior ✓ → stage unchanged", D.getState().stage.plant === 1 && D.getState().clean[K2] === false);
   fresh({ pain: { [W2]: G } });
-  const pj = D.exInfo(W2, Object.assign({}, DATA.sessions.find((s) => s.key === W2).ex.find((e) => e.o === "1P")));
-  t("tap shown on full Plant & Stick", pj.tap === true);
-  t("no tap on scaled (primer) Plant & Stick", D.exInfo(W2, Object.assign({}, PRE_MAP.plant_jog, { o: "1P", gate: "stick", scaled: "pre" })).tap === false);
+  const pj = D.exInfo(W2, Object.assign({}, DATA.sessions.find((s) => s.key === W2).ex.find((e) => e.o === "AJ")));
+  t("tap shown on full Approach Jump", pj.tap === true);
+  t("no tap on scaled (primer) Approach Jump", D.exInfo(W2, Object.assign({}, PRE_MAP.aj_primer, { o: "AJ", gate: "aj", scaled: "pre" })).tap === false);
+  fresh({ pain: { [W2]: G } });
+  t("youth Wk 2 Approach Jump: Modify · Youth safety line (spec 07)", D.exInfo(W2, DATA.sessions.find((s) => s.key === W2).ex.find((e) => e.o === "AJ")).mods.some((m) => m.why === "Youth safety" && /^Instead of a full jump/.test(m.t)));
+  fresh({ settings: { profile: "adult" }, pain: { [W2]: G } });
+  t("adult Wk 2 Approach Jump: no youth line, same name", (() => { const i = D.exInfo(W2, DATA.sessions.find((s) => s.key === W2).ex.find((e) => e.o === "AJ")); return i.name === "Approach Jump" && !i.mods.length; })());
+  fresh({ pain: { [W2]: G } });
+  t("light day keeps the name, adds Modify · Light day", (() => { const i = D.exInfo(W2, D.effEx(W2, DATA.sessions.find((s) => s.key === W2).ex.find((e) => e.o === "AJ"), "PRIMER")); return i.name === "Approach Jump" && i.mods.some((m) => m.why === "Light day"); })());
 
   /* ---- §6.10 Dynamic Scheduling Engine ---- */
   const MON = "2027-01-04"; // a Monday
@@ -258,23 +264,23 @@
   t("done session reviews at the ceiling it ran", D.ceilOf("P1-W2-Mon") === "PRIMER");
   eng({}, { done: { "P1-W1-Mon": "2027-01-04" } });
   t("done before the engine → FULL", D.ceilOf("P1-W1-Mon") === "FULL");
-  eng({}, { sets: { "P1-W2-Mon": { "0P": [1] } } });
+  eng({}, { sets: { "P1-W2-Mon": { "AJ": [1] } } });
   D.stampRun("P1-W2-Mon");
   t("first set stamps the ceiling", !!D.getState().ran["P1-W2-Mon"] && D.getState().ran["P1-W2-Mon"].d === td);
-  D.getState().sets["P1-W2-Mon"]["0P"] = [0];
+  D.getState().sets["P1-W2-Mon"]["AJ"] = [0];
   D.stampRun("P1-W2-Mon");
   t("undoing every set clears the stamp", !D.getState().ran["P1-W2-Mon"]);
   n = D.normalize({ v: 1, ran: { a: { c: "MOD", d: "2027-01-04" }, b: { c: "MAX", d: "2027-01-04" }, c: "x" } });
   t("normalize keeps valid ran entries only", JSON.stringify(Object.keys(n.ran)) === '["a"]');
 
   // B. growth deload caps jump drills at MOD; safety rules unchanged on scaled drills
-  const pst = DATA.sessions.find((s) => s.key === "P1-W2-Mon").ex.find((e) => e.o === "1P");
+  const pst = DATA.sessions.find((s) => s.key === "P1-W2-Mon").ex.find((e) => e.o === "AJ");
   fresh({ heights: [{ d: iso(new Date(d0 - 30 * 864e5)), cm: 160 }, { d: iso(back), cm: 161 }] });
-  t("deload: Plant & Stick FULL → primer on a FULL day", D.effEx("P1-W2-Mon", pst, "FULL").scaled === "pre");
+  t("deload: Approach Jump FULL → primer on a FULL day", D.effEx("P1-W2-Mon", pst, "FULL").scaled === "pre");
   fresh();
   const pj2 = D.exInfo("P1-W2-Mon", Object.assign({}, pst, { lc: "PRIMER" }));
   t("no pain logged → jump drill still gated", pj2.lock === "gate");
-  t("no deload: Plant & Stick FULL unchanged", D.effEx("P1-W2-Mon", pst, "FULL") === pst);
+  t("no deload: Approach Jump FULL keeps its dose and name", (() => { const e = D.effEx("P1-W2-Mon", pst, "FULL"); return e.n === pst.n && e.s === pst.s && !e.scaled; })());
 
   /* ---- §6.9.6 Jump-and-Reach test ---- */
   const T1 = DATA.sessions.find((s) => s.key === "P1-W1-Fri").ex.find((e) => e.o === "T1");
@@ -291,9 +297,9 @@
   fresh();
   t("no pain → gate (pain check first)", D.exInfo(W1F, T1).lock === "gate");
   fresh({ settings: { profile: "adult" }, pain: green(W1W) });
-  const aw = DATA.sessions.find((s) => s.key === W1W).ex.find((e) => e.o === "2J");
-  t("adult: Wed 2J is the test", D.exInfo(W1W, aw).e.test === true && D.exInfo(W1W, aw).lock === null);
-  t("adult: Fri T1 is not a test", !D.exInfo(W1F, T1).e.test);
+  const aw = DATA.sessions.find((s) => s.key === W1W).ex.find((e) => e.o === "AJ");
+  t("adult: Wed Approach Jump row is the test", D.exInfo(W1W, aw).e.test === true && D.exInfo(W1W, aw).lock === null);
+  t("adult: Fri T1 is dropped (Approach Jump instead)", D.effEx(W1F, T1) === null && !D.runDef(W1F).ex.some((e) => e.o === "T1"));
 
   fresh();
   t("bad reach refused", D.recordTest(W1F, T1, { reach: 50, standTouch: 250, appTouch: 260 }) !== null);
@@ -331,14 +337,14 @@
   const addD = (s, k) => { const x = new Date(s + "T12:00"); x.setDate(x.getDate() + k); return liso(x); };
   const dayNm = (s) => DAYS[(new Date(s + "T12:00").getDay() + 6) % 7];
   const ex7 = (k, o) => DATA.sessions.find((s) => s.key === k).ex.find((e) => e.o === o);
-  const W7W = "P1-W7-Wed", T2 = ex7(W7W, "2T");
+  const W7W = "P1-W7-Wed", T2 = ex7(W7W, "AJ");
   // A. max gating (§6.2)
   fresh({ stage: { plant: 5 }, pain: green(W7W) });
   let mi = D.exInfo(W7W, T2);
-  t("Wk 7: Stage 5 + Green + FULL → Max Touch", mi.max && mi.e.n === "Max Rim/Target Touch" && mi.n === 2 && mi.rest === 120, mi.maxWhy);
+  t("Wk 7: Stage 5 + Green + FULL → Max Touch (same exercise, Modify · Max week)", mi.max && mi.name === "Approach Jump" && mi.mods.some((m) => m.why === "Max week") && mi.n === 2 && mi.rest === 120, mi.maxWhy);
   fresh({ stage: { plant: 4 }, pain: green(W7W) });
   mi = D.exInfo(W7W, T2);
-  t("Stage 4 → sub-max + 'Earn the max'", !mi.max && mi.e.n === "2-Foot Approach Jump & Reach" && /Earn the max/.test(mi.maxWhy));
+  t("Stage 4 → sub-max + 'Earn the max'", !mi.max && mi.e.n === "Approach Jump" && /Earn the max/.test(mi.maxWhy));
   fresh({ stage: { plant: 5 }, pain: { [W7W]: { v: 3, d: td } } });
   t("Amber → no max", !D.exInfo(W7W, T2).max);
   fresh({ stage: { plant: 5 } });
@@ -351,8 +357,8 @@
   fresh({ stage: { plant: 5 }, pain: green(W7W), ran: { "P1-W7-Mon": { c: "FULL", d: td, mx: 1 } } });
   t("max already run this week → sub-max", /One max/.test(D.exInfo(W7W, T2).maxWhy || ""));
   fresh({ stage: { plant: 5 }, pain: green("P1-W6-Wed") });
-  t("Wk 6 has no max version", !D.exInfo("P1-W6-Wed", ex7("P1-W6-Wed", "2T")).max);
-  fresh({ stage: { plant: 5 }, pain: green(W7W), sets: { [W7W]: { "2T": [3] } } });
+  t("Wk 6 has no max version", !D.exInfo("P1-W6-Wed", ex7("P1-W6-Wed", "AJ")).max);
+  fresh({ stage: { plant: 5 }, pain: green(W7W), sets: { [W7W]: { "AJ": [3] } } });
   D.stampRun(W7W);
   t("a max set stamps ran.mx", D.getState().ran[W7W] && D.getState().ran[W7W].mx === 1);
   t("idealOf Wk 7 Launch = FULL, Wk 5 = MOD", D.idealOf(W7W) === "FULL" && D.idealOf("P1-W5-Wed") === "MOD");
@@ -363,21 +369,21 @@
   t("adult: 2 games in the week → no max", far.length < 2 || /2\+ games|full day/.test(D.exInfo(W7W, T2).maxWhy || ""), [far, D.exInfo(W7W, T2).maxWhy]);
   fresh({ settings: { profile: "adult", gameDates: far.slice(0, 1) }, stage: { plant: 5 }, pain: green(W7W), ran: { [W7W]: { c: "FULL", d: yd } } });
   t("adult: 1 game in the week → max allowed", far.length < 1 || D.exInfo(W7W, T2).max, D.exInfo(W7W, T2).maxWhy);
-  // B. stages 4–5 + Plant & Go tap
-  const PG = ex7("P1-W5-Mon", "1G");
+  // B. stages 4–5 + Approach Jump tap
+  const PG = ex7("P1-W5-Mon", "AJ");
   fresh({ stage: { plant: 3 }, pain: green("P1-W5-Mon") });
-  t("Plant & Go has the progression tap", D.exInfo("P1-W5-Mon", PG).tap === true);
-  t("clean Plant & Go → Stage 4", /Stage 4/.test(D.answerClean("P1-W5-Mon", "1G", true, "FULL")) && D.getState().stage.plant === 4);
+  t("Block 2 Approach Jump has the progression tap", D.exInfo("P1-W5-Mon", PG).tap === true);
+  t("clean Approach Jump → Stage 4", /Stage 4/.test(D.answerClean("P1-W5-Mon", "AJ", true, "FULL")) && D.getState().stage.plant === 4);
   fresh({ stage: { plant: 4 }, pain: green("P1-W5-Mon") });
-  t("youth Wk 5 cap holds at 4", D.getState().stage.plant === 4 && !/Unlocked/.test(D.answerClean("P1-W5-Mon", "1G", true, "FULL")) && D.getState().stage.plant === 4);
+  t("youth Wk 5 cap holds at 4", D.getState().stage.plant === 4 && !/Unlocked/.test(D.answerClean("P1-W5-Mon", "AJ", true, "FULL")) && D.getState().stage.plant === 4);
   fresh({ stage: { plant: 4 }, pain: green("P1-W7-Mon") });
-  D.answerClean("P1-W7-Mon", "1G", true, "MOD");
+  D.answerClean("P1-W7-Mon", "AJ", true, "MOD");
   t("Wk 7: Stage 4 → 5 on a MOD day", D.getState().stage.plant === 5);
   fresh({ settings: { profile: "adult" }, stage: { plant: 4 }, pain: green("P1-W5-Mon") });
-  D.answerClean("P1-W5-Mon", "1G", true, "FULL");
+  D.answerClean("P1-W5-Mon", "AJ", true, "FULL");
   t("adult Wk 5 can reach Stage 5", D.getState().stage.plant === 5);
   fresh({ stage: { plant: 4 }, pain: green("P1-W5-Mon") });
-  t("primer Plant & Go has no tap", D.exInfo("P1-W5-Mon", D.effEx("P1-W5-Mon", PG, "PRIMER")).tap === false);
+  t("primer Approach Jump has no tap", D.exInfo("P1-W5-Mon", D.effEx("P1-W5-Mon", PG, "PRIMER")).tap === false);
   // C. touches
   fresh({ tests: [{ d: td, reach: 226, standTouch: 255, appTouch: 262, wk: 4, sid: "P1-W4-Fri" }] });
   t("bad touch refused", D.recordTouch(W7W, T2, "90") !== null);
@@ -410,7 +416,7 @@
   fresh();
   t("youth Wk 8 Fri is the retest", D.exInfo("P1-W8-Fri", ex7("P1-W8-Fri", "1B")).e.test === true);
   fresh({ settings: { profile: "adult" } });
-  t("adult Wk 8 Wed is the retest, Fri is not", D.exInfo("P1-W8-Wed", ex7("P1-W8-Wed", "2T")).e.test === true && !D.exInfo("P1-W8-Fri", ex7("P1-W8-Fri", "1B")).e.test);
+  t("adult Wk 8 Wed is the retest, Fri is not", D.exInfo("P1-W8-Wed", ex7("P1-W8-Wed", "AJ")).e.test === true && !D.exInfo("P1-W8-Fri", ex7("P1-W8-Fri", "1B")).e.test);
   fresh({ tests: [
     { d: "2027-01-08", reach: 226, standTouch: 250, appTouch: 258, wk: 1, sid: "P1-W1-Fri" },
     { d: "2027-01-29", reach: 226, standTouch: 253, appTouch: 262, wk: 4, sid: "P1-W4-Fri" },
@@ -479,30 +485,30 @@
   const A1 = "P2-W1-Micro_A", A2 = "P2-W2-Micro_A", A4 = "P2-W4-Micro_A";
   const exA = (o, k) => (k || DATA).sessions.find((s) => s.key === "P2-Micro_A").ex.find((e) => e.o === o);
   p2({}, { stage: { plant: 5 }, pain: green(A1), ran: { [A1]: { c: "FULL", d: td } } });
-  t("non-Max week: sub-max approach, says why", !D.exInfo(A1, exA("2T")).max && /every 2nd week/.test(D.exInfo(A1, exA("2T")).maxWhy || ""));
+  t("non-Max week: sub-max approach, says why", !D.exInfo(A1, exA("AJ")).max && /every 2nd week/.test(D.exInfo(A1, exA("AJ")).maxWhy || ""));
   p2({}, { week: 2, stage: { plant: 5 }, pain: green(A2), ran: { [A2]: { c: "FULL", d: td } } });
-  t("Max week + Stage 5 + Green + FULL → Max Touch", D.exInfo(A2, exA("2T")).max && D.exInfo(A2, exA("2T")).e.n === "Max Rim/Target Touch");
+  t("Max week + Stage 5 + Green + FULL → Max Touch", D.exInfo(A2, exA("AJ")).max && D.exInfo(A2, exA("AJ")).mods.some((m) => m.why === "Max week"));
   // §6.2 alternation + scaling
   p2({});
-  t("odd week: Trap-bar DL + Side Plank", /Trap-Bar/.test(D.withAlt(A1, exA("4A")).n) && D.withAlt(A1, exA("5S")).n === "Side Plank");
+  t("odd week: Deadlift + Side Plank", D.withAlt(A1, exA("4A")).n === "Deadlift" && D.withAlt(A1, exA("5S")).n === "Side Plank");
   t("even week: RFESS + Pallof", /Split Squat/.test(D.withAlt(A2, exA("4A")).n) && /Pallof/.test(D.withAlt(A2, exA("5S")).n));
-  t("basic even week: DB Bulgarian", /Bulgarian/.test(D.withAlt(A2, exA("4A", DATA_BASIC)).n));
-  t("MOD day: Plant & Go → sub-max approach (no stick)", D.effEx(A1, exA("1G"), "MOD").n === PRE_MAP.go_submax.n && !D.effEx(A1, exA("1G"), "MOD").gate);
+  t("basic even week: Split Squat, not the deadlift demo", (() => { const e = D.withAlt(A2, exA("4A", DATA_BASIC)); return e.n === "Split Squat" && !e.dm; })());
+  t("MOD day: Approach Jump → sub-max version, no tap, same name", (() => { const e = D.effEx(A1, exA("AJ"), "MOD"); return e.n === "Approach Jump" && e.tp === PRE_MAP.aj_submax.tp && !e.gate && !e.max; })());
   t("MOD day: pogo dropped, strength kept", D.effEx(A1, exA("3P"), "MOD") === null && D.effEx(A1, exA("4A"), "MOD") !== null);
-  t("PRIMER (capped) day: holds + footwork only", ["0P", "4B", "5S"].every((o) => D.effEx(A1, exA(o), "PRIMER")) && ["2T", "3P", "4A"].every((o) => D.effEx(A1, exA(o), "PRIMER") === null) && D.effEx(A1, exA("1G"), "PRIMER").c === 0);
+  t("PRIMER (capped) day: holds only; Approach Jump → plant hold", ["4B", "5S"].every((o) => D.effEx(A1, exA(o), "PRIMER")) && ["3P", "4A"].every((o) => D.effEx(A1, exA(o), "PRIMER") === null) && D.effEx(A1, exA("AJ"), "PRIMER").c === 0);
   p2({ profile: "adult" });
   t("adult: heavy slow calf raise in Micro A", /Heavy Slow Calf/.test(D.effEx(A1, exA("4B"), "FULL").n));
   p2({ profile: "adult" }, { pain: { [A1]: { v: 3, d: td, loc: "achilles" } } });
-  t("adult Achilles ≥3 today: Plant & Go sub-max on a FULL day", D.effEx(A1, exA("1G"), "FULL").n === PRE_MAP.go_submax.n);
+  t("adult Achilles ≥3 today: Approach Jump sub-max on a FULL day", D.effEx(A1, exA("AJ"), "FULL").tp === PRE_MAP.aj_submax.tp);
   p2({}, { pain: { [A1]: { v: 2, d: td, loc: "heel" } } });
-  t("youth heel pain in season: no jumps, strength + holds stay", D.effEx(A1, exA("1G"), "FULL") === null && D.effEx(A1, exA("0P"), "FULL") && D.effEx(A1, exA("4A"), "FULL"));
+  t("youth heel pain in season: no jumps, strength + holds stay", D.effEx(A1, exA("AJ"), "FULL") === null && D.effEx(A1, exA("4B"), "FULL") && D.effEx(A1, exA("4A"), "FULL"));
   const exB = (o) => DATA.sessions.find((s) => s.key === "P2-Micro_B").ex.find((e) => e.o === o);
-  t("youth heel pain: Micro B footwork only", D.effEx("P2-W1-Micro_B", exB("2T"), "PRIMER") === null && D.effEx("P2-W1-Micro_B", exB("0P"), "PRIMER"));
+  t("youth heel pain: Micro B jumps dropped", D.effEx("P2-W1-Micro_B", exB("AB"), "PRIMER") === null && D.effEx("P2-W1-Micro_B", exB("1F"), "PRIMER") === null);
   // §3 monthly check
   p2({});
   t("monthly check due week 4, not 1–3", D.monthlyDue(A4) && ![1, 2, 3].some((k) => D.monthlyDue("P2-W" + k + "-Micro_A")) && !D.monthlyDue("P2-W4-Micro_B"));
   p2({}, { week: 4, pain: green(A4), ran: { [A4]: { c: "FULL", d: td } } });
-  t("FULL day week 4: check replaces item 2", D.runDef(A4).ex.some((e) => e.o === "TM") && !D.runDef(A4).ex.some((e) => e.o === "2T"));
+  t("FULL day week 4: check replaces item 2", D.runDef(A4).ex.some((e) => e.o === "TM") && !D.runDef(A4).ex.some((e) => e.o === "AJ"));
   t("monthly check saved with kind + season week", D.recordTest(A4, MONTHLY_EX, { reach: 230, standTouch: 262, appTouch: 279 }) === null && D.getState().tests[0].kind === "monthly" && D.getState().tests[0].wk === 4);
   t("after logging: week 5 not due, week 8 due", !D.monthlyDue("P2-W5-Micro_A") && D.monthlyDue("P2-W8-Micro_A"));
   p2({}, { week: 4, pain: green(A4), ran: { [A4]: { c: "MOD", d: td } } });
@@ -512,9 +518,9 @@
   const lg = D.overrideSession(A2);
   t("override logs {d, sid, rule, from, to, profile}", lg && lg.sid === A2 && lg.from === "PRIMER" && lg.to === "FULL" && lg.profile === "youth" && D.getState().overrideLog.length === 1, lg);
   t("override lifts ceiling to FULL", D.ceilOf(A2) === "FULL" && D.forced(A2));
-  t("override never unlocks Max Touch", !D.exInfo(A2, exA("2T")).max && /full day/.test(D.exInfo(A2, exA("2T")).maxWhy || ""));
+  t("override never unlocks Max Touch", !D.exInfo(A2, exA("AJ")).max && /full day/.test(D.exInfo(A2, exA("AJ")).maxWhy || ""));
   t("override never unlocks a test", D.effEx(A4, MONTHLY_EX, "FULL") !== null && (D.getState().force[A4] = { d: td }, D.getState().ran[A4] = { c: "MOD", d: td }, D.effEx(A4, MONTHLY_EX) === null));
-  t("override keeps the pain gate (Red locks jumps)", (D.getState().pain[A2] = { v: 6, d: td }, D.exInfo(A2, exA("1G")).lock === "red"));
+  t("override keeps the pain gate (Red locks jumps)", (D.getState().pain[A2] = { v: 6, d: td }, D.exInfo(A2, exA("AJ")).lock === "red"));
   p2({}, { ran: { [A1]: { c: "FULL", d: td } } });
   t("no override when already FULL", D.overrideSession(A1) === null && !D.getState().overrideLog.length);
   // §6.4.8 phase switch + defaults
@@ -564,19 +570,19 @@
   ns = D.afterSet(M, mdef, ix("2B"));
   t("set done (not superset) → stays on the move with its rest", ns.idx === ix("2B") && ns.rest === 60, ns);
   const pa = (o, run) => D.plAction(M, mdef, ix(o), run);
-  t("no pain logged on a jump → Log pain check", pa("1P").t === "Log pain check");
+  t("no pain logged on a jump → Log pain check", pa("AJ").t === "Log pain check");
   D.getState().pain[M] = { v: 0, d: td };
-  t("reps → Set done", pa("1P").t === "Set done" && pa("1P").act === "plset");
+  t("reps → Set done", pa("AJ").t === "Set done" && pa("AJ").act === "plset");
   t("timed hold → Start hold", pa("1A").t === "Start hold");
-  t("resting → Skip rest", pa("1P", "rest").t === "Skip rest");
+  t("resting → Skip rest", pa("AJ", "rest").t === "Skip rest");
   t("holding → Stop", pa("1A", "hold").act === "plstop" && pa("1A", "switch").act === "plstop");
   D.getState().pain[M] = { v: 6, d: td };
-  t("Red pain → skip label, never Set done", /no jumping/.test(pa("1P").t) && pa("1P").act === "plskip" && pa("1P", null).act !== "plset");
+  t("Red pain → skip label, never Set done", /no jumping/.test(pa("AJ").t) && pa("AJ").act === "plskip" && pa("AJ", null).act !== "plset");
   D.getState().pain[M] = { v: 0, d: td };
-  D.getState().sets[M] = { "1P": [3, 3, 3] };
-  t("progression tap open → Next exercise disabled", pa("1P").off === true);
-  D.getState().clean[M + ":1P"] = true;
-  t("tap answered → Next exercise", pa("1P").t === "Next exercise" && !pa("1P").off);
+  D.getState().sets[M] = { "AJ": [3, 3, 3] };
+  t("progression tap open → Next exercise disabled", pa("AJ").off === true);
+  D.getState().clean[M + ":AJ"] = true;
+  t("tap answered → Next exercise", pa("AJ").t === "Next exercise" && !pa("AJ").off);
   t("normalize clock: kept, running clock stopped", (() => { const n = D.normalize({ clock: { sid: M, ms: 5000, at: 123 } }); return n.clock.ms === 5000 && n.clock.at === 0; })());
   t("normalize clock: junk → null", D.normalize({ clock: { sid: 3 } }).clock === null && D.normalize({}).clock === null);
   D.ui.pl = { sid: M, idx: ix("1A"), fin: false };
@@ -584,15 +590,17 @@
   t("Player renders one primary button, no rest pills", !/^THROW/.test(pv2) && (pv2.match(/class="bar-p/g) || []).length === 1 && !/data-act="timer"/.test(pv2) && !/plprev/.test(pv2), pv2.slice(0, 200));
   t("Player: clock + progress bar, no ring when ready", /id="plClock"/.test(pv2) && /class="pseg/.test(pv2) && !/id="ring"/.test(pv2));
   t("Player: video slot always on top, no Demo pill (spec 05 §3.7)", /id="pv"/.test(pv2) && /youtube-nocookie\.com\/embed\//.test(pv2) && !/data-act="demo"/.test(pv2) && pv2.indexOf('id="pv"') < pv2.indexOf('id="plBody"'));
-  D.ui.pl = { sid: M, idx: ix("0P"), fin: false };
+  D.ui.pl = { sid: M, idx: ix("AJ"), fin: false };
   pv2 = html(V.viewPlayer);
   t("Demo autoplays muted + loops; Demo | Explainer switch", /autoplay=1&mute=1&loop=1/.test(pv2) && /data-act="plvid"/.test(pv2) && />Explainer</.test(pv2));
   D.ui.pl.vk = 1;
   pv2 = html(V.viewPlayer);
   t("Explainer selected → no autoplay", /youtube-nocookie/.test(pv2) && !/autoplay=1/.test(pv2) && /pv-tab pv-tab-on">Explainer/.test(pv2));
-  D.ui.pl.idx = ix("1P");
+  D.ui.pl.idx = ix("2B");
   pv2 = html(V.viewPlayer);
-  t("new exercise → Demo selected again", /pv-tab pv-tab-on">Demo/.test(pv2));
+  t("new exercise → Demo selected again", /autoplay=1/.test(pv2) && !/pv-tab-on">Explainer/.test(pv2));
+  D.ui.pl.idx = ix("AJ");
+  t("Player shows the Modify line under the target (youth Wk 1)", /class="pl-mod"><b>Modify · Youth safety/.test(html(V.viewPlayer)));
   D.ui.pl.paused = true;
   t("Player paused → Resume overlay", /data-act="plresume"/.test(html(V.viewPlayer)));
   D.ui.pl = null;
@@ -602,8 +610,13 @@
   let same = true, bad = null;
   for (const set of [DATA, DATA_BASIC])
     for (const s of set.sessions)
-      for (const e of s.ex) if (D.effEx(s.key, e, "FULL") !== e) { same = false; bad = s.key + ":" + e.o; }
-  t("FULL day: every DATA / DATA_BASIC exercise passes through untouched", same, bad);
+      for (const e of s.ex) {
+        // a base-row Modify line (spec 07) makes a copy; the dose and name must still be untouched
+        const x = D.effEx(s.key, e, "FULL");
+        const ok = x === e || (!x.scaled && x.n === e.n && x.s === e.s && x.c === e.c && x.mds.length > 0 && x.mds.every((m) => m.why === "This week" || m.why === "Youth safety"));
+        if (!ok) { same = false; bad = s.key + ":" + e.o; }
+      }
+  t("FULL day: every DATA / DATA_BASIC exercise passes through untouched (only week / youth Modify lines)", same, bad);
 
   document.getElementById("sum").textContent = (fail ? "✗ " : "✓ ") + pass + " passed, " + fail + " failed";
   document.getElementById("sum").className = fail ? "bad" : "ok";

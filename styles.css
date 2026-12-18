@@ -1573,6 +1573,29 @@ body.is-player #main {
   color: var(--ash);
   font-size: 13px;
 }
+/* Modify line (spec 07 §2): youth / adult / week / light-day / no-equipment change, shown first */
+.g-mod {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(224, 163, 58, 0.45);
+  background: rgba(224, 163, 58, 0.08);
+}
+.g-mod b,
+.pl-mod b {
+  display: block;
+  color: var(--pain-amber);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.pl-mod {
+  margin: 6px auto 8px;
+  max-width: 340px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--bone);
+  text-align: center;
+}
 /* in-app YouTube demo */
 .yt-wrap {
   position: relative;

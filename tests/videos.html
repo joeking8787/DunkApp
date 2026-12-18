@@ -64,6 +64,25 @@
   const KEY = "dunk_dev_video_review";
   const marks = JSON.parse(localStorage.getItem(KEY) || "{}");
   const save = () => { localStorage.setItem(KEY, JSON.stringify(marks)); summary(); };
+  // spec 07 merge: marks made under the old demo ids move to the merged exercise (same video)
+  const RENAMED = { "Approach Jump & Reach": "Approach Jump", "Plant & Stick": "Approach Jump", "Approach Footwork": "Approach Jump",
+    "Ball Gather Jump": "Approach Jump with Ball", "Ball Gather": "Approach Jump with Ball", "Max Rim/Target Touch": "Approach Jump",
+    "Split-Stance Plant Iso": "Plant-Position Iso", "Loaded Plant-Position Iso": "Plant-Position Iso", "Low Box Rebound Jump": "Rebound Jump",
+    "Bilateral Wall Sit": "Wall Sit", "Ankle Pogo Hops": "Pogo Hops", "Single-Leg Pogo Hops": "Pogo Hops", "Kettlebell Goblet Squat": "Goblet Squat",
+    "Tempo Squat": "Goblet Squat", "Eccentric Heel Drop / Calf Lower": "Eccentric Calf Lower" };
+  const SAME_VIDEO = ["Approach Jump & Reach", "Ball Gather Jump", "Split-Stance Plant Iso", "Loaded Plant-Position Iso", "Low Box Rebound Jump",
+    "Bilateral Wall Sit", "Ankle Pogo Hops", "Kettlebell Goblet Squat", "Eccentric Heel Drop / Calf Lower"];
+  {
+    let moved = false;
+    for (const k of Object.keys(marks)) {
+      const m = k.match(/^(.*?)( · .*)?$/), to = RENAMED[m[1]];
+      if (!to) continue;
+      // a demo / explainer mark moves only when the merged id kept that video; candidate marks always move
+      const same = SAME_VIDEO.includes(m[1]), isCand = m[2] && m[2] !== " · Explainer", nk = to + (m[2] || "");
+      if (!(nk in marks) && (same || isCand)) { marks[nk] = marks[k]; moved = true; } // old keys stay (Export keeps them)
+    }
+    if (moved) localStorage.setItem(KEY, JSON.stringify(marks));
+  }
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const ytId = (u) => (/(?:youtu\.be\/|v=|shorts\/|embed\/)([A-Za-z0-9_-]{11})/.exec(u || "") || [])[1] || "";
   const mmss = (t) => Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
@@ -97,23 +116,22 @@
   const CAND = {};
   const cand = (forId, vid, note, s, e, src = "Isaiah Rivera") => { CAND[`${forId} · ${src} ${vid}`] = { for: forId, u: "https://youtu.be/" + vid, s: s || 0, e: e || 0, src, note }; };
   const gd = (forId, vid, note, s, e) => cand(forId, vid, note, s, e, "Good Drill");
-  cand("Plant & Stick", "tqqFfY5YtwU", "Penultimate step practice (5 s, no coaching)");
-  cand("Approach Footwork", "tqqFfY5YtwU", "Penultimate step practice (5 s, no coaching)");
+  cand("Approach Jump", "tqqFfY5YtwU", "Penultimate step practice (5 s, no coaching)");
   cand("Drop to Stick", "HHJuIIf8YGo", "Depth drops for knee health (8 s; check box height)");
-  cand("Tempo Squat", "KXRtxRaezJk", "Slow barbell squats (9 s; app uses goblet/bodyweight)");
+  cand("Goblet Squat", "KXRtxRaezJk", "Slow barbell squats (9 s; app uses goblet/bodyweight)");
   cand("Heavy Slow Calf Raise", "vtsSnv4hync", "Calf training (12 s; calf part from ~4 s)", 4);
-  cand("Bilateral Wall Sit", "YkL88TORvZI", "Knee-pain routine: iso hold, slow squats, depth landings, max jumps (20 s)");
-  cand("Approach Jump & Reach", "W36H5Wrtf7c", "Explainer: biggest mistake basketball players make (51 s, talking)");
-  cand("Approach Jump & Reach", "KSXsZ7e5q_o", "Explainer: plyometrics, impulse vs contact time (long video)");
-  cand("Ankle Pogo Hops", "joExN6Q3pt4", "Explainer: stiffer tendons to jump higher (16 s)");
-  gd("Ball Gather Jump", "dlvkIyxnPi4", "Dribble in, gather at the cone, two-foot jump (60 s, youth athletes)");
-  gd("Max Rim/Target Touch", "aAc13XLvUA8", "'Touch the thing': approach jumps to touch the backboard (29 s)");
-  gd("Approach Jump & Reach", "ozO7YOxNB5k", "Explainer: approach jumps section of a coached walkthrough", 445, 560);
-  gd("Kettlebell Goblet Squat", "2rOB7UD4dME", "Coach demo + cues, goblet squat section", 45, 108);
+  cand("Wall Sit", "YkL88TORvZI", "Knee-pain routine: iso hold, slow squats, depth landings, max jumps (20 s)");
+  cand("Approach Jump", "W36H5Wrtf7c", "Explainer: biggest mistake basketball players make (51 s, talking)");
+  cand("Approach Jump", "KSXsZ7e5q_o", "Explainer: plyometrics, impulse vs contact time (long video)");
+  cand("Pogo Hops", "joExN6Q3pt4", "Explainer: stiffer tendons to jump higher (16 s)");
+  gd("Approach Jump with Ball", "dlvkIyxnPi4", "Dribble in, gather at the cone, two-foot jump (60 s, youth athletes)");
+  gd("Approach Jump", "aAc13XLvUA8", "'Touch the thing': approach jumps to touch the backboard, Max week (29 s)");
+  gd("Approach Jump", "ozO7YOxNB5k", "Explainer: approach jumps section of a coached walkthrough", 445, 560);
+  gd("Goblet Squat", "2rOB7UD4dME", "Coach demo + cues, goblet squat section", 45, 108);
   gd("Split Squat", "2rOB7UD4dME", "Coach demo, Bulgarian split squat section", 275, 360);
-  gd("Split-Stance Plant Iso", "xfs7yUdgvWE", "Weighted isometric lunge section (hold in split stance)", 440, 535);
-  gd("Loaded Plant-Position Iso", "mPQptivKh9c", "Isometric split lunge with weight (long talk; check section)", 60, 270);
-  gd("Single-Leg Pogo Hops", "OKOZE6LiDEg", "Single-leg hops section, outdoors (check it is low and springy)", 140, 210);
+  gd("Plant-Position Iso", "xfs7yUdgvWE", "Weighted isometric lunge section (hold in split stance)", 440, 535);
+  gd("Plant-Position Iso", "mPQptivKh9c", "Isometric split lunge with weight (long talk; check section)", 60, 270);
+  gd("Pogo Hops", "OKOZE6LiDEg", "Single-leg hops section, outdoors (check it is low and springy)", 140, 210);
   const V = (k) => DEMO_MAP[k] || CAND[k];
   const candOf = {};
   Object.keys(CAND).forEach((k) => (candOf[CAND[k].for] = candOf[CAND[k].for] || []).push(k));

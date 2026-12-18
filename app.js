@@ -194,10 +194,18 @@
   /* ---------- profile + load layering (spec 02 §6.5.1) ---------- */
   const LC_RANK = { NONE: 0, ISO: 1, PRIMER: 2, MOD: 3, FULL: 4 };
   const prof = () => (S.settings.profile === "adult" ? "adult" : "youth");
-  // Profile override: ex.pf[profile] merged over the base move.
+  // Modify lines (spec 07 §2): a layer that merges an object with md records why the exercise changed today.
+  const addMd = (nx, prev, why, md) => {
+    nx.mds = (prev.mds || []).concat(md ? [{ why, t: md }] : []);
+    delete nx.md;
+    return nx;
+  };
+  // Profile override: ex.pf[profile] merged over the base move (a base-row md is the week's own change).
   function withProfile(ex) {
     const o = ex.pf && ex.pf[prof()];
-    return o ? Object.assign({}, ex, o) : ex;
+    if (!o && !ex.md) return ex;
+    const b = ex.md ? addMd(Object.assign({}, ex), {}, "This week", ex.md) : ex;
+    return o ? addMd(Object.assign({}, b, o), b, prof() === "youth" ? "Youth safety" : "Adult", o.md) : b;
   }
   // A pre/iso variant is a PRE_MAP id (data.js) or an inline object; null/unknown = none.
   const variantOf = (v) => (typeof v === "string" ? PRE_MAP[v] : v);
@@ -208,7 +216,7 @@
     for (const k of cap >= LC_RANK.PRIMER ? ["pre", "iso"] : ["iso"]) {
       const v = variantOf(ex[k]);
       if (!v || typeof v !== "object") continue;
-      const nx = Object.assign({}, ex, v, { scaled: k });
+      const nx = addMd(Object.assign({}, ex, v, { scaled: k }), ex, "Light day", v.md);
       delete nx.pre;
       delete nx.iso;
       if ((LC_RANK[nx.lc] || 0) <= cap) return nx;
@@ -218,8 +226,8 @@
   function withBW(sid, ex) {
     const b = S.bw[bwKey(sid, ex.o)] && bwDef(ex);
     if (!b) return ex;
-    return Object.assign({}, ex, {
-      n: b.n,
+    return addMd(Object.assign({}, ex, {
+      n: b.n || ex.n,
       t: b.t,
       u: b.u,
       c: b.c,
@@ -230,7 +238,7 @@
       l: "BW",
       per: b.per || "",
       bwd: b,
-    });
+    }), ex, "No equipment", b.md);
   }
   // The exercise as it is right now: profile → day allowance → BW swap. null = skipped today.
   // Growth deload caps jump drills at MOD (§6.10 B); the −35% contacts still apply on top.
@@ -239,11 +247,11 @@
     const w = seasonWk(sid),
       o = ex.alt && w && ex.alt[w % 2 ? "odd" : "even"];
     if (!ex.alt || !w) return ex;
-    const nx = Object.assign({}, ex, o || {});
+    const nx = addMd(Object.assign({}, ex, o || {}), ex, "This week", o && o.md);
     delete nx.alt;
     return nx;
   }
-  // Adult Achilles stiffness ≥3/10 logged today (spec 04 §5): Plant & Go goes sub-max.
+  // Adult Achilles stiffness ≥3/10 logged today (spec 04 §5): Approach Jump goes sub-max.
   const achillesStiff = () =>
     prof() === "adult" &&
     Object.keys(S.pain).some((k) => {
@@ -252,8 +260,9 @@
     });
   function effEx(sid, ex, ceil) {
     let p = withAlt(sid, withProfile(ex));
+    if (p.off) return null; // a profile can drop a row (spec 07: adults run the test on Wed, not Fri)
     if (heelWeek()) {
-      // In season, youth heel / knee-bump pain → no jumps at all that week (holds + strength, footwork).
+      // In season, youth heel / knee-bump pain → no jumps at all that week (holds + strength only).
       if (isP2(sid) && p.c > 0) return null;
       if (p.sl > 0 && /pogo/i.test(p.n)) return null;
       if (p.gate && p.gate.youth && p.gate.youth.needNoHeelPain) p = Object.assign({}, p, { l: "BW" });
@@ -261,7 +270,7 @@
     let c = ceil || ceilOf(sid);
     // An override raises the day's class but never unlocks a test (spec 04 §4.4).
     if (p.test && forced(sid)) c = RANKS[Math.min(rk(c), rk(ceilOf(sid, false, true)))];
-    if (p.gate === "go" && LC_RANK[c] > LC_RANK.MOD && achillesStiff()) c = "MOD";
+    if (p.gate === "aj" && LC_RANK[c] > LC_RANK.MOD && achillesStiff()) c = "MOD";
     if (p.c > 0 && LC_RANK[c] > LC_RANK.MOD && deload().active) c = "MOD";
     const a = withAllowance(p, c);
     return a && withBW(sid, a);
@@ -270,8 +279,8 @@
   /* ---------- demo videos + 1-rep guides ---------- */
   const wl = (l) => (/^\d/.test(String(l)) ? l + " kg" : String(l).replace(/(\d[\d-]*)$/, "$1 kg"));
   function demoIds(i) {
-    if (i.max && !i.e.bwd) return ["3-Step Approach Max Jump (Wks 7-8 Green)"];
-    const nm = i.e.bwd ? i.e.bwd.n : i.name; // BW swaps match on their own name (spec 05 §7.3)
+    if (i.e.dm && !i.e.bwd) return [i.e.dm]; // same exercise, track-specific implement (spec 07 §5.1)
+    const nm = i.e.bwd && i.e.bwd.n ? i.e.bwd.n : i.name; // named BW swaps match on their own name (spec 05 §7.3)
     for (const m of DEMO_MATCH) if (m[0].test(nm)) return m[1];
     return [];
   }
@@ -284,7 +293,7 @@
     const ids = demoIds(i).filter((id) => !isExpl(id)); // explainers share their demo's guide
     // Setup · 3-4 steps · key cue · what not to do (spec 05 §7.6)
     const one = (g, id) => ({ id, set: g.set || "", steps: stepsOf(g.r), k: g.k || "", x: g.x || "", nx: g.nx || "", url: id ? DEMO_MAP[id].u : "" });
-    if (i.e.bwd) return [one(i.e.bwd, ids[0] || "")];
+    if (i.e.bwd && i.e.bwd.r) return [one(i.e.bwd, ids[0] || "")];
     return ids.map((id) => one(DEMO_MAP[id], id));
   }
   // Embed URL: the Demo autoplays muted (loops when it has no start/end), the Explainer waits for a tap; both jump to the demonstration.
@@ -302,6 +311,8 @@
       );
     return m ? m[1] : "";
   };
+  // Modify rows (spec 07 §2): "Modify · Youth safety: Instead of …"
+  const modsHTML = (i, cls) => i.mods.map((m) => `<p class="${cls}"><b>Modify · ${esc(m.why)}</b>${esc(m.t)}</p>`).join("");
   const tempoOf = (i) => (i.e.bwd ? i.e.bwd.tl : TEMPO[i.e.tp] || i.e.tp);
 
   /* ---------- athlete profile actions ---------- */
@@ -886,7 +897,7 @@
     const ceil = ceilOf(sid),
       ow = carryTest(sid, ceilOf(sid, false, true));
     let d = ow ? Object.assign({}, d0, { ex: d0.ex.concat(ow.ex) }) : d0;
-    if (monthlyOn(sid)) d = Object.assign({}, d, { ex: d.ex.map((x) => (x.o === "2T" ? MONTHLY_EX : x)), monthly: true });
+    if (monthlyOn(sid)) d = Object.assign({}, d, { ex: d.ex.map((x) => (x.o === "AJ" ? MONTHLY_EX : x)), monthly: true });
     const sc = scaleSession(sid, d, ceil);
     if (ow) {
       sc.mins += 8;
@@ -1214,7 +1225,7 @@
     const extra = lv === "amber" && isHold(ex);
     const mh = ex.max && !ex.scaled && !ex.bwd ? maxHold(sid) : null,
       max = !!ex.max && !ex.scaled && !ex.bwd && !mh;
-    if (max) ex = Object.assign({}, ex, ex.mx);
+    if (max) ex = addMd(Object.assign({}, ex, ex.mx), ex, "Max week", ex.mx.md);
     return {
       e: ex,
       maxWhy: mh,
@@ -1231,7 +1242,8 @@
       tgt: plyo ? scaleNum(ex.t, f) : String(ex.t),
       cps: plyo ? Math.max(1, Math.floor(ex.c * f)) : 0,
       stage: ex.spd ? speedStage(sid) : 0,
-      tap: (ex.gate === "stick" || ex.gate === "go") && !ex.scaled && !ex.bwd,
+      tap: ex.gate === "aj" && !ex.scaled && !ex.bwd,
+      mods: ex.mds || [],
     };
   }
   function stats(sid, def) {
@@ -1631,7 +1643,7 @@
           all = xs.every((x) => x.full),
           lock = xs.some((x) => x.i.lock === "red" || x.i.lock === "test"),
           nx = xs.filter((x) => x.full).length;
-        return `<li class="qrow${all ? " q-done" : ""}"><span class="q-ic">${ic(q, 20)}</span><span class="q-b"><b>${esc(QUAL[q].n)}</b><span>${xs.map((x) => esc(shortN(x.i.name))).join(" · ")}</span></span><span class="q-st tnum">${all ? ic("check", 16) + "Done" : lock ? ic("lock", 16) : nx + "/" + xs.length}</span></li>`;
+        return `<li class="qrow${all ? " q-done" : ""}"><span class="q-ic">${ic(q, 20)}</span><span class="q-b"><b>${esc(QUAL[q].n)}</b><span>${[...new Set(xs.map((x) => shortN(x.i.name)))].map(esc).join(" · ")}</span></span><span class="q-st tnum">${all ? ic("check", 16) + "Done" : lock ? ic("lock", 16) : nx + "/" + xs.length}</span></li>`;
       })
       .join("");
   }
@@ -1757,8 +1769,7 @@
             : hold || "Clean → " + stageTxt(S.stage.plant + 1),
       b = (y, t, on) =>
         `<button data-act="clean" data-sid="${sid}" data-o="${esc(i.e.o)}" data-y="${y}" class="pbtn${on ? " pbtn-on" : ""}">${t}</button>`;
-    const go = i.e.gate === "go";
-    return `<div class="tap"><b>${go ? "Every plant ahead, no stutter, landed quiet?" : "All reps stuck clean?"}</b><span class="tap-s">${go ? "Plant ahead, sink, drive up. Quiet 2-foot landing." : "Frozen 2s, no extra step, knees over toes."}</span><div class="tap-row">${b(1, ic("check", 16) + " Yes", v === true)}${b(0, ic("close", 16) + " Not yet", v === false)}</div><span class="tap-s">${esc(st)}</span></div>`;
+    return `<div class="tap"><b>Every plant ahead, sunk, landed quiet?</b><span class="tap-s">No stutter, no extra step, knees over toes.</span><div class="tap-row">${b(1, ic("check", 16) + " Yes", v === true)}${b(0, ic("close", 16) + " Not yet", v === false)}</div><span class="tap-s">${esc(st)}</span></div>`;
   }
   function finishHTML(sid, def) {
     const st = stats(sid, def),
@@ -1887,6 +1898,7 @@
         (_, j) =>
           `<button data-act="dot" data-k="${j}" class="sdot${rec[j] ? " sdot-on" : ""}${j === k && !all ? " sdot-cur" : ""}" aria-label="Set ${j + 1}${rec[j] ? " done, tap to undo" : ""}"><span></span></button>`,
       ).join("")}</div>`;
+      if (!run && i.mods.length) low = modsHTML(i, "pl-mod") + low;
       if (!run) {
         if (tapOpen(sid, i)) low += cleanCard(sid, i);
         if (i.max) low += `<div class="aim">${esc(aimTxt())}</div>`;
@@ -2371,7 +2383,7 @@
       gs = guideOf(i),
       multi = gs.length > 1,
       how = i.stage && STAGE_HOW[i.stage] ? `<p class="g-row"><b>Today’s approach</b>${esc(stageTxt(i.stage))}: ${esc(STAGE_HOW[i.stage])}</p>` : "";
-    const body = gs
+    const body = modsHTML(i, "g-row g-mod") + gs
       .map(
         (g) =>
           `${multi ? `<div class="font-bold text-sm mt-2">${esc(g.id)}</div>` : ""}${g.set ? `<p class="g-row"><b>Setup</b>${esc(g.set)}</p>` : ""}${how}<ol class="gsteps">${g.steps.map((s, n) => `<li><span>${n + 1}</span>${esc(s)}</li>`).join("")}</ol>${g.k ? `<p class="g-row g-key"><b>Key cue</b>${esc(g.k)}</p>` : ""}${g.x ? `<p class="g-row g-not"><b>Avoid</b>${esc(g.x)}</p>` : ""}${g.nx ? `<p class="g-row g-nx"><b>Next</b>${esc(g.nx)}</p>` : ""}${g.url ? `<button data-act="demo" data-k="${gs.indexOf(g)}" class="pbtn mt-2">${ic("play", 14)} Demo${multi ? ": " + esc(g.id) : ""}</button>` : ""}`,

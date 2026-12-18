@@ -82,8 +82,8 @@
             for (const ceil of CEILS) {
               const e = eff(s.key, ex, p, ceil), id = tn + " " + s.key + ":" + ex.o + " " + p + "@" + ceil;
               if (!e) continue;
-              const jumpy = (e.cat === "plyo" || e.cat === "jump") && e.o !== "0P"; // footwork is a walk/jog-through, c 0 by spec
-              if ((jumpy || e.test || (e.ball && e.o !== "0P")) && !(e.c > 0)) notJump.push(id + " " + e.n);
+              const jumpy = e.cat === "plyo" || e.cat === "jump";
+              if ((jumpy || e.test || e.ball) && !(e.c > 0)) notJump.push(id + " " + e.n);
               if (!(e.c > 0)) continue;
               checked++;
               asProfile(p);
@@ -156,23 +156,24 @@
       if (!b || b.key !== s.key) return keys.push(s.key + " vs " + (b && b.key));
       const oa = s.ex.map((e) => e.o).join(" "), ob = b.ex.map((e) => e.o).join(" ");
       if (oa !== ob) codes.push(s.key + ": " + oa + " / " + ob);
+      const EQF = ["n", "l", "q", "sp", "dm", "tp"]; // tp carries drop heights (box vs step), dm the implement demo (spec 07)
       if (isP1(s)) {
         if (strip(Object.assign({}, s, { ex: 0 }), ["eq"]) !== strip(Object.assign({}, b, { ex: 0 }), ["eq"])) fields.push(s.key + " session fields");
         s.ex.forEach((e, j) => {
-          if (b.ex[j] && strip(e, ["n", "l", "q", "sp"]) !== strip(b.ex[j], ["n", "l", "q", "sp"])) fields.push(s.key + ":" + e.o);
+          if (b.ex[j] && strip(e, EQF) !== strip(b.ex[j], EQF)) fields.push(s.key + ":" + e.o);
         });
       }
     });
     t("DATA and DATA_BASIC have the same session keys", keys);
     t("DATA and DATA_BASIC have the same o-codes per session", codes);
-    t("Phase 1 tracks differ only in equipment fields (n, l, q, sp, eq)", fields);
+    t("Phase 1 tracks differ only in equipment fields (n, l, q, sp, tp, dm, eq)", fields);
   }
 
   /* 6 · demos and guides resolve, nothing throws */
   {
     const ids = [], thrown = [], noGuide = [], leak = [], noArt = [];
     for (const m of DEMO_MATCH) for (const id of m[1]) if (!DEMO_MAP[id]) ids.push(id);
-    const NEW = ["Approach Footwork", "Plant & Stick", "Approach Jump & Reach", "Ball Gather", "Slow Eccentric Step-Down", "Split-Stance Plant Iso", "Heavy Slow Calf Raise", "Jump-and-Reach Test"];
+    const NEW = ["Approach Jump", "Approach Jump with Ball", "Slow Eccentric Step-Down", "Plant-Position Iso", "Heavy Slow Calf Raise", "Jump-and-Reach Test"];
     for (const [tn, set] of Object.entries(TRACKS))
       for (const s of set.sessions)
         for (const ex of s.ex)
@@ -266,14 +267,58 @@
     };
     for (const [tn, set] of Object.entries(TRACKS)) {
       for (let w = 5; w <= 8; w++) {
-        if (!(has(set, "P1-W" + w + "-Mon", "1G", "youth") || {}).gate) probs.push(tn + " Wk " + w + " Plant & Go tap");
-        if (w >= 7 && !(has(set, "P1-W" + w + "-Wed", "2T", "youth") || {}).max) probs.push(tn + " Wk " + w + " youth Max Touch");
+        if ((has(set, "P1-W" + w + "-Mon", "AJ", "youth") || {}).gate !== "aj") probs.push(tn + " Wk " + w + " Approach Jump tap");
+        if (w >= 7 && !(has(set, "P1-W" + w + "-Wed", "AJ", "youth") || {}).max) probs.push(tn + " Wk " + w + " youth Max Touch");
       }
       if (!(has(set, "P1-W8-Fri", "1B", "youth") || {}).test) probs.push(tn + " youth Wk 8 retest (Fri)");
-      if (!(has(set, "P1-W8-Wed", "2T", "adult") || {}).test) probs.push(tn + " adult Wk 8 retest (Wed)");
+      if (!(has(set, "P1-W8-Wed", "AJ", "adult") || {}).test) probs.push(tn + " adult Wk 8 retest (Wed)");
       if ((has(set, "P1-W8-Fri", "1B", "adult") || {}).test) probs.push(tn + " adult Fri not a test");
     }
-    t("Block 2: Plant & Go tap, Max Touch Wk 7–8, Wk 8 retest per profile", probs);
+    t("Block 2: Approach Jump tap, Max Touch Wk 7–8, Wk 8 retest per profile", probs);
+  }
+
+  /* 10 · one exercise per movement (spec 07) */
+  {
+    const demo = (n) => { const m = DEMO_MATCH.find((r) => r[0].test(n)); return m ? m[1][0] : null; };
+    const OLD_PC = {"P1-W1-Mon":37,"P1-W1-Wed":32,"P1-W1-Fri":32,"P1-W2-Mon":40,"P1-W2-Wed":35,"P1-W2-Fri":33,"P1-W3-Mon":32,"P1-W3-Wed":33,"P1-W3-Fri":37,"P1-W4-Mon":26,"P1-W4-Wed":30,"P1-W4-Fri":32,"P1-W5-Mon":49,"P1-W5-Wed":21,"P1-W5-Fri":30,"P1-W6-Mon":49,"P1-W6-Wed":21,"P1-W6-Fri":30,"P1-W7-Mon":46,"P1-W7-Wed":21,"P1-W7-Fri":30,"P1-W8-Mon":40,"P1-W8-Wed":18,"P1-W8-Fri":30,"P2-Micro_A":22,"P2-Micro_B":10};
+    const rename = [], mdFmt = [], dup = [], more = [], taps = [];
+    const chkMd = (id, md) => { if (md != null && (!/^Instead of /.test(md) || md.length > 90)) mdFmt.push(id + ": " + md); };
+    // an override may rename only to a different movement (its own demo)
+    const chkO = (id, base, o) => {
+      if (!o) return;
+      chkMd(id, o.md);
+      if (o.n && demo(o.n) === demo(base)) rename.push(id + ": " + base + " → " + o.n);
+    };
+    for (const [tn, set] of Object.entries(TRACKS))
+      for (const s of set.sessions) {
+        for (const ex of s.ex) {
+          const id = tn + " " + s.key + ":" + ex.o;
+          chkMd(id, ex.md);
+          for (const [p, o] of Object.entries(ex.pf || {})) chkO(id + " pf." + p, ex.n, o);
+          chkO(id + " mx", ex.n, ex.mx);
+          for (const v of [ex.pre, ex.iso]) if (typeof v === "string") chkO(id + " " + v, ex.n, PRE_MAP[v]);
+          if (ex.gate === "aj") taps.push(tn + s.key);
+        }
+        for (const p of PROFILES) {
+          const ns = s.ex.map((e) => Object.assign({}, e, (e.pf || {})[p] || {})).filter((e) => !e.off).map((e) => e.n);
+          const d = ns.filter((n, k) => ns.indexOf(n) !== k);
+          if (d.length) dup.push(tn + " " + s.key + " " + p + ": " + d.join(", "));
+        }
+        const sum = s.ex.reduce((a, e) => a + e.s * e.c, 0);
+        if (OLD_PC[s.key] != null && sum > OLD_PC[s.key]) more.push(tn + " " + s.key + " " + sum + " > " + OLD_PC[s.key]);
+      }
+    for (const [k, b] of Object.entries(BW_MAP)) chkMd("BW " + k, b.md);
+    t("overrides never rename an exercise to the same movement (spec 07 §2)", rename);
+    t("every Modify line starts 'Instead of' and is ≤ 90 chars", mdFmt);
+    t("no session lists the same exercise twice (per profile)", dup);
+    t("no session's jump contacts went up with the merge", more);
+    t("Approach Jump carries the progression tap in every Mon/Fri Block 1 and Mon Block 2 session", (() => {
+      const miss = [];
+      for (const tn of Object.keys(TRACKS)) for (let w = 1; w <= 8; w++) for (const d of w <= 4 ? ["Mon", "Fri"] : ["Mon"]) if (!taps.includes(tn + "P1-W" + w + "-" + d)) miss.push(tn + " W" + w + " " + d);
+      return miss;
+    })());
+    const gone = ["Penultimate Plant & Stick", "Plant & Go (2-foot)", "Approach Footwork Walk-Through", "Ball Gather → 2-Foot Jump & Reach", "Max Rim/Target Touch", "Low-Amplitude Ankle Pogo Hops"];
+    t("retired names are gone from DEMO_MATCH and the data", gone.filter((n) => JSON.stringify([DATA, DATA_BASIC, PRE_MAP]).includes(n)));
   }
 
   fresh();
