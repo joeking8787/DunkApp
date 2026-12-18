@@ -567,6 +567,30 @@ Demo ids may carry `s`/`e` (start/end second): the embed jumps to the demonstrat
 3. **Approach Footwork demo**: a walk-through or jog-through of the 2-foot approach **without the jump**. Search: `two foot approach footwork walk through`, `penultimate step walk-through drill`.
 4. **1-Foot Gather Layup Jump demo**: a layup-jump drill **with the ball and a dribble**. Search: `layup footwork drill gather one foot jump youth side view`.
 
+
+### 7.7 Jumping demos: dunk-technique Shorts (18 Dec 2026) · **Requested by the owner, implemented 18 Dec 2026**
+
+Every approach and take-off drill now shows a YouTube Short of **dunk technique** (approach, gather/plant, launch, landing),
+checked for embedding, length and content from storyboard frames. The owner picked `zoV-kYEF3DY` for the two-foot jump.
+Guides keep the §7.6 format; the reach steps now say "reach for the rim".
+
+| Demo id | Short | Length | What it shows |
+|---|---|---|---|
+| Approach Jump & Reach | https://youtube.com/shorts/zoV-kYEF3DY | 93 s | 2-foot dunk jump: approach, gather, launch, landing (owner's pick) |
+| Plant & Go | https://youtube.com/shorts/7rgoH9TRgmA | 73 s | How to dunk off 2 feet: gather, launch, flush, side view |
+| Approach Footwork | https://youtube.com/shorts/SUEtlrbbOVM | 60 s | Coach walks the penultimate step slowly, then at speed (fits Stage 1–2) |
+| Plant & Stick · 3-Step Approach to Stick | https://youtube.com/shorts/DEUmkK8JXng | 26 s | Penultimate step for dunking: slow-motion plant, absorb force, then explode |
+| Ball Gather | https://youtube.com/shorts/JNsvZ0YbRQM | 59 s (from 0:07) | Dunk off the dribble: gather into the 2-foot plant |
+| Ball Gather · Explainer | https://youtu.be/cM76MnUy8Do | 317 s | Dunk off the dribble, technique and progressions (fills the empty tab) |
+| Ball Gather Jump | https://youtube.com/shorts/6VMbfA3XF1o | 16 s | 2-foot dunk with the ball from a short approach |
+| 1-Foot Approach Jump | https://youtube.com/shorts/CoXqIZ8yyeU | 53 s | 1-foot dunk approach and take-off, side view |
+| 1-Foot Gather Layup Jump | https://youtube.com/shorts/Lwp8lniv9Ww | 20 s | Drive the knee, finish a 1-foot layup with the ball |
+| Max Rim/Target Touch · 3-Step Max Jump | https://youtube.com/shorts/ow4yYVAUv80 | 39 s (to 0:29) | Approach jumps touching the rim (end card cut) |
+
+**Kept:** landing and reactive drills (rebound jump, drop / lateral bound / broad jump to stick, pogos, snap-down) are not take-offs, so their
+demos stay; the Jump-and-Reach Test keeps its wall protocol video. Long explainers stay on the second tab.
+**Caveat:** picks come from frames and titles; nobody watched them end to end, and no Short shows a stick-and-freeze after the plant.
+
 ---
 
 ## 8. Offline and install (added 17 Dec 2026)
