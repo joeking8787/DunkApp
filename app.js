@@ -1753,16 +1753,20 @@
     ball: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18"/><path d="M5.6 5.6c3 3 3 9.8 0 12.8M18.4 5.6c-3 3-3 9.8 0 12.8"/>',
     rise: '<path d="M12 20V5M6 11l6-6 6 6"/>',
     ext: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+    vid: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.2v5.6l4.8-2.8z"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+    filter: '<path d="M4 6h16M7 12h10M10 18h4"/>',
   };
   const ic = (k, sz, cls) =>
     `<svg class="ic${cls ? " " + cls : ""}" width="${sz || 18}" height="${sz || 18}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k] || ""}</svg>`;
   const NAV = [
     ["home", "Home", "home"],
     ["program", "Program", "road"],
+    ["library", "Videos", "vid"],
     ["settings", "Settings", "sliders"],
   ];
   function drawNav() {
-    const cur = ui.view === "plan" ? "program" : ui.view;
+    const cur = ui.view === "plan" ? "program" : ui.view === "libent" ? "library" : ui.view;
     $("#nav").innerHTML = NAV.map(
       (n) =>
         `<button data-act="tab" data-v="${n[0]}" class="nav-b${cur === n[0] ? " nav-on" : ""}"${cur === n[0] ? ' aria-current="page"' : ""}>${ic(n[2], 22)}<span>${n[1]}</span></button>`,
@@ -2408,6 +2412,99 @@
     };
     return `<section class="rounded-2xl bg-glass border border-trim p-3 mb-3"><h2 class="font-bold">History · overrides</h2>${L.length ? `<div class="mt-1 divide-y divide-trim">${L.map(row).join("")}</div>` : `<p class="text-sm text-ash mt-1">No overrides. When you run a full session against a load warning, it shows here.</p>`}</section>`;
   }
+  /* ---------- VIDEO LIBRARY (spec 08 §7) ---------- */
+  // Watch-only: no Start, log or gates live here (spec 08 §6). Search + filters stay in memory (ui.lib), never in storage.
+  const LIB_GROUPS = ["ql", "mg", "eq", "type", "mp", "where"];
+  const libUi = () =>
+    (ui.lib = ui.lib || { q: "", f: { ql: [], mg: [], eq: [], type: [], mp: [], where: [] }, mine: false, wk: 0, ent: "", vk: 0, y: 0 });
+  const libLab = (g, v) =>
+    g === "ql" ? QUAL[v].n : g === "mg" ? MG[v] : g === "eq" ? (v === "none" ? "No equipment" : EQ[v]) : g === "mp" ? "P" + v + " " + MP[v].n : v;
+  const libVals = (g) =>
+    g === "ql" ? Object.keys(QUAL) : g === "mg" ? Object.keys(MG) : g === "eq" ? ["none", ...Object.keys(EQ)] : g === "type" ? LIB_TYPES : g === "mp" ? Object.keys(MP) : LIB_WHERE;
+  const LIB_GN = { ql: "Quality", mg: "Muscle", eq: "Equipment", type: "Type", mp: "Fixes", where: "Where" };
+  const eqTxt = (e) => (e.eq.length ? e.eq.map((x) => EQ[x]).join(", ") : "No equipment");
+  const redToday = () => Object.values(S.pain || {}).some((p) => p && p.d === today() && p.v >= 5);
+  // exercise names in the athlete's current program week (profile + alternation applied)
+  function thisWeekNames() {
+    const out = new Set();
+    weekSessions(S.phase, S.week).forEach((it) =>
+      it.def.ex.forEach((e) => {
+        const p = withAlt(it.sid, withProfile(e));
+        if (p && !p.off) out.add(p.n);
+      }),
+    );
+    return out;
+  }
+  // the list after search, filters and the toggles; skip = one group to leave out (filter-sheet counts)
+  function libList(skip) {
+    const L = libUi(),
+      f = {};
+    LIB_GROUPS.forEach((g) => g !== skip && (f[g] = L.f[g]));
+    f.mine = L.mine;
+    f.wk = L.wk;
+    return libFilter(libSearch(L.q, libIndex()), f);
+  }
+  const libActive = () => LIB_GROUPS.reduce((a, g) => a + libUi().f[g].length, 0) + (libUi().wk ? 1 : 0);
+  function libRow(e, tw) {
+    const sub = [e.type, eqTxt(e)];
+    return `<button data-act="libopen" data-n="${esc(e.name)}" class="lib-row">${thumb(e)}<span class="lib-rb"><b>${esc(e.short)}</b><span>${esc(sub.join(" · "))}</span></span><span class="lib-rt">${e.ids.some((x) => x.lab === "Explainer") ? '<em class="lib-badge">Explainer</em>' : ""}${tw.has(e.name) ? '<em class="lib-wk"><i></i>This week</em>' : ""}${ic("next", 14)}</span></button>`;
+  }
+  function libResults() {
+    const L = libUi(),
+      list = libList(),
+      tw = thisWeekNames();
+    if (!list.length)
+      return `<div class="lib-empty"><p>No video matches${L.q.trim() ? ` “${esc(L.q.trim())}”` : " these filters"}.</p><button data-act="libclear" class="btn-s">Clear filters</button></div>`;
+    if (L.q.trim()) return `<div class="lib-list">${list.map((e) => libRow(e, tw)).join("")}</div>`;
+    return Object.keys(QUAL)
+      .map((q) => {
+        const xs = list.filter((e) => e.ql === q);
+        return xs.length
+          ? `<section class="lib-sec"><div class="lib-sh">${ic(q, 18)}<b>${esc(QUAL[q].n)}</b><span>${esc(QUAL[q].court)}</span></div><div class="lib-list">${xs.map((e) => libRow(e, tw)).join("")}</div></section>`
+          : "";
+      })
+      .join("");
+  }
+  const libCount = () => {
+    const n = libList().length;
+    return n + (n === 1 ? " video" : " videos");
+  };
+  function viewLibrary() {
+    const L = libUi(),
+      act = libActive(),
+      chips = [];
+    LIB_GROUPS.forEach((g) => L.f[g].forEach((v) => chips.push(`<button data-act="libtog" data-g="${g}" data-v="${esc(v)}" class="lib-on">${esc(libLab(g, v))} ${ic("close", 12)}</button>`)));
+    if (L.wk) chips.push(`<button data-act="libwk" class="lib-on">Week ${L.wk} ${ic("close", 12)}</button>`);
+    const off = navigator.onLine === false ? `<span class="lib-off">Offline · guides only</span>` : "";
+    return `<div class="eyebrow">Videos</div><h1 class="h1">Video Library</h1><p class="lib-sub"><span id="libN" class="tnum">${libCount()}</span>${off}</p><div class="lib-search">${ic("search", 18)}<input id="libQ" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search drills, muscles, gear" value="${esc(L.q)}" aria-label="Search videos"><button data-act="libqclr" class="lib-x" aria-label="Clear search">${ic("close", 16)}</button></div><div class="lib-chips">${Object.keys(QUAL)
+      .map((q) => `<button data-act="libtog" data-g="ql" data-v="${q}" class="lib-chip${L.f.ql.includes(q) ? " lib-chip-on" : ""}" aria-pressed="${L.f.ql.includes(q)}">${ic(q, 14)}${esc(QUAL[q].n)}</button>`)
+      .join("")}<button data-act="libfilters" class="lib-chip">${ic("filter", 14)}Filters${act ? ` (${act})` : ""}</button><button data-act="libmine" class="lib-chip${L.mine ? " lib-chip-on" : ""}" aria-pressed="${L.mine}">In my program</button></div>${chips.length ? `<div class="lib-act">${chips.join("")}<button data-act="libclear" class="lnk">Clear all</button></div>` : ""}<div id="libRes">${libResults()}</div>`;
+  }
+  function libFilterSheet() {
+    const L = libUi();
+    const groups = LIB_GROUPS.map((g) => {
+      const base = libList(g);
+      const vals = libVals(g)
+        .map((v) => {
+          const n = libFilter(base, { [g]: [v] }).length,
+            on = L.f[g].includes(v);
+          return `<button data-act="libtog" data-g="${g}" data-v="${esc(v)}" class="lib-chip${on ? " lib-chip-on" : ""}${!n && !on ? " lib-chip-dim" : ""}" aria-pressed="${on}">${g === "ql" ? ic(v, 14) : ""}${esc(libLab(g, v))}<i class="tnum">${n}</i></button>`;
+        })
+        .join("");
+      return `<h3 class="h3 mt-3">${LIB_GN[g]}</h3><div class="lib-fg">${vals}</div>`;
+    }).join("");
+    return `<div class="sh-h"><div><div class="eyebrow">Video Library</div><h2 class="sh-t">Filters</h2></div><button data-act="close" class="sh-x" aria-label="Close">${ic("close", 20)}</button></div><p class="text-xs text-ash">Pick any in a group; groups combine.</p>${groups}<div class="lib-fbar"><button data-act="libclear" class="btn-s">Clear all</button><button data-act="close" class="btn-p lib-show">Show ${libCount()}</button></div>`;
+  }
+  function viewLibEntry() {
+    const L = libUi(),
+      e = libIndex().find((x) => x.name === L.ent);
+    if (!e) {
+      ui.view = "library";
+      return viewLibrary();
+    }
+    return `<button data-act="libback" class="lnk">${ic("back", 14)} Video Library</button><h1 class="h1">${esc(e.short)}</h1>`;
+  }
+
   function viewSettings() {
     const maxW = S.phase === "Phase 1" ? 8 : 30;
     const weeks = Array.from(
@@ -2634,6 +2731,7 @@
     else if (s.type === "guide") openSheet(guideSheet(s.sid, s.o), true);
     else if (s.type === "demo") openSheet(demoSheet(s.sid, s.o, s.k), true);
     else if (s.type === "week") openSheet(weekSheet(s.w), true);
+    else if (s.type === "libf") openSheet(libFilterSheet(), true);
   }
 
   /* ---------- render ---------- */
@@ -2651,7 +2749,11 @@
             ? viewProgram()
             : v === "settings"
               ? viewSettings()
-              : viewHome();
+              : v === "library"
+                ? viewLibrary()
+                : v === "libent"
+                  ? viewLibEntry()
+                  : viewHome();
     // Player: keep the video playing when only the parts around it change (spec 05 §3.7).
     let kept = false;
     const pv = v === "player" && $("#pv");
@@ -3098,7 +3200,63 @@
         break;
       case "close":
         closeSheet();
+        if (ui.view === "library") render(true);
         break;
+      case "libtog": {
+        const f = libUi().f[d.g];
+        if (!f) break;
+        const v = d.g === "mp" ? String(d.v) : d.v,
+          j = f.indexOf(v);
+        if (j < 0) f.push(v);
+        else f.splice(j, 1);
+        render(true);
+        break;
+      }
+      case "libmine":
+        libUi().mine = !libUi().mine;
+        render(true);
+        break;
+      case "libwk":
+        libUi().wk = 0;
+        render(true);
+        break;
+      case "libclear": {
+        const L = libUi();
+        LIB_GROUPS.forEach((g) => (L.f[g] = []));
+        L.mine = false;
+        L.wk = 0;
+        L.q = "";
+        render(true);
+        break;
+      }
+      case "libqclr":
+        libUi().q = "";
+        render(true);
+        if ($("#libQ")) $("#libQ").focus();
+        break;
+      case "libfilters":
+        ui.sheet = { type: "libf" };
+        drawSheet();
+        break;
+      case "libopen": {
+        const L = libUi();
+        if (ui.sheet) closeSheet();
+        if (ui.view === "library") L.y = window.scrollY;
+        L.back = ui.view === "library" ? "library" : ui.view;
+        L.ent = d.n;
+        L.vk = 0;
+        if (ui.view === "player") leavePlayer("libent");
+        ui.view = "libent";
+        render();
+        break;
+      }
+      case "libback": {
+        const L = libUi();
+        ui.view = L.back && L.back !== "libent" ? L.back : "library";
+        render();
+        if (ui.view === "library") window.scrollTo(0, L.y || 0);
+        break;
+      }
       case "games":
         ui.sheet = { type: "games", kind: "game" };
         drawSheet();
@@ -3272,6 +3430,16 @@
       if (ex && v) S.lastKg[ex.n] = v;
       save();
     }
+  });
+  // Library search: update the results only, so the field keeps focus while typing (spec 08 §7.2).
+  document.addEventListener("input", (e) => {
+    const el = e.target;
+    if (el.id !== "libQ" || ui.view !== "library") return;
+    libUi().q = el.value;
+    const r = $("#libRes"),
+      n = $("#libN");
+    if (r) r.innerHTML = libResults();
+    if (n) n.textContent = libCount();
   });
   document.addEventListener("input", (e) => {
     const el = e.target;
