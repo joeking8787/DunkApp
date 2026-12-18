@@ -1,6 +1,6 @@
 # 07 · One Exercise per Movement: Consolidation and Modify Lines
 
-**Status:** Principle and approach merge approved by owner 18 Dec 2026 · full catalogue (§3) and build plan (§5) **awaiting go**.
+**Status:** Principle and approach merge approved by owner 18 Dec 2026 · **built 18 Dec 2026** (owner: "Build it"). §7 lists where the build differs from the first draft.
 **Amends:** specs 02, 03, 04 (exercise names in the session tables), 05 §7.6 (guide format), 06 (§2 rows).
 Where those specs name an exercise listed in the left column of §3, read the right column.
 
@@ -27,8 +27,10 @@ for a new name.
 
 | Field | Rule |
 |---|---|
-| `md` (new) | Text of the modification, on the override that causes it: `pf.youth` / `pf.adult`, `wk`, `PRE_MAP` entry, `BW_MAP` entry, `mx`, `alt`. Format: **"Instead of …, …"**, ≤ 90 chars, one action. |
-| Reason label | Set by the app from where `md` came from: **Youth safety** (`pf.youth`), **Adult** (`pf.adult`), **Week n** (`wk`), **Light day** (`pre`, engine scaling), **No equipment** (bodyweight swap), **Max week** (`mx`). |
+| `md` (new) | Text of the modification, on the override that causes it: base row (that week's own change), `pf.youth` / `pf.adult`, `PRE_MAP` entry, `BW_MAP` entry, `mx`, `alt`. Format: **"Instead of …, …"**, ≤ 90 chars, one action. |
+| `off` (new) | `true` on a profile override drops the row for that profile (adults: W1/W4 Fri Test row, since they test on Wed). |
+| `dm` (new) | Demo id override when one exercise uses a different implement per gear track (Basic Deadlift → Dumbbell Suitcase Deadlift clip, Basic Swing → Banded Pull-Through clip). Name and guide stay the same. |
+| Reason label | Set by the app from where `md` came from: **Youth safety** (`pf.youth`), **Adult** (`pf.adult`), **This week** (base row or `alt`), **Light day** (`pre`/`iso`, engine scaling), **No equipment** (bodyweight swap), **Max week** (`mx`). The app keeps them as `mds: [{why, t}]` through every layer. |
 | Where it shows | Guide sheet: first row, above Setup ("Modify · Youth safety: Instead of a full jump, small jump and freeze the landing 2 s."). Player: one line under the target. Several reasons can stack, one row each. |
 | What overrides may still change | `s`, `t`, `u`, `r`, `c`, `sl`, `l`, `tp`, `q`, `lc`, `gate`, `max`, `touch`, `test`. **Not `n`** and not the demo, unless the row is listed as a separate movement in §3. |
 
@@ -48,7 +50,7 @@ Examples:
 | **1-Foot Approach Jump** | 1-Foot Approach Jump & Reach · `onefoot_primer` | Light day |
 | **1-Foot Gather Layup Jump** | (unchanged) | – |
 | **Pogo Hops** | Ankle Pogo Hops · Low-Amplitude Ankle Pogo Hops · Single-Leg Pogo Hops · `pogo_primer` | Youth safety / Week 1–4 (low hops) · Block 2 (one leg, `sl`) · Light day |
-| **Drop to Stick** | Box Drop to Stick (14–16 in / 20 cm) · Step Drop to Stick (20 cm) · Step/Bench Drop to Stick (12–14 in) · In-Place Snap-Down to Stick (BW swap) | Youth safety (20 cm max) · No equipment (snap down in place) |
+| **Drop to Stick** | Box Drop to Stick (14–16 in / 20 cm) · Step Drop to Stick (20 cm) · Step/Bench Drop to Stick (12–14 in) | Height in the target line (`tp`) per gear track · Youth safety (20 cm max) |
 | **Rebound Jump** | Low Box Rebound Jump (20 / 30 cm) · Low Step Rebound Jump (20 / 30 cm) | Youth safety (20 cm) · Adult (30 cm) |
 | **Plant-Position Iso** | Split-Stance Plant Iso · Loaded Plant-Position Iso (DBs / backpack) · `split_iso` | Block 2 (add dumbbells or backpack) |
 | **Wall Sit** | Bilateral Wall Sit Isometric · Single-Leg Wall Sit Isometric | Progression (one leg) |
@@ -62,7 +64,7 @@ Examples:
 **Kept as separate exercises (movement or goal differs):** Bent-Knee Calf Hold (iso) and Heavy Slow Calf Raise (adult, full range) ·
 Slow Eccentric Step-Down · Single-Leg Lateral Bound to Stick · Broad Jump to Stick · Glute Bridge March · Single-Leg Good Morning ·
 Pallof Press Hold · Tall-Kneeling Press-Out · Dead Bug · Side Plank. Bodyweight swaps whose movement differs from the loaded exercise
-(Glute Bridge March for Deadlift, Broad Jump to Stick for Swing, Single-Leg Good Morning, Tall-Kneeling Press-Out) stay named swaps.
+(Glute Bridge March for Deadlift, Broad Jump to Stick for Swing, Single-Leg Good Morning, Tall-Kneeling Press-Out, In-Place Snap-Down to Stick for Drop to Stick) stay named swaps.
 
 Result: **≈ 50 names → 25 exercises**, ≈ 45 demo ids → ≈ 25.
 
@@ -75,11 +77,11 @@ growth deload −35 % and youth caps apply unchanged.
 |---|---|---|
 | B1 Mon | Footwork 2×3 · Plant & Stick 3×3 (Wk 2 3×4, Wk 3 4×3, Wk 4 2×3) | **Approach Jump**, Plant & Stick's sets, `gate: "aj"`, `lc: FULL`; Modify · Youth safety Wk 1–2 |
 | B1 Wed | Footwork · Sub-Max Jump & Reach 2–3×3 · Ball Gather 2×2–3 | **Approach Jump** (Sub-Max rows; adult Wk 1 test `pf` kept) · **Approach Jump with Ball** |
-| B1 Fri | Footwork · Plant & Stick 2×3–4 · Sub-Max Jump 3×3 (Wk 1/4: Test) | **Approach Jump** 3×3 (stick goal) · Wk 1/4: Approach Jump 2×3, then Test |
+| B1 Fri | Footwork · Plant & Stick 2×3–4 · Sub-Max Jump 3×3 (Wk 1/4: Test) | **Approach Jump** 3×3 `MOD` (stick goal, `gate: "aj"`) · Wk 1/4: Approach Jump 2×3, then Test (youth); adults get the sub-max dose on the AJ row (`pf.adult`) and the Test row is `off` (they test on Wed) |
 | B2 Mon | Footwork · Plant & Go 2–3×3 | **Approach Jump**, Plant & Go's rows, `gate: "aj"` |
 | B2 Wed | Footwork · 1-Foot · 2-Foot Jump & Reach (+ Max Touch Wk 7–8) | 1-Foot Approach Jump · **Approach Jump** with `max`/`touch`/`mx` (Modify · Max week) |
 | B2 Fri | Footwork with Dribble · Ball Gather Jump (+ max Wk 7) · 1-Foot Gather Layup | **Approach Jump with Ball** (incl. max) · 1-Foot Gather Layup Jump |
-| P2 Micro A | Footwork · Plant & Go · 2-Foot Jump (alt, max weeks) | **Approach Jump** (alt + max weeks; Plant & Go sets folded in, contacts ≤ now) |
+| P2 Micro A | Footwork · Plant & Go · 2-Foot Jump (alt, max weeks) | **Approach Jump** 3×3 `FULL` (`pre: aj_submax`, `iso: split_iso`, `mx` on Max weeks; contacts ≤ now) |
 | P2 Micro B | Footwork with Dribble · 2-Foot 2×2 · 1-Foot · Ball Gather 1×2 | **Approach Jump with Ball** 2×2 · 1-Foot Approach Jump |
 
 Other sessions keep their structure; only names and Modify lines change (§3).
@@ -92,7 +94,7 @@ Other sessions keep their structure; only names and Modify lines change (§3).
 3. `PRE_MAP`: one entry per exercise that needs a light version (`aj_primer`, `aj_submax`, `ab_primer`, `onefoot_primer`, `pogo_primer`, `split_iso`, `calf_hold`), dose + `md` only.
 4. `BW_MAP`: same-movement swaps become dose + `md`; different-movement swaps keep their own name and demo.
 5. `DEMO_MAP` / `DEMO_MATCH`: one demo id per §3 exercise; retired ids removed; Max Touch uses the Approach Jump demo
-   (the max-effort clip moves to its Explainer slot).
+   (the separate max-effort clip is dropped; Approach Jump keeps its own Explainer).
 6. Sprites: Approach Jump sheet 3 (2,0); with Ball sheet 3 (1,1); Plant-Position Iso sheet 3 (1,2); others keep their cells.
 
 ### 5.2 `app.js`
@@ -118,3 +120,16 @@ Other sessions keep their structure; only names and Modify lines change (§3).
 Plant & Stick never left the ground. For youth in Block 1 Wk 1–2 the Approach Jump carries *Modify · Youth safety: small jump, freeze the landing 2 s*,
 so landing load stays low and every landing counts as a contact. The youth Stage 3 cap, growth-deload stage freeze, pain gate and Max Touch gates are unchanged.
 A Modify line never removes a safety rule; it only describes the dose the engine already sets.
+
+## 7. Build record (18 Dec 2026)
+Built in commit `a2cc9f7` (`spec07 §5`). Where the build differs from the draft above, the build wins and this list is the reference:
+- **Snap-Down** stays a named BW swap for Drop to Stick (different movement: no drop), not a Modify line.
+- **Max Touch clip** dropped; Max Touch shows the Approach Jump demo with *Modify · Max week*.
+- **`dm`** demo override on Basic Deadlift and Swing rows (same exercise, different implement clip).
+- **Single-Leg Pogo** and **Single-Leg Wall Sit** demos dropped; the one-leg version is a Modify line on Pogo Hops / Wall Sit.
+- **W1/W4 Fri, adults:** `pf.adult` gives the AJ row the sub-max dose; the Test row is `pf.adult {off: true}`.
+- **B1 Fri W2/W3** merged Approach Jump is 3×3 `MOD`; **Micro A** Approach Jump is 3×3 `FULL`.
+- Reason label for a base-row `md` is **This week**.
+- Result: 27 exercise names in data (25 + Heavy Slow Calf Raise and Bent-Knee calf iso kept apart), 32 demo ids + 5 explainers.
+- Tests: `data.test.html` 30/30 (new: no same-movement rename, Modify format, no duplicate names per session, contacts ≤ pre-merge,
+  Approach Jump tap per session, retired names gone); `engine.test.html` 248/248. Player and Guide checked at phone width (youth Wk 1 Modify line).
