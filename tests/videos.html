@@ -39,7 +39,8 @@
 <body>
 <h1>Video review</h1>
 <p class="meta">Watch each video next to its guide and mark it. Marks save in this browser. When done, press <b>Export</b> and save the file in the project folder
-  as <code>tests/video-review.json</code>, then ask Claude to read it. The video plays the part the app plays (start/end from <code>data.js</code>).</p>
+  as <code>tests/video-review.json</code>, then ask Claude to read it. The video plays the part the app plays (start/end from <code>data.js</code>).
+  <b>Candidate</b> tabs are possible replacements: mark a candidate <b>Match</b> if it is better than the current demo.</p>
 <div class="bar">
   <span class="sum" id="sum"></span>
   <select id="filter" aria-label="Show">
@@ -48,6 +49,7 @@
     <option value="partial">Partial</option>
     <option value="wrong">Wrong</option>
     <option value="jump">Jumping drills</option>
+    <option value="cand">Has candidates</option>
   </select>
   <button id="export">Export</button>
   <button id="copy">Copy JSON</button>
@@ -91,20 +93,37 @@
   const expl = {};
   DEMO_MATCH.forEach((r) => { if (r[1][1]) expl[r[1][0]] = r[1][1]; });
 
+  // Candidate replacements to compare (not in the app). key -> {for: demo id, u, s, e, src, note}
+  const CAND = {};
+  const cand = (forId, vid, note, s, e) => { CAND[`${forId} · Rivera ${vid}`] = { for: forId, u: "https://youtu.be/" + vid, s: s || 0, e: e || 0, src: "Isaiah Rivera", note }; };
+  cand("Plant & Stick", "tqqFfY5YtwU", "Penultimate step practice (5 s, no coaching)");
+  cand("Approach Footwork", "tqqFfY5YtwU", "Penultimate step practice (5 s, no coaching)");
+  cand("Drop to Stick", "HHJuIIf8YGo", "Depth drops for knee health (8 s; check box height)");
+  cand("Tempo Squat", "KXRtxRaezJk", "Slow barbell squats (9 s; app uses goblet/bodyweight)");
+  cand("Heavy Slow Calf Raise", "vtsSnv4hync", "Calf training (12 s; calf part from ~4 s)", 4);
+  cand("Bilateral Wall Sit", "YkL88TORvZI", "Knee-pain routine: iso hold, slow squats, depth landings, max jumps (20 s)");
+  cand("Approach Jump & Reach", "W36H5Wrtf7c", "Explainer: biggest mistake basketball players make (51 s, talking)");
+  cand("Approach Jump & Reach", "KSXsZ7e5q_o", "Explainer: plyometrics, impulse vs contact time (long video)");
+  cand("Ankle Pogo Hops", "joExN6Q3pt4", "Explainer: stiffer tendons to jump higher (16 s)");
+  const V = (k) => DEMO_MAP[k] || CAND[k];
+  const candOf = {};
+  Object.keys(CAND).forEach((k) => (candOf[CAND[k].for] = candOf[CAND[k].for] || []).push(k));
+
   const demoIds = Object.keys(DEMO_MAP).filter((id) => !/ · Explainer$/.test(id));
   const vids = []; // every reviewable video key
-  demoIds.forEach((id) => { vids.push(id); if (expl[id]) vids.push(expl[id]); });
+  demoIds.forEach((id) => { vids.push(id); if (expl[id]) vids.push(expl[id]); (candOf[id] || []).forEach((k) => vids.push(k)); });
 
   function embed(id) {
-    const d = DEMO_MAP[id], y = ytId(d.u);
+    const d = V(id), y = ytId(d.u);
     if (!y) return `<span class="meta">No video link</span>`;
     const cut = (d.s ? `&start=${d.s}` : "") + (d.e ? `&end=${d.e}` : "");
     return `<iframe loading="lazy" src="https://www.youtube-nocookie.com/embed/${y}?rel=0&playsinline=1&modestbranding=1${cut}" title="${esc(id)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
   }
   function metaOf(id) {
-    const d = DEMO_MAP[id], y = ytId(d.u);
+    const d = V(id), y = ytId(d.u);
     const win = d.s || d.e ? ` · app plays ${mmss(d.s || 0)}–${d.e ? mmss(d.e) : "end"}` : "";
-    return `<a href="https://www.youtube.com/watch?v=${y}${d.s ? "&t=" + d.s : ""}" target="_blank" rel="noopener">${y}</a>${win}`;
+    const c = CAND[id] ? `<b style="color:var(--hi)">Candidate · ${esc(CAND[id].src)}</b> · ${esc(CAND[id].note)} · ` : "";
+    return c + `<a href="https://www.youtube.com/watch?v=${y}${d.s ? "&t=" + d.s : ""}" target="_blank" rel="noopener">${y}</a>${win}`;
   }
   function markHTML(vk) {
     const m = marks[vk] || {};
@@ -113,7 +132,8 @@
   }
   function card(id) {
     const d = DEMO_MAP[id], ex = expl[id];
-    const tabs = ex ? `<div class="tabs" data-id="${esc(id)}"><button class="on" data-t="${esc(id)}">Demo</button><button data-t="${esc(ex)}">Explainer</button></div>` : "";
+    const cs = candOf[id] || [];
+    const tabs = ex || cs.length ? `<div class="tabs" data-id="${esc(id)}"><button class="on" data-t="${esc(id)}">Demo</button>${ex ? `<button data-t="${esc(ex)}">Explainer</button>` : ""}${cs.map((k, i) => `<button data-t="${esc(k)}">Candidate ${i + 1}</button>`).join("")}</div>` : "";
     const g = `<div class="g">
       ${d.set ? `<b>Setup</b>${esc(d.set)}` : ""}
       <b>Steps</b><ol>${steps(d.r).map((s) => `<li>${esc(s)}</li>`).join("")}</ol>
@@ -159,7 +179,7 @@
     const c = (v) => vids.filter((k) => marks[k] && marks[k].v === v).length;
     document.getElementById("sum").textContent = `${n} of ${vids.length} videos marked · ${c("match")} match · ${c("partial")} partial · ${c("wrong")} wrong`;
     demoIds.forEach((id) => {
-      const keys = [id, expl[id]].filter(Boolean);
+      const keys = [id, expl[id], ...(candOf[id] || [])].filter(Boolean);
       document.getElementById("c-" + id).classList.toggle("done", keys.every((k) => marks[k] && marks[k].v));
     });
     filter();
@@ -167,8 +187,8 @@
   function filter() {
     const f = document.getElementById("filter").value;
     demoIds.forEach((id) => {
-      const keys = [id, expl[id]].filter(Boolean), vs = keys.map((k) => marks[k] && marks[k].v);
-      const show = f === "all" || (f === "todo" && vs.some((v) => !v)) || ((f === "partial" || f === "wrong") && vs.includes(f)) || (f === "jump" && jumpIds.has(id));
+      const keys = [id, expl[id], ...(candOf[id] || [])].filter(Boolean), vs = keys.map((k) => marks[k] && marks[k].v);
+      const show = f === "all" || (f === "todo" && vs.some((v) => !v)) || ((f === "partial" || f === "wrong") && vs.includes(f)) || (f === "jump" && jumpIds.has(id)) || (f === "cand" && !!candOf[id]);
       document.getElementById("c-" + id).classList.toggle("hide", !show);
     });
   }
@@ -177,7 +197,7 @@
   function report() {
     return JSON.stringify({
       reviewed: new Date().toISOString().slice(0, 10),
-      videos: vids.map((k) => ({ id: k, url: DEMO_MAP[k].u, s: DEMO_MAP[k].s || 0, e: DEMO_MAP[k].e || 0, mark: (marks[k] && marks[k].v) || null, note: (marks[k] && marks[k].note) || "" })),
+      videos: vids.map((k) => ({ id: k, candidateFor: (CAND[k] && CAND[k].for) || undefined, url: V(k).u, s: V(k).s || 0, e: V(k).e || 0, mark: (marks[k] && marks[k].v) || null, note: (marks[k] && marks[k].note) || "" })),
     }, null, 2);
   }
   document.getElementById("export").addEventListener("click", () => {
