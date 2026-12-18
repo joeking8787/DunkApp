@@ -1,6 +1,6 @@
 # 08 · Video Library
 
-**Status:** Draft 18 Dec 2026 · **awaiting owner approval**. Nothing here is built.
+**Status:** Draft 18 Dec 2026 · **approved by owner 18 Dec 2026** ("Approve all proposals as written, build it"): D1–D9 as proposed.
 **Builds on:** spec 05 §3.7 (video slot), §7.6 (guide format), §8 (offline) · spec 06 (purpose, P1–P8) · spec 07 (one exercise per movement, Modify lines).
 **Replaces for athletes:** nothing. `tests/videos.html` stays a dev page (§8).
 
@@ -285,7 +285,7 @@ each value a chip with its count. OR within a group, AND across groups. Footer b
 **Manual (390 px, network on and off):** list, search, filter sheet, detail with Explainer switch, offline slot, Pain Red banner,
 links from Program Map and week sheet, Player unchanged.
 
-## 12. Decisions (open, for the owner)
+## 12. Decisions (approved 18 Dec 2026: every proposal as written)
 
 | # | Question | Proposal |
 |---|---|---|

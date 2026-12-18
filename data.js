@@ -37,7 +37,7 @@ const DATA = {
       pc: 37,
       pf: { adult: { mins: 25, note: "+3 min warm-up: calf raises 2×15, ankle rocks, A-skips, 2 build-up jogs." } },
       ex: [
-        { o: "AJ", g: "B", ss: false, n: "Approach Jump", sp: { sheet: 3, col: 2, row: 0 }, s: 3, t: "3", u: "reps", r: 60, c: 3, l: "BW", tp: "~70% · stick 2s", q: "Plant, sink, jump, land and freeze 2s.", cat: "jump", ql: "absorb", mp: [2, 3, 4, 6], lc: "FULL", spd: true, foot: "2", gate: "aj", pre: "aj_primer", iso: "split_iso", pf: { youth: { tp: "Easy · stick 2s", md: "Instead of a full jump, small jump and freeze the landing 2 s." } } },
+        { o: "AJ", g: "B", ss: false, n: "Approach Jump", sp: { sheet: 3, col: 2, row: 0 }, s: 3, t: "3", u: "reps", r: 60, c: 3, l: "BW", tp: "~70% · stick 2s", q: "Plant, sink, jump, land and freeze 2s.", cat: "jump", ql: "bounce", mp: [2, 3, 4, 6], lc: "FULL", spd: true, foot: "2", gate: "aj", pre: "aj_primer", iso: "split_iso", pf: { youth: { tp: "Easy · stick 2s", md: "Instead of a full jump, small jump and freeze the landing 2 s." } } },
         { o: "2B", g: "B", ss: false, n: "Drop to Stick", sp: { sheet: 2, col: 0, row: 1 }, s: 2, t: "4", u: "reps", r: 60, c: 4, l: "BW", tp: "35–40 cm box · stick 3s", q: "Step off, land quiet, freeze 3s, knees over toes.", cat: "plyo", ql: "absorb", mp: [2], lc: "FULL" },
         { o: "2A", g: "B", ss: false, n: "Pogo Hops", sp: { sheet: 2, col: 0, row: 0 }, s: 2, t: "10", u: "reps", r: 45, c: 10, l: "BW", tp: "Reactive", q: "Stiff knees, quick bounce off your toes.", md: "Instead of high bounces, keep the hops low and quiet.", cat: "plyo", ql: "bounce", mp: [5], lc: "MOD", pre: "pogo_primer", pf: { adult: { t: "8", c: 8, pre: null } } },
         { o: "3A", g: "C", ss: true, n: "Goblet Squat", sp: { sheet: 1, col: 0, row: 0 }, s: 2, t: "8", u: "reps", r: 0, c: 0, l: "12-16", tp: "3-2-1-0", q: "Sit low, pause 2s, drive up. 2-3 reps in tank.", cat: "squat", ql: "engine", mp: [4, 5], lc: "MOD" },
@@ -86,7 +86,7 @@ const DATA = {
       pc: 32,
       pf: { adult: { mins: 25, note: "+3 min warm-up: calf raises 2×15, ankle rocks, A-skips, 2 build-up jogs. Link it: plant ahead, sink, drive up." } },
       ex: [
-        { o: "AJ", g: "B", ss: false, n: "Approach Jump", sp: { sheet: 3, col: 2, row: 0 }, s: 2, t: "3", u: "reps", r: 60, c: 3, l: "BW", tp: "Easy · stick 2s", q: "Plant, sink, small jump, land and freeze 2s.", cat: "jump", ql: "absorb", mp: [2, 3, 4, 6], lc: "FULL", spd: true, foot: "2", gate: "aj", pre: "aj_primer", iso: "split_iso", pf: { adult: { s: 2, t: "3", c: 3, r: 75, tp: "~75% effort", q: "Plant ahead, sink, then drive up through both legs.", lc: "MOD" } } },
+        { o: "AJ", g: "B", ss: false, n: "Approach Jump", sp: { sheet: 3, col: 2, row: 0 }, s: 2, t: "3", u: "reps", r: 60, c: 3, l: "BW", tp: "Easy · stick 2s", q: "Plant, sink, small jump, land and freeze 2s.", cat: "jump", ql: "bounce", mp: [2, 3, 4, 6], lc: "FULL", spd: true, foot: "2", gate: "aj", pre: "aj_primer", iso: "split_iso", pf: { adult: { s: 2, t: "3", c: 3, r: 75, tp: "~75% effort", q: "Plant ahead, sink, then drive up through both legs.", lc: "MOD" } } },
         { o: "T1", g: "B", ss: false, n: "Jump-and-Reach Test", sp: { sheet: 3, col: 2, row: 2 }, s: 1, t: "3+3", u: "reps", r: 90, c: 6, l: "BW", tp: "Best of 3", q: "A check, not a contest. Best of 3, rest fully.", cat: "jump", ql: "bounce", mp: [1, 2, 3, 4, 5, 6, 7, 8], lc: "FULL", spd: true, test: true, pf: { adult: { off: true, test: false } } },
         { o: "2A", g: "B", ss: false, n: "Pogo Hops", sp: { sheet: 2, col: 0, row: 0 }, s: 2, t: "10", u: "reps", r: 45, c: 10, l: "BW", tp: "Reactive", q: "Stiff knees, quick bounce off your toes.", md: "Instead of high bounces, keep the hops low and quiet.", cat: "plyo", ql: "bounce", mp: [5], lc: "MOD", pre: "pogo_primer", pf: { adult: { t: "8", c: 8, pre: null } } },
         { o: "3A", g: "C", ss: true, n: "Goblet Squat", sp: { sheet: 1, col: 0, row: 0 }, s: 2, t: "8", u: "reps", r: 0, c: 0, l: "12-16", tp: "3-2-1-0", q: "Sit low, pause 2s, drive up. 2-3 reps in tank.", cat: "squat", ql: "engine", mp: [4, 5], lc: "MOD" },
@@ -110,7 +110,7 @@ const DATA = {
       pc: 40,
       pf: { adult: { mins: 25, note: "+3 min warm-up: calf raises 2×15, ankle rocks, A-skips, 2 build-up jogs." } },
       ex: [
-        { o: "AJ", g: "B", ss: false, n: "Approach Jump", sp: { sheet: 3, col: 2, row: 0 }, s: 3, t: "4", u: "reps", r: 60, c: 4, l: "BW", tp: "~70% · stick 2s", q: "Plant, sink, jump, land and freeze 2s.", cat: "jump", ql: "absorb", mp: [2, 3, 4, 6], lc: "FULL", spd: true, foot: "2", gate: "aj", pre: "aj_primer", iso: "split_iso", pf: { youth: { tp: "Easy · stick 2s", md: "Instead of a full jump, small jump and freeze the landing 2 s." } } },
+        { o: "AJ", g: "B", ss: false, n: "Approach Jump", sp: { sheet: 3, col: 2, row: 0 }, s: 3, t: "4", u: "reps", r: 60, c: 4, l: "BW", tp: "~70% · stick 2s", q: "Plant, sink, jump, land and freeze 2s.", cat: "jump", ql: "bounce", mp: [2, 3, 4, 6], lc: "FULL", spd: true, foot: "2", gate: "aj", pre: "aj_primer", iso: "split_iso", pf: { youth: { tp: "Easy · stick 2s", md: "Instead of a full jump, small jump and freeze the landing 2 s." } } },
         { o: "2B", g: "B", ss: false, n: "Drop to Stick", sp: { sheet: 2, col: 0, row: 1 }, s: 2, t: "4", u: "reps", r: 60, c: 4, l: "BW", tp: "35–40 cm box · stick 3s", q: "Step off, land quiet, freeze 3s, knees over toes.", cat: "plyo", ql: "absorb", mp: [2], lc: "FULL" },
         { o: "2A", g: "B", ss: false, n: "Pogo Hops", sp: { sheet: 2, col: 0, row: 0 }, s: 2, t: "10", u: "reps", r: 45, c: 10, l: "BW", tp: "Reactive", q: "Stiff knees, quick bounce off your toes.", md: "Instead of high bounces, keep the hops low and quiet.", cat: "plyo", ql: "bounce", mp: [5], lc: "MOD", pre: "pogo_primer", pf: { adult: { t: "8", c: 8, pre: null } } },
         { o: "3A", g: "C", ss: true, n: "Goblet Squat", sp: { sheet: 1, col: 0, row: 0 }, s: 2, t: "8", u: "reps", r: 0, c: 0, l: "12-16", tp: "3-2-1-0", q: "Sit low, pause 2s, drive up. 2-3 reps in tank.", cat: "squat", ql: "engine", mp: [4, 5], lc: "MOD" },
@@ -159,7 +159,7 @@ const DATA = {
       pc: 25,
       pf: { adult: { mins: 25, note: "+3 min warm-up: calf raises 2×15, ankle rocks, A-skips, 2 build-up jogs." } },
       ex: [
-        { o: "AJ", g: "B", ss: false, n: "Approach Jump", sp: { sheet: 3, col: 2, row: 0 }, s: 3, t: "3", u: "reps", r: 75, c: 3, l: "BW", tp: "~75% · stick 2s", q: "Whole chain: plant, sink, jump, land and freeze.", cat: "jump", ql: "absorb", mp: [1, 2, 3, 4, 5, 8], lc: "MOD", spd: true, foot: "2", gate: "aj", pre: "aj_primer", iso: "split_iso", pf: { adult: { tp: "~80% · stick 2s" }, youth: { tp: "Easy · stick 2s", md: "Instead of a full jump, small jump and freeze the landing 2 s." } } },
+        { o: "AJ", g: "B", ss: false, n: "Approach Jump", sp: { sheet: 3, col: 2, row: 0 }, s: 3, t: "3", u: "reps", r: 75, c: 3, l: "BW", tp: "~75% · stick 2s", q: "Whole chain: plant, sink, jump, land and freeze.", cat: "jump", ql: "bounce", mp: [1, 2, 3, 4, 5, 8], lc: "MOD", spd: true, foot: "2", gate: "aj", pre: "aj_primer", iso: "split_iso", pf: { adult: { tp: "~80% · stick 2s" }, youth: { tp: "Easy · stick 2s", md: "Instead of a full jump, small jump and freeze the landing 2 s." } } },
         { o: "2A", g: "B", ss: false, n: "Pogo Hops", sp: { sheet: 2, col: 0, row: 0 }, s: 2, t: "8", u: "reps", r: 45, c: 8, l: "BW", tp: "Reactive", q: "Stiff knees, quick bounce off your toes.", md: "Instead of high bounces, keep the hops low and quiet.", cat: "plyo", ql: "bounce", mp: [5], lc: "MOD", pre: "pogo_primer", pf: { adult: { t: "8", c: 8, pre: null } } },
         { o: "3A", g: "C", ss: true, n: "Goblet Squat", sp: { sheet: 1, col: 0, row: 0 }, s: 2, t: "8", u: "reps", r: 0, c: 0, l: "12-16", tp: "3-2-1-0", q: "Sit low, pause 2s, drive up. 2-3 reps in tank.", cat: "squat", ql: "engine", mp: [4, 5], lc: "MOD" },
         { o: "4A", g: "C", ss: true, n: "Deadlift", sp: { sheet: 1, col: 1, row: 0 }, s: 2, t: "5", u: "reps", r: 60, c: 0, l: "25-35", tp: "3-1-1-0", q: "Push the floor away, hips and chest rise together.", cat: "hinge", ql: "engine", mp: [5], lc: "MOD" },
@@ -182,7 +182,7 @@ const DATA = {
       pc: 32,
       pf: { adult: { mins: 25, note: "+3 min warm-up: calf raises 2×15, ankle rocks, A-skips, 2 build-up jogs." } },
       ex: [
-        { o: "AJ", g: "B", ss: false, n: "Approach Jump", sp: { sheet: 3, col: 2, row: 0 }, s: 4, t: "3", u: "reps", r: 60, c: 3, l: "BW", tp: "~70% · stick 2s", q: "Plant, sink, jump, land and freeze 2s.", cat: "jump", ql: "absorb", mp: [2, 3, 4, 6], lc: "FULL", spd: true, foot: "2", gate: "aj", pre: "aj_primer", iso: "split_iso", pf: { adult: { s: 3, t: "4", c: 4 } } },
+        { o: "AJ", g: "B", ss: false, n: "Approach Jump", sp: { sheet: 3, col: 2, row: 0 }, s: 4, t: "3", u: "reps", r: 60, c: 3, l: "BW", tp: "~70% · stick 2s", q: "Plant, sink, jump, land and freeze 2s.", cat: "jump", ql: "bounce", mp: [2, 3, 4, 6], lc: "FULL", spd: true, foot: "2", gate: "aj", pre: "aj_primer", iso: "split_iso", pf: { adult: { s: 3, t: "4", c: 4 } } },
         { o: "2A", g: "B", ss: false, n: "Pogo Hops", sp: { sheet: 2, col: 0, row: 0 }, s: 2, t: "10", u: "reps", r: 45, c: 10, l: "BW", tp: "Reactive", q: "Stiff knees, quick bounce off your toes.", md: "Instead of high bounces, keep the hops low and quiet.", cat: "plyo", ql: "bounce", mp: [5], lc: "MOD", pre: "pogo_primer", pf: { adult: { t: "8", c: 8, pre: null } } },
         { o: "3A", g: "C", ss: true, n: "Goblet Squat", sp: { sheet: 1, col: 0, row: 0 }, s: 2, t: "8", u: "reps", r: 0, c: 0, l: "12-16", tp: "3-2-1-0", q: "Sit low, pause 2s, drive up. 2-3 reps in tank.", cat: "squat", ql: "engine", mp: [4, 5], lc: "MOD" },
         { o: "4S", g: "C", ss: true, n: "Slow Eccentric Step-Down (15-20 cm)", sp: { sheet: 3, col: 0, row: 2 }, s: 2, t: "5", u: "reps", per: "leg", r: 60, c: 0, l: "BW", tp: "3s down", q: "3s down, heel taps floor, knee tracks toes.", cat: "squat", ql: "absorb", mp: [2], lc: "MOD", pf: { adult: { l: "2x6-8", lc: "FULL" } } },
@@ -230,7 +230,7 @@ const DATA = {
       pc: 29,
       pf: { adult: { mins: 25, note: "+3 min warm-up: calf raises 2×15, ankle rocks, A-skips, 2 build-up jogs." } },
       ex: [
-        { o: "AJ", g: "B", ss: false, n: "Approach Jump", sp: { sheet: 3, col: 2, row: 0 }, s: 3, t: "3", u: "reps", r: 75, c: 3, l: "BW", tp: "~75% · stick 2s", q: "Whole chain: plant, sink, jump, land and freeze.", cat: "jump", ql: "absorb", mp: [1, 2, 3, 4, 5, 8], lc: "MOD", spd: true, foot: "2", gate: "aj", pre: "aj_primer", iso: "split_iso", pf: { adult: { tp: "~85% · stick 2s" } } },
+        { o: "AJ", g: "B", ss: false, n: "Approach Jump", sp: { sheet: 3, col: 2, row: 0 }, s: 3, t: "3", u: "reps", r: 75, c: 3, l: "BW", tp: "~75% · stick 2s", q: "Whole chain: plant, sink, jump, land and freeze.", cat: "jump", ql: "bounce", mp: [1, 2, 3, 4, 5, 8], lc: "MOD", spd: true, foot: "2", gate: "aj", pre: "aj_primer", iso: "split_iso", pf: { adult: { tp: "~85% · stick 2s" } } },
         { o: "2A", g: "B", ss: false, n: "Pogo Hops", sp: { sheet: 2, col: 0, row: 0 }, s: 2, t: "10", u: "reps", r: 45, c: 10, l: "BW", tp: "Reactive", q: "Stiff knees, quick bounce off your toes.", md: "Instead of high bounces, keep the hops low and quiet.", cat: "plyo", ql: "bounce", mp: [5], lc: "MOD", pre: "pogo_primer", pf: { adult: { t: "8", c: 8, pre: null } } },
         { o: "3A", g: "C", ss: true, n: "Goblet Squat", sp: { sheet: 1, col: 0, row: 0 }, s: 2, t: "8", u: "reps", r: 0, c: 0, l: "12-16", tp: "3-2-1-0", q: "Sit low, pause 2s, drive up. 2-3 reps in tank.", cat: "squat", ql: "engine", mp: [4, 5], lc: "MOD" },
         { o: "4A", g: "C", ss: true, n: "Deadlift", sp: { sheet: 1, col: 1, row: 0 }, s: 2, t: "5", u: "reps", r: 60, c: 0, l: "25-35", tp: "3-1-1-0", q: "Push the floor away, hips and chest rise together.", cat: "hinge", ql: "engine", mp: [5], lc: "MOD" },
@@ -253,7 +253,7 @@ const DATA = {
       pc: 26,
       pf: { adult: { mins: 25, note: "+3 min warm-up: calf raises 2×15, ankle rocks, A-skips, 2 build-up jogs." } },
       ex: [
-        { o: "AJ", g: "B", ss: false, n: "Approach Jump", sp: { sheet: 3, col: 2, row: 0 }, s: 2, t: "3", u: "reps", r: 60, c: 3, l: "BW", tp: "~70% · stick 2s", q: "Plant, sink, jump, land and freeze 2s.", cat: "jump", ql: "absorb", mp: [2, 3, 4, 6], lc: "FULL", spd: true, foot: "2", gate: "aj", pre: "aj_primer", iso: "split_iso" },
+        { o: "AJ", g: "B", ss: false, n: "Approach Jump", sp: { sheet: 3, col: 2, row: 0 }, s: 2, t: "3", u: "reps", r: 60, c: 3, l: "BW", tp: "~70% · stick 2s", q: "Plant, sink, jump, land and freeze 2s.", cat: "jump", ql: "bounce", mp: [2, 3, 4, 6], lc: "FULL", spd: true, foot: "2", gate: "aj", pre: "aj_primer", iso: "split_iso" },
         { o: "2A", g: "B", ss: false, n: "Pogo Hops", sp: { sheet: 2, col: 0, row: 0 }, s: 2, t: "10", u: "reps", r: 45, c: 10, l: "BW", tp: "Reactive", q: "Stiff knees, quick bounce off your toes.", md: "Instead of high bounces, keep the hops low and quiet.", cat: "plyo", ql: "bounce", mp: [5], lc: "MOD", pre: "pogo_primer", pf: { adult: { t: "8", c: 8, pre: null } } },
         { o: "3A", g: "C", ss: true, n: "Goblet Squat", sp: { sheet: 1, col: 0, row: 0 }, s: 2, t: "8", u: "reps", r: 0, c: 0, l: "12-16", tp: "3-2-1-0", q: "Sit low, pause 2s, drive up. 2-3 reps in tank.", cat: "squat", ql: "engine", mp: [4, 5], lc: "MOD" },
         { o: "4S", g: "C", ss: true, n: "Slow Eccentric Step-Down (15-20 cm)", sp: { sheet: 3, col: 0, row: 2 }, s: 2, t: "5", u: "reps", per: "leg", r: 60, c: 0, l: "BW", tp: "3s down", q: "3s down, heel taps floor, knee tracks toes.", cat: "squat", ql: "absorb", mp: [2], lc: "MOD", pf: { adult: { l: "2x6-8", lc: "FULL" } } },
@@ -301,7 +301,7 @@ const DATA = {
       pc: 32,
       pf: { adult: { mins: 25, note: "+3 min warm-up: calf raises 2×15, ankle rocks, A-skips, 2 build-up jogs. Link it: plant ahead, sink, drive up." } },
       ex: [
-        { o: "AJ", g: "B", ss: false, n: "Approach Jump", sp: { sheet: 3, col: 2, row: 0 }, s: 2, t: "3", u: "reps", r: 60, c: 3, l: "BW", tp: "Easy · stick 2s", q: "Plant, sink, small jump, land and freeze 2s.", cat: "jump", ql: "absorb", mp: [2, 3, 4, 6], lc: "FULL", spd: true, foot: "2", gate: "aj", pre: "aj_primer", iso: "split_iso", pf: { adult: { s: 2, t: "3", c: 3, r: 75, tp: "~90% effort", q: "Plant ahead, sink, then drive up through both legs.", lc: "MOD" } } },
+        { o: "AJ", g: "B", ss: false, n: "Approach Jump", sp: { sheet: 3, col: 2, row: 0 }, s: 2, t: "3", u: "reps", r: 60, c: 3, l: "BW", tp: "Easy · stick 2s", q: "Plant, sink, small jump, land and freeze 2s.", cat: "jump", ql: "bounce", mp: [2, 3, 4, 6], lc: "FULL", spd: true, foot: "2", gate: "aj", pre: "aj_primer", iso: "split_iso", pf: { adult: { s: 2, t: "3", c: 3, r: 75, tp: "~90% effort", q: "Plant ahead, sink, then drive up through both legs.", lc: "MOD" } } },
         { o: "T1", g: "B", ss: false, n: "Jump-and-Reach Test", sp: { sheet: 3, col: 2, row: 2 }, s: 1, t: "3+3", u: "reps", r: 90, c: 6, l: "BW", tp: "Best of 3", q: "A check, not a contest. Best of 3, rest fully.", cat: "jump", ql: "bounce", mp: [1, 2, 3, 4, 5, 6, 7, 8], lc: "FULL", spd: true, test: true, pf: { adult: { off: true, test: false } } },
         { o: "2A", g: "B", ss: false, n: "Pogo Hops", sp: { sheet: 2, col: 0, row: 0 }, s: 2, t: "10", u: "reps", r: 45, c: 10, l: "BW", tp: "Reactive", q: "Stiff knees, quick bounce off your toes.", md: "Instead of high bounces, keep the hops low and quiet.", cat: "plyo", ql: "bounce", mp: [5], lc: "MOD", pre: "pogo_primer", pf: { adult: { t: "8", c: 8, pre: null } } },
         { o: "3A", g: "C", ss: true, n: "Goblet Squat", sp: { sheet: 1, col: 0, row: 0 }, s: 2, t: "8", u: "reps", r: 0, c: 0, l: "12-16", tp: "3-2-1-0", q: "Sit low, pause 2s, drive up. 2-3 reps in tank.", cat: "squat", ql: "engine", mp: [4, 5], lc: "MOD" },
@@ -672,7 +672,7 @@ const DATA_BASIC = {
       pc: 37,
       pf: { adult: { mins: 25, note: "+3 min warm-up: calf raises 2×15, ankle rocks, A-skips, 2 build-up jogs." } },
       ex: [
-        { o: "AJ", g: "B", ss: false, n: "Approach Jump", sp: { sheet: 3, col: 2, row: 0 }, s: 3, t: "3", u: "reps", r: 60, c: 3, l: "BW", tp: "~70% · stick 2s", q: "Plant, sink, jump, land and freeze 2s.", cat: "jump", ql: "absorb", mp: [2, 3, 4, 6], lc: "FULL", spd: true, foot: "2", gate: "aj", pre: "aj_primer", iso: "split_iso", pf: { youth: { tp: "Easy · stick 2s", md: "Instead of a full jump, small jump and freeze the landing 2 s." } } },
+        { o: "AJ", g: "B", ss: false, n: "Approach Jump", sp: { sheet: 3, col: 2, row: 0 }, s: 3, t: "3", u: "reps", r: 60, c: 3, l: "BW", tp: "~70% · stick 2s", q: "Plant, sink, jump, land and freeze 2s.", cat: "jump", ql: "bounce", mp: [2, 3, 4, 6], lc: "FULL", spd: true, foot: "2", gate: "aj", pre: "aj_primer", iso: "split_iso", pf: { youth: { tp: "Easy · stick 2s", md: "Instead of a full jump, small jump and freeze the landing 2 s." } } },
         { o: "2B", g: "B", ss: false, n: "Drop to Stick", sp: { sheet: 2, col: 0, row: 1 }, s: 2, t: "4", u: "reps", r: 60, c: 4, l: "BW", tp: "30–35 cm step · stick 3s", q: "Step off, land quiet, freeze 3s, knees over toes.", cat: "plyo", ql: "absorb", mp: [2], lc: "FULL" },
         { o: "2A", g: "B", ss: false, n: "Pogo Hops", sp: { sheet: 2, col: 0, row: 0 }, s: 2, t: "10", u: "reps", r: 45, c: 10, l: "BW", tp: "Reactive", q: "Stiff knees, quick bounce off your toes.", md: "Instead of high bounces, keep the hops low and quiet.", cat: "plyo", ql: "bounce", mp: [5], lc: "MOD", pre: "pogo_primer", pf: { adult: { t: "8", c: 8, pre: null } } },
         { o: "3A", g: "C", ss: true, n: "Goblet Squat", sp: { sheet: 1, col: 0, row: 0 }, s: 2, t: "8", u: "reps", r: 0, c: 0, l: "6-10", tp: "3-2-1-0", q: "Sit low, pause 2s, drive up. 2-3 reps in tank.", cat: "squat", ql: "engine", mp: [4, 5], lc: "MOD" },
@@ -721,7 +721,7 @@ const DATA_BASIC = {
       pc: 32,
       pf: { adult: { mins: 25, note: "+3 min warm-up: calf raises 2×15, ankle rocks, A-skips, 2 build-up jogs. Link it: plant ahead, sink, drive up." } },
       ex: [
-        { o: "AJ", g: "B", ss: false, n: "Approach Jump", sp: { sheet: 3, col: 2, row: 0 }, s: 2, t: "3", u: "reps", r: 60, c: 3, l: "BW", tp: "Easy · stick 2s", q: "Plant, sink, small jump, land and freeze 2s.", cat: "jump", ql: "absorb", mp: [2, 3, 4, 6], lc: "FULL", spd: true, foot: "2", gate: "aj", pre: "aj_primer", iso: "split_iso", pf: { adult: { s: 2, t: "3", c: 3, r: 75, tp: "~75% effort", q: "Plant ahead, sink, then drive up through both legs.", lc: "MOD" } } },
+        { o: "AJ", g: "B", ss: false, n: "Approach Jump", sp: { sheet: 3, col: 2, row: 0 }, s: 2, t: "3", u: "reps", r: 60, c: 3, l: "BW", tp: "Easy · stick 2s", q: "Plant, sink, small jump, land and freeze 2s.", cat: "jump", ql: "bounce", mp: [2, 3, 4, 6], lc: "FULL", spd: true, foot: "2", gate: "aj", pre: "aj_primer", iso: "split_iso", pf: { adult: { s: 2, t: "3", c: 3, r: 75, tp: "~75% effort", q: "Plant ahead, sink, then drive up through both legs.", lc: "MOD" } } },
         { o: "T1", g: "B", ss: false, n: "Jump-and-Reach Test", sp: { sheet: 3, col: 2, row: 2 }, s: 1, t: "3+3", u: "reps", r: 90, c: 6, l: "BW", tp: "Best of 3", q: "A check, not a contest. Best of 3, rest fully.", cat: "jump", ql: "bounce", mp: [1, 2, 3, 4, 5, 6, 7, 8], lc: "FULL", spd: true, test: true, pf: { adult: { off: true, test: false } } },
         { o: "2A", g: "B", ss: false, n: "Pogo Hops", sp: { sheet: 2, col: 0, row: 0 }, s: 2, t: "10", u: "reps", r: 45, c: 10, l: "BW", tp: "Reactive", q: "Stiff knees, quick bounce off your toes.", md: "Instead of high bounces, keep the hops low and quiet.", cat: "plyo", ql: "bounce", mp: [5], lc: "MOD", pre: "pogo_primer", pf: { adult: { t: "8", c: 8, pre: null } } },
         { o: "3A", g: "C", ss: true, n: "Goblet Squat", sp: { sheet: 1, col: 0, row: 0 }, s: 2, t: "8", u: "reps", r: 0, c: 0, l: "6-10", tp: "3-2-1-0", q: "Sit low, pause 2s, drive up. 2-3 reps in tank.", cat: "squat", ql: "engine", mp: [4, 5], lc: "MOD" },
@@ -745,7 +745,7 @@ const DATA_BASIC = {
       pc: 40,
       pf: { adult: { mins: 25, note: "+3 min warm-up: calf raises 2×15, ankle rocks, A-skips, 2 build-up jogs." } },
       ex: [
-        { o: "AJ", g: "B", ss: false, n: "Approach Jump", sp: { sheet: 3, col: 2, row: 0 }, s: 3, t: "4", u: "reps", r: 60, c: 4, l: "BW", tp: "~70% · stick 2s", q: "Plant, sink, jump, land and freeze 2s.", cat: "jump", ql: "absorb", mp: [2, 3, 4, 6], lc: "FULL", spd: true, foot: "2", gate: "aj", pre: "aj_primer", iso: "split_iso", pf: { youth: { tp: "Easy · stick 2s", md: "Instead of a full jump, small jump and freeze the landing 2 s." } } },
+        { o: "AJ", g: "B", ss: false, n: "Approach Jump", sp: { sheet: 3, col: 2, row: 0 }, s: 3, t: "4", u: "reps", r: 60, c: 4, l: "BW", tp: "~70% · stick 2s", q: "Plant, sink, jump, land and freeze 2s.", cat: "jump", ql: "bounce", mp: [2, 3, 4, 6], lc: "FULL", spd: true, foot: "2", gate: "aj", pre: "aj_primer", iso: "split_iso", pf: { youth: { tp: "Easy · stick 2s", md: "Instead of a full jump, small jump and freeze the landing 2 s." } } },
         { o: "2B", g: "B", ss: false, n: "Drop to Stick", sp: { sheet: 2, col: 0, row: 1 }, s: 2, t: "4", u: "reps", r: 60, c: 4, l: "BW", tp: "30–35 cm step · stick 3s", q: "Step off, land quiet, freeze 3s, knees over toes.", cat: "plyo", ql: "absorb", mp: [2], lc: "FULL" },
         { o: "2A", g: "B", ss: false, n: "Pogo Hops", sp: { sheet: 2, col: 0, row: 0 }, s: 2, t: "10", u: "reps", r: 45, c: 10, l: "BW", tp: "Reactive", q: "Stiff knees, quick bounce off your toes.", md: "Instead of high bounces, keep the hops low and quiet.", cat: "plyo", ql: "bounce", mp: [5], lc: "MOD", pre: "pogo_primer", pf: { adult: { t: "8", c: 8, pre: null } } },
         { o: "3A", g: "C", ss: true, n: "Goblet Squat", sp: { sheet: 1, col: 0, row: 0 }, s: 2, t: "8", u: "reps", r: 0, c: 0, l: "6-10", tp: "3-2-1-0", q: "Sit low, pause 2s, drive up. 2-3 reps in tank.", cat: "squat", ql: "engine", mp: [4, 5], lc: "MOD" },
@@ -794,7 +794,7 @@ const DATA_BASIC = {
       pc: 25,
       pf: { adult: { mins: 25, note: "+3 min warm-up: calf raises 2×15, ankle rocks, A-skips, 2 build-up jogs." } },
       ex: [
-        { o: "AJ", g: "B", ss: false, n: "Approach Jump", sp: { sheet: 3, col: 2, row: 0 }, s: 3, t: "3", u: "reps", r: 75, c: 3, l: "BW", tp: "~75% · stick 2s", q: "Whole chain: plant, sink, jump, land and freeze.", cat: "jump", ql: "absorb", mp: [1, 2, 3, 4, 5, 8], lc: "MOD", spd: true, foot: "2", gate: "aj", pre: "aj_primer", iso: "split_iso", pf: { adult: { tp: "~80% · stick 2s" }, youth: { tp: "Easy · stick 2s", md: "Instead of a full jump, small jump and freeze the landing 2 s." } } },
+        { o: "AJ", g: "B", ss: false, n: "Approach Jump", sp: { sheet: 3, col: 2, row: 0 }, s: 3, t: "3", u: "reps", r: 75, c: 3, l: "BW", tp: "~75% · stick 2s", q: "Whole chain: plant, sink, jump, land and freeze.", cat: "jump", ql: "bounce", mp: [1, 2, 3, 4, 5, 8], lc: "MOD", spd: true, foot: "2", gate: "aj", pre: "aj_primer", iso: "split_iso", pf: { adult: { tp: "~80% · stick 2s" }, youth: { tp: "Easy · stick 2s", md: "Instead of a full jump, small jump and freeze the landing 2 s." } } },
         { o: "2A", g: "B", ss: false, n: "Pogo Hops", sp: { sheet: 2, col: 0, row: 0 }, s: 2, t: "8", u: "reps", r: 45, c: 8, l: "BW", tp: "Reactive", q: "Stiff knees, quick bounce off your toes.", md: "Instead of high bounces, keep the hops low and quiet.", cat: "plyo", ql: "bounce", mp: [5], lc: "MOD", pre: "pogo_primer", pf: { adult: { t: "8", c: 8, pre: null } } },
         { o: "3A", g: "C", ss: true, n: "Goblet Squat", sp: { sheet: 1, col: 0, row: 0 }, s: 2, t: "8", u: "reps", r: 0, c: 0, l: "6-10", tp: "3-2-1-0", q: "Sit low, pause 2s, drive up. 2-3 reps in tank.", cat: "squat", ql: "engine", mp: [4, 5], lc: "MOD" },
         { o: "4A", g: "C", ss: true, n: "Deadlift", sp: { sheet: 1, col: 1, row: 0 }, s: 2, t: "5", u: "reps", r: 60, c: 0, l: "8-12", tp: "3-1-1-0", q: "Weights at sides, push the floor away, stand tall.", cat: "hinge", ql: "engine", mp: [5], lc: "MOD", dm: "Dumbbell Suitcase Deadlift" },
@@ -817,7 +817,7 @@ const DATA_BASIC = {
       pc: 32,
       pf: { adult: { mins: 25, note: "+3 min warm-up: calf raises 2×15, ankle rocks, A-skips, 2 build-up jogs." } },
       ex: [
-        { o: "AJ", g: "B", ss: false, n: "Approach Jump", sp: { sheet: 3, col: 2, row: 0 }, s: 4, t: "3", u: "reps", r: 60, c: 3, l: "BW", tp: "~70% · stick 2s", q: "Plant, sink, jump, land and freeze 2s.", cat: "jump", ql: "absorb", mp: [2, 3, 4, 6], lc: "FULL", spd: true, foot: "2", gate: "aj", pre: "aj_primer", iso: "split_iso", pf: { adult: { s: 3, t: "4", c: 4 } } },
+        { o: "AJ", g: "B", ss: false, n: "Approach Jump", sp: { sheet: 3, col: 2, row: 0 }, s: 4, t: "3", u: "reps", r: 60, c: 3, l: "BW", tp: "~70% · stick 2s", q: "Plant, sink, jump, land and freeze 2s.", cat: "jump", ql: "bounce", mp: [2, 3, 4, 6], lc: "FULL", spd: true, foot: "2", gate: "aj", pre: "aj_primer", iso: "split_iso", pf: { adult: { s: 3, t: "4", c: 4 } } },
         { o: "2A", g: "B", ss: false, n: "Pogo Hops", sp: { sheet: 2, col: 0, row: 0 }, s: 2, t: "10", u: "reps", r: 45, c: 10, l: "BW", tp: "Reactive", q: "Stiff knees, quick bounce off your toes.", md: "Instead of high bounces, keep the hops low and quiet.", cat: "plyo", ql: "bounce", mp: [5], lc: "MOD", pre: "pogo_primer", pf: { adult: { t: "8", c: 8, pre: null } } },
         { o: "3A", g: "C", ss: true, n: "Goblet Squat", sp: { sheet: 1, col: 0, row: 0 }, s: 2, t: "8", u: "reps", r: 0, c: 0, l: "6-10", tp: "3-2-1-0", q: "Sit low, pause 2s, drive up. 2-3 reps in tank.", cat: "squat", ql: "engine", mp: [4, 5], lc: "MOD" },
         { o: "4S", g: "C", ss: true, n: "Slow Eccentric Step-Down (15-20 cm)", sp: { sheet: 3, col: 0, row: 2 }, s: 2, t: "5", u: "reps", per: "leg", r: 60, c: 0, l: "BW", tp: "3s down", q: "3s down, heel taps floor, knee tracks toes.", cat: "squat", ql: "absorb", mp: [2], lc: "MOD", pf: { adult: { l: "2x6-8", lc: "FULL" } } },
@@ -865,7 +865,7 @@ const DATA_BASIC = {
       pc: 29,
       pf: { adult: { mins: 25, note: "+3 min warm-up: calf raises 2×15, ankle rocks, A-skips, 2 build-up jogs." } },
       ex: [
-        { o: "AJ", g: "B", ss: false, n: "Approach Jump", sp: { sheet: 3, col: 2, row: 0 }, s: 3, t: "3", u: "reps", r: 75, c: 3, l: "BW", tp: "~75% · stick 2s", q: "Whole chain: plant, sink, jump, land and freeze.", cat: "jump", ql: "absorb", mp: [1, 2, 3, 4, 5, 8], lc: "MOD", spd: true, foot: "2", gate: "aj", pre: "aj_primer", iso: "split_iso", pf: { adult: { tp: "~85% · stick 2s" } } },
+        { o: "AJ", g: "B", ss: false, n: "Approach Jump", sp: { sheet: 3, col: 2, row: 0 }, s: 3, t: "3", u: "reps", r: 75, c: 3, l: "BW", tp: "~75% · stick 2s", q: "Whole chain: plant, sink, jump, land and freeze.", cat: "jump", ql: "bounce", mp: [1, 2, 3, 4, 5, 8], lc: "MOD", spd: true, foot: "2", gate: "aj", pre: "aj_primer", iso: "split_iso", pf: { adult: { tp: "~85% · stick 2s" } } },
         { o: "2A", g: "B", ss: false, n: "Pogo Hops", sp: { sheet: 2, col: 0, row: 0 }, s: 2, t: "10", u: "reps", r: 45, c: 10, l: "BW", tp: "Reactive", q: "Stiff knees, quick bounce off your toes.", md: "Instead of high bounces, keep the hops low and quiet.", cat: "plyo", ql: "bounce", mp: [5], lc: "MOD", pre: "pogo_primer", pf: { adult: { t: "8", c: 8, pre: null } } },
         { o: "3A", g: "C", ss: true, n: "Goblet Squat", sp: { sheet: 1, col: 0, row: 0 }, s: 2, t: "8", u: "reps", r: 0, c: 0, l: "6-10", tp: "3-2-1-0", q: "Sit low, pause 2s, drive up. 2-3 reps in tank.", cat: "squat", ql: "engine", mp: [4, 5], lc: "MOD" },
         { o: "4A", g: "C", ss: true, n: "Deadlift", sp: { sheet: 1, col: 1, row: 0 }, s: 2, t: "5", u: "reps", r: 60, c: 0, l: "8-12", tp: "3-1-1-0", q: "Weights at sides, push the floor away, stand tall.", cat: "hinge", ql: "engine", mp: [5], lc: "MOD", dm: "Dumbbell Suitcase Deadlift" },
@@ -888,7 +888,7 @@ const DATA_BASIC = {
       pc: 26,
       pf: { adult: { mins: 25, note: "+3 min warm-up: calf raises 2×15, ankle rocks, A-skips, 2 build-up jogs." } },
       ex: [
-        { o: "AJ", g: "B", ss: false, n: "Approach Jump", sp: { sheet: 3, col: 2, row: 0 }, s: 2, t: "3", u: "reps", r: 60, c: 3, l: "BW", tp: "~70% · stick 2s", q: "Plant, sink, jump, land and freeze 2s.", cat: "jump", ql: "absorb", mp: [2, 3, 4, 6], lc: "FULL", spd: true, foot: "2", gate: "aj", pre: "aj_primer", iso: "split_iso" },
+        { o: "AJ", g: "B", ss: false, n: "Approach Jump", sp: { sheet: 3, col: 2, row: 0 }, s: 2, t: "3", u: "reps", r: 60, c: 3, l: "BW", tp: "~70% · stick 2s", q: "Plant, sink, jump, land and freeze 2s.", cat: "jump", ql: "bounce", mp: [2, 3, 4, 6], lc: "FULL", spd: true, foot: "2", gate: "aj", pre: "aj_primer", iso: "split_iso" },
         { o: "2A", g: "B", ss: false, n: "Pogo Hops", sp: { sheet: 2, col: 0, row: 0 }, s: 2, t: "10", u: "reps", r: 45, c: 10, l: "BW", tp: "Reactive", q: "Stiff knees, quick bounce off your toes.", md: "Instead of high bounces, keep the hops low and quiet.", cat: "plyo", ql: "bounce", mp: [5], lc: "MOD", pre: "pogo_primer", pf: { adult: { t: "8", c: 8, pre: null } } },
         { o: "3A", g: "C", ss: true, n: "Goblet Squat", sp: { sheet: 1, col: 0, row: 0 }, s: 2, t: "8", u: "reps", r: 0, c: 0, l: "6-10", tp: "3-2-1-0", q: "Sit low, pause 2s, drive up. 2-3 reps in tank.", cat: "squat", ql: "engine", mp: [4, 5], lc: "MOD" },
         { o: "4S", g: "C", ss: true, n: "Slow Eccentric Step-Down (15-20 cm)", sp: { sheet: 3, col: 0, row: 2 }, s: 2, t: "5", u: "reps", per: "leg", r: 60, c: 0, l: "BW", tp: "3s down", q: "3s down, heel taps floor, knee tracks toes.", cat: "squat", ql: "absorb", mp: [2], lc: "MOD", pf: { adult: { l: "2x6-8", lc: "FULL" } } },
@@ -936,7 +936,7 @@ const DATA_BASIC = {
       pc: 32,
       pf: { adult: { mins: 25, note: "+3 min warm-up: calf raises 2×15, ankle rocks, A-skips, 2 build-up jogs. Link it: plant ahead, sink, drive up." } },
       ex: [
-        { o: "AJ", g: "B", ss: false, n: "Approach Jump", sp: { sheet: 3, col: 2, row: 0 }, s: 2, t: "3", u: "reps", r: 60, c: 3, l: "BW", tp: "Easy · stick 2s", q: "Plant, sink, small jump, land and freeze 2s.", cat: "jump", ql: "absorb", mp: [2, 3, 4, 6], lc: "FULL", spd: true, foot: "2", gate: "aj", pre: "aj_primer", iso: "split_iso", pf: { adult: { s: 2, t: "3", c: 3, r: 75, tp: "~90% effort", q: "Plant ahead, sink, then drive up through both legs.", lc: "MOD" } } },
+        { o: "AJ", g: "B", ss: false, n: "Approach Jump", sp: { sheet: 3, col: 2, row: 0 }, s: 2, t: "3", u: "reps", r: 60, c: 3, l: "BW", tp: "Easy · stick 2s", q: "Plant, sink, small jump, land and freeze 2s.", cat: "jump", ql: "bounce", mp: [2, 3, 4, 6], lc: "FULL", spd: true, foot: "2", gate: "aj", pre: "aj_primer", iso: "split_iso", pf: { adult: { s: 2, t: "3", c: 3, r: 75, tp: "~90% effort", q: "Plant ahead, sink, then drive up through both legs.", lc: "MOD" } } },
         { o: "T1", g: "B", ss: false, n: "Jump-and-Reach Test", sp: { sheet: 3, col: 2, row: 2 }, s: 1, t: "3+3", u: "reps", r: 90, c: 6, l: "BW", tp: "Best of 3", q: "A check, not a contest. Best of 3, rest fully.", cat: "jump", ql: "bounce", mp: [1, 2, 3, 4, 5, 6, 7, 8], lc: "FULL", spd: true, test: true, pf: { adult: { off: true, test: false } } },
         { o: "2A", g: "B", ss: false, n: "Pogo Hops", sp: { sheet: 2, col: 0, row: 0 }, s: 2, t: "10", u: "reps", r: 45, c: 10, l: "BW", tp: "Reactive", q: "Stiff knees, quick bounce off your toes.", md: "Instead of high bounces, keep the hops low and quiet.", cat: "plyo", ql: "bounce", mp: [5], lc: "MOD", pre: "pogo_primer", pf: { adult: { t: "8", c: 8, pre: null } } },
         { o: "3A", g: "C", ss: true, n: "Goblet Squat", sp: { sheet: 1, col: 0, row: 0 }, s: 2, t: "8", u: "reps", r: 0, c: 0, l: "6-10", tp: "3-2-1-0", q: "Sit low, pause 2s, drive up. 2-3 reps in tank.", cat: "squat", ql: "engine", mp: [4, 5], lc: "MOD" },
@@ -1652,7 +1652,7 @@ const DEMO_MATCH = [
   [/deadlift/i, ["Trap-Bar Deadlift"]],
   [/split squat/i, ["Split Squat"]],
   [/pull-through/i, ["Banded Hip Hinge Pull-Through"]],
-  [/swing/i, ["Russian Kettlebell Swing", "KB / DB RDL"]],
+  [/swing/i, ["Russian Kettlebell Swing"]],
   [/dead bug/i, ["Dead Bug"]],
   [/side plank/i, ["Side Plank"]],
   [/pallof/i, ["Band Pallof Press Hold"]],
@@ -1679,6 +1679,8 @@ const BW_MAP = {
   },
   hinge: {
     n: "Glute Bridge March",
+    ql: "engine",
+    mp: [5],
     md: "Instead of a deadlift, do a glute bridge march.",
     t: "8",
     u: "reps",
@@ -1712,6 +1714,8 @@ const BW_MAP = {
   },
   broad: {
     n: "Explosive Broad Jump to Stick",
+    ql: "bounce",
+    mp: [2, 5],
     md: "Instead of a swing, do a broad jump and stick it.",
     t: "5",
     u: "reps",
@@ -1728,6 +1732,8 @@ const BW_MAP = {
   },
   goodmorning: {
     n: "Single-Leg Bodyweight Good Morning",
+    ql: "engine",
+    mp: [5],
     md: "Instead of an RDL, do a single-leg good morning.",
     t: "8",
     u: "reps",
@@ -1761,6 +1767,8 @@ const BW_MAP = {
   },
   press: {
     n: "Tall-Kneeling Press-Out",
+    ql: "core",
+    mp: [],
     md: "Instead of a Pallof press, do a tall-kneeling press-out.",
     t: "10",
     u: "reps",
@@ -1778,6 +1786,8 @@ const BW_MAP = {
   },
   snap: {
     n: "In-Place Snap-Down to Stick",
+    ql: "absorb",
+    mp: [2],
     md: "Instead of a box drop, snap down in place and stick.",
     t: "5",
     u: "reps",
@@ -1803,3 +1813,61 @@ const BW_MATCH = [
   [/pallof/i, "press"],
   [/drop to stick/i, "snap"],
 ];
+
+/* ============================================================
+   Video Library (spec 08): hand-set tags per exercise. Everything else
+   (quality, type, P1–P8, where it appears, Modify lines, clips' track) is
+   derived in app.js libIndex() from the program data above.
+   Key = the exercise name exactly as the program uses it (n), or the
+   DEMO_MAP id for an extra (a demo no program row uses).
+   mg  = 1–3 MG keys, main first · eq = EQ keys ([] = no equipment), or
+   { advanced, basic } when the gear tracks differ · why = one line ≤ 90
+   chars (spec 06 purpose) · al = search aliases (lowercase) · clips =
+   [demoId, label] when one exercise has two implement clips · extra +
+   ql + mp only for extras.
+   ============================================================ */
+const MG = { calves: "Calves & Achilles", quads: "Quads & knees", glutes: "Glutes & hips", hams: "Hamstrings", core: "Core" };
+const EQ = { wall: "Wall", step: "Step or box", kb: "Kettlebell", db: "Dumbbell", band: "Band", trapbar: "Trap bar", ball: "Basketball", bar: "Pull-up bar" };
+/* Mechanical problems (spec 01 §4, spec 06 §1), athlete labels. */
+const MP = {
+  1: { n: "Speed control", t: "An approach speed you can still plant from" },
+  2: { n: "Brake", t: "Stop hard on the plant, mostly with the second leg" },
+  3: { n: "Plant ahead", t: "First foot lands well ahead of your hips" },
+  4: { n: "Sink low", t: "A lower bottom position before you rise" },
+  5: { n: "Drive up", t: "Push hard all the way up, not just fast" },
+  6: { n: "Either leg", t: "Either leg can plant, block or take off" },
+  7: { n: "With the ball", t: "Keep your power with the ball in your hands" },
+  8: { n: "Max height", t: "Regular all-out jumps so your body learns its max" },
+};
+const LIB = {
+  "Approach Jump": { mg: ["quads", "glutes", "calves"], eq: [], why: "The whole jump: long low last step, plant ahead, sink, drive up hard.", al: ["plant and stick", "plant and go", "footwork", "max touch", "rim touch", "jump and reach", "penultimate", "two foot"] },
+  "Approach Jump with Ball": { mg: ["quads", "glutes", "calves"], eq: ["ball"], why: "The same jump with the ball in your hands, like a gather to the rim.", al: ["ball gather", "gather", "dribble"] },
+  "1-Foot Approach Jump": { mg: ["glutes", "quads", "calves"], eq: [], why: "Layup-style take-off off one foot, trained on both legs.", al: ["one foot", "single leg jump", "layup take-off"] },
+  "1-Foot Gather Layup Jump": { mg: ["glutes", "quads", "calves"], eq: ["ball"], why: "One-foot take-off with the ball, like a game layup.", al: ["layup", "one foot with ball"] },
+  "Jump-and-Reach Test": { mg: ["quads", "glutes", "calves"], eq: ["wall"], why: "Measures reach and jump so you can see the centimetres you gain.", al: ["retest", "monthly check", "vertical", "measure"] },
+  "Pogo Hops": { mg: ["calves"], eq: [], why: "Springy ankles and a tougher Achilles from small, quick hops.", al: ["pogo", "ankle hops", "single-leg pogo"] },
+  "Rebound Jump": { mg: ["quads", "glutes", "calves"], eq: ["step"], why: "Land, sink a little, drive up again: power with a bend, not stiff legs.", al: ["box rebound", "depth jump", "drop jump"] },
+  "Drop to Stick": { mg: ["quads", "glutes"], eq: ["step"], why: "Teaches your legs to catch a landing with knees over toes.", al: ["box drop", "step drop", "landing"] },
+  "Single-Leg Lateral Bound to Stick": { mg: ["glutes", "quads", "calves"], eq: [], why: "One-leg landing control sideways, each leg.", al: ["lateral bound", "skater", "side jump"] },
+  "Slow Eccentric Step-Down (15-20 cm)": { mg: ["quads", "glutes"], eq: ["step"], why: "Slow one-leg lowering that builds braking strength safely.", al: ["step-down", "step down", "eccentric"] },
+  "Plant-Position Iso": { mg: ["quads", "glutes"], eq: [], why: "Holds the plant position low and strong.", al: ["split stance hold", "split iso", "plant hold"] },
+  "Wall Sit": { mg: ["quads"], eq: ["wall"], why: "A knee-friendly hold that loads the thigh and kneecap tendon.", al: ["wall squat", "single-leg wall sit"] },
+  "Bent-Knee Single-Leg Calf Isometric": { mg: ["calves"], eq: ["wall"], why: "Keeps the calf and Achilles strong with the knee bent.", al: ["calf hold", "soleus", "bent-knee calf hold"] },
+  "Heavy Slow Calf Raise": { mg: ["calves"], eq: ["step", "db"], why: "Slow, heavy raises that build Achilles tendon capacity.", al: ["calf raise", "achilles"] },
+  "Eccentric Calf Lower": { mg: ["calves"], eq: ["step"], why: "Slow lowering that toughens the Achilles.", al: ["heel drop", "eccentric calf", "calf lower"] },
+  "Goblet Squat": { mg: ["quads", "glutes"], eq: { advanced: ["kb"], basic: ["db"] }, why: "Strength at the bottom of the squat, paused so you can't bounce.", al: ["squat", "tempo squat"] },
+  "Deadlift": { mg: ["glutes", "hams", "quads"], eq: { advanced: ["trapbar", "kb"], basic: ["db"] }, why: "Hip and leg strength with a safe back position.", al: ["trap bar", "suitcase deadlift", "hinge"], clips: [["Trap-Bar Deadlift", "Trap bar"], ["Dumbbell Suitcase Deadlift", "Dumbbell"]] },
+  "Split Squat": { mg: ["quads", "glutes"], eq: ["step", "db"], why: "One-leg strength in a split stance, like the plant.", al: ["bulgarian", "rear-foot elevated", "lunge"] },
+  "Swing": { mg: ["glutes", "hams"], eq: { advanced: ["kb"], basic: ["db", "band"] }, why: "A fast hip snap, the same drive you use to jump.", al: ["kettlebell swing", "pull-through", "hip snap"], clips: [["Russian Kettlebell Swing", "Kettlebell"], ["Banded Hip Hinge Pull-Through", "Band"]] },
+  "Dead Bug": { mg: ["core"], eq: [], why: "Keeps your trunk steady while arms and legs move.", al: ["abs", "trunk"] },
+  "Side Plank": { mg: ["core", "glutes"], eq: [], why: "Side-trunk strength that keeps your hips level when you land.", al: ["plank", "obliques"] },
+  "Pallof Press Isometric Hold": { mg: ["core"], eq: ["band"], why: "Resists twisting so force passes from legs to the ball.", al: ["pallof", "anti-rotation"] },
+  "Glute Bridge March": { mg: ["glutes", "hams", "core"], eq: [], why: "Hip strength and pelvis control with no weights.", al: ["bridge", "glute bridge"] },
+  "Explosive Broad Jump to Stick": { mg: ["quads", "glutes", "calves"], eq: [], why: "Jump forward hard, then control the landing.", al: ["broad jump", "standing long jump"] },
+  "In-Place Snap-Down to Stick": { mg: ["quads", "glutes"], eq: [], why: "A fast drop into a strong landing position, no jump.", al: ["snap down", "snap-down"] },
+  "Tall-Kneeling Press-Out": { mg: ["core"], eq: [], why: "Trunk control while your arms push out.", al: ["press out", "kneeling press"] },
+  "Single-Leg Bodyweight Good Morning": { mg: ["hams", "glutes"], eq: [], why: "Hamstring and hip-hinge strength on one leg, no weights.", al: ["good morning"] },
+  "KB / DB RDL": { extra: true, ql: "engine", mp: [5], mg: ["hams", "glutes"], eq: ["kb", "db"], why: "Hamstring and hip-hinge strength with a weight.", al: ["romanian deadlift", "rdl"] },
+  "Single-Leg RDL": { extra: true, ql: "engine", mp: [5], mg: ["hams", "glutes"], eq: [], why: "One-leg hinge for hamstrings and balance.", al: ["single leg deadlift"] },
+  "Hanging Knee Raise": { extra: true, ql: "core", mp: [], mg: ["core"], eq: ["bar"], why: "Lower-abs strength from a hanging position.", al: ["knee raise", "hanging"] },
+};
