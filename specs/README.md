@@ -11,6 +11,7 @@ Numbered, in reading order. These are the source of truth for program content an
 | 05 | `05_ui_style_spec.md` | Approved 17 Dec 2026: black/gold UI, exercise art briefs, YouTube demo register, offline + install |
 | 06 | `06_exercise_evidence.md` | Reference 18 Dec 2026: purpose, mechanical problem and evidence basis for every exercise |
 | 07 | `07_approach_consolidation.md` | Approved and implemented 18 Dec 2026: one exercise per movement (≈50 names → 25), differences as Modify lines; amends 02–06 |
+| 08 | `08_video_library.md` | Draft · awaiting approval (18 Dec 2026): athlete-facing Video Library (Videos tab), search + filters by quality, muscle, equipment, type, P1–P8 |
 
 Rules
 - One topic per spec; new specs take the next number.

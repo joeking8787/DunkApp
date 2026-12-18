@@ -20,6 +20,7 @@ change the spec first (and get approval), then the code.**
 | `specs/05_ui_style_spec.md` | Black/gold UI tokens + screens, sprite-art briefs, YouTube demo register, offline/install (§8) | Approved |
 | `specs/06_exercise_evidence.md` | Purpose, mechanical problem (P1–P8) and evidence basis for every exercise; new exercises get a row first | Reference |
 | `specs/07_approach_consolidation.md` | **One exercise per movement**: merged catalogue (≈50 names → 25), Modify lines (`md`) for youth/adult/week/light-day/no-equipment; amends 02–06 | Approved · implemented |
+| `specs/08_video_library.md` | Athlete-facing **Video Library**: Videos tab, search, filters (quality, muscle, equipment, type, P1–P8, where), detail with video slot + guide + Modify lines; `LIB` tags | Draft · awaiting approval |
 
 `ARCHITECTURE.md` describes the **current** code. Where it differs from the specs, the specs describe the target.
 UX design canvas (screens + style tile): https://claude.ai/artifact/USwhaMpvjUQi6983EhpmP1
