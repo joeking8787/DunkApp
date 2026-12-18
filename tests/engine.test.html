@@ -637,6 +637,40 @@
     t("filter by P1–P8 and by Phase 1 week", D.libFilter(ly, { mp: [7] }).every((e) => e.mp.includes(7)) && names(D.libFilter(ly, { wk: 6 })).includes("Rebound Jump") && !names(D.libFilter(ly, { wk: 1 })).includes("Rebound Jump"));
   }
 
+  /* ---- spec 08 §6–7: Library screens are watch-only and safe ---- */
+  {
+    const V = D.views, html = (f) => { try { return f(); } catch (e) { return "THROW " + e.message; } };
+    fresh();
+    D.ui.lib = null;
+    D.ui.view = "library";
+    const lst = html(V.viewLibrary);
+    t("Library list renders 30 videos, grouped by quality", /30 videos/.test(lst) && (lst.match(/class="lib-sec"/g) || []).length === 4, lst.slice(0, 200));
+    t("Library filter sheet renders every group", ["Quality", "Muscle", "Equipment", "Type", "Fixes", "Where"].every((g) => html(V.libFilterSheet).includes(">" + g + "<")));
+    D.ui.lib.ent = "Approach Jump";
+    D.ui.view = "libent";
+    const ent = html(V.viewLibEntry);
+    t("Library detail: video slot, Modify lines, Max week gate, In your program", /id="pv"/.test(ent) && /Modify · Youth safety/.test(ent) && /Unlocks with Stage 5/.test(ent) && /data-act="libweek"/.test(ent), ent.slice(0, 200));
+    t("Library is watch-only (no Begin, set, kg or progression controls)", !/data-act="(begin|plset|plhold|kg|clean|touch|dot)"/.test(lst + ent));
+    t("jump entry shows the pain-check note; no Red banner when pain is not Red", /pain check comes first/.test(ent) && !/lib-red/.test(ent));
+    const td = (() => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); })();
+    fresh({ pain: { "P1-W1-Mon": { v: 6, d: td } } });
+    t("Pain Red today → jump entries show the Red banner", /lib-red/.test(html(V.viewLibEntry)));
+    D.ui.lib.ent = "Wall Sit";
+    t("Pain Red → no banner on a hold", !/lib-red/.test(html(V.viewLibEntry)));
+    fresh();
+    const onl = Object.getOwnPropertyDescriptor(Navigator.prototype, "onLine");
+    Object.defineProperty(navigator, "onLine", { configurable: true, get: () => false });
+    D.ui.lib.ent = "Approach Jump";
+    const off = html(V.viewLibEntry), offL = html(V.viewLibrary);
+    delete navigator.onLine;
+    if (onl) Object.defineProperty(Navigator.prototype, "onLine", onl);
+    t("offline: art + 'Video needs internet', guide still there, no iframe", /Video needs internet/.test(off) && /Setup/.test(off) && !/<iframe/.test(off) && /Offline · guides only/.test(offL));
+    D.ui.lib.ent = "Heavy Slow Calf Raise";
+    t("youth sees the Adults chip + youth alternative on an adult-only entry", /Adults only\. Youth/.test(html(V.viewLibEntry)));
+    D.ui.view = "home";
+    D.ui.lib = null;
+  }
+
   /* ---- regression: today's data is unchanged ---- */
   fresh();
   let same = true, bad = null;

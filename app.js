@@ -2495,14 +2495,59 @@
     }).join("");
     return `<div class="sh-h"><div><div class="eyebrow">Video Library</div><h2 class="sh-t">Filters</h2></div><button data-act="close" class="sh-x" aria-label="Close">${ic("close", 20)}</button></div><p class="text-xs text-ash">Pick any in a group; groups combine.</p>${groups}<div class="lib-fbar"><button data-act="libclear" class="btn-s">Clear all</button><button data-act="close" class="btn-p lib-show">Show ${libCount()}</button></div>`;
   }
+  const DAY_IX = (d) => DAYS.indexOf(d);
+  function libSessRows(e) {
+    const P1 = e.sessions.filter((x) => x.phase === "Phase 1").sort((a, b) => a.week - b.week || DAY_IX(a.day) - DAY_IX(b.day)),
+      P2 = e.sessions.filter((x) => x.phase === "Phase 2"),
+      rows = P1.map((x) => `<button data-act="libweek" data-w="${x.week}" class="lib-srow"><b>Week ${x.week} · ${esc(x.day)}</b><span>${esc(x.title)}</span>${ic("next", 14)}</button>`).concat(
+        P2.map((x) => `<button data-act="tab" data-v="program" class="lib-srow"><b>In-season · ${esc(x.sid.replace("P2-", "").replace("_", " "))}</b><span>${esc(x.title)}</span>${ic("next", 14)}</button>`),
+      );
+    const more = rows.length > 6 ? `<p class="text-xs text-ash lib-more">+ ${rows.length - 6} more</p>` : "";
+    return `<div class="lib-sess">${rows.slice(0, 6).join("")}</div>${more}`;
+  }
   function viewLibEntry() {
     const L = libUi(),
-      e = libIndex().find((x) => x.name === L.ent);
+      all = libIndex(),
+      e = all.find((x) => x.name === L.ent);
     if (!e) {
       ui.view = "library";
       return viewLibrary();
     }
-    return `<button data-act="libback" class="lnk">${ic("back", 14)} Video Library</button><h1 class="h1">${esc(e.short)}</h1>`;
+    const vs = videoSlot(e.ids, L.vk, e, e.short, "libvid", ""),
+      gid = vs.id && !isExpl(vs.id) ? vs.id : (e.ids.find((x) => !isExpl(x.id)) || {}).id,
+      g = (gid && DEMO_MAP[gid]) || {},
+      online = navigator.onLine !== false,
+      yt = vs.id && online ? `<a href="${esc(DEMO_MAP[vs.id].u)}" target="_blank" rel="noopener" class="yt-open">Open in YouTube ${ic("ext", 14)}</a>` : "";
+    const chips = [chip(esc(e.type))];
+    if (e.foot.length) chips.push(chip(e.foot.map((f) => f + "-foot").join(" / ")));
+    chips.push(chip(esc(eqTxt(e))));
+    if (e.adultOnly) chips.push(chip("Adults", "bg-gold/20 text-gold-hi"));
+    if (e.extra || e.where.includes("Extra")) chips.push(chip("Extra"));
+    const red = e.jump && redToday() ? `<div class="stop lib-red"><b>${ic("stop", 16)} Pain Red</b><span>No jumping until a physio clears you. Watch only.</span></div>` : "";
+    const swaps = all.filter((x) => x.swapFor.includes(e.name));
+    const mods = e.mds
+      .map((m) => `<p class="g-row g-mod"><b>Modify · ${esc(m.why)}</b>${esc(m.t)}${m.gate ? `<span class="lib-gate">${ic("lock", 12)} ${esc(MAX_GATE)}</span>` : ""}</p>`)
+      .join("");
+    const steps = g.r ? stepsOf(g.r) : [];
+    const guide =
+      mods +
+      (g.set ? `<p class="g-row"><b>Setup</b>${esc(g.set)}</p>` : "") +
+      (steps.length ? `<ol class="gsteps">${steps.map((t, n) => `<li><span>${n + 1}</span>${esc(t)}</li>`).join("")}</ol>` : "") +
+      (g.k ? `<p class="g-row g-key"><b>Key cue</b>${esc(g.k)}</p>` : "") +
+      (g.x ? `<p class="g-row g-not"><b>Avoid</b>${esc(g.x)}</p>` : "") +
+      (g.nx ? `<p class="g-row g-nx"><b>Next</b>${esc(g.nx)}</p>` : "");
+    const notes = [];
+    if (e.jump) notes.push(`${ic("info", 14)} In a workout, the pain check comes first.`);
+    if (e.adultOnly && prof() === "youth") notes.push(`${ic("info", 14)} Adults only. Youth: do the Bent-Knee Calf Hold instead.`);
+    const fixes = e.mp.length
+      ? `<h3 class="h3 mt-3">Fixes</h3><ul class="lib-mp">${e.mp.map((n) => `<li><b>P${n} ${esc(MP[n].n)}</b><span>${esc(MP[n].t)}</span></li>`).join("")}</ul>`
+      : "";
+    let inProg;
+    if (e.sessions.length) inProg = libSessRows(e);
+    else if (e.swapFor.length && e.mine) inProg = `<p class="text-sm text-bone2">Used instead of ${e.swapFor.map((n) => `<button data-act="libopen" data-n="${esc(n)}" class="lnk lnk-gold">${esc(shortN(n))}</button>`).join(", ")} in Bodyweight mode.</p>`;
+    else inProg = `<p class="text-sm text-ash">Not in your program right now.</p>`;
+    const qk = QUAL[e.ql] ? e.ql : "";
+    return `<div id="libHead"><button data-act="libback" class="lnk mb-2">${ic("back", 14)} Video Library</button></div><div id="pv" class="pv" data-k="${esc(e.name + "|" + vs.key)}">${vs.slot}${vs.tabs}${yt}</div><div id="libBody" class="lib-body">${qk ? `<div class="pl-q">${ic(qk, 14)}<span>${esc(QUAL[qk].n)}</span></div>` : ""}<h1 class="h1 lib-t">${esc(e.short)}</h1><div class="flex flex-wrap gap-1.5 mb-2">${chips.join("")}</div>${red}<p class="lib-why">${esc(e.why)}</p>${guide ? `<div class="lib-guide">${guide}</div>` : ""}${swaps.length ? `<p class="text-sm text-ash mt-2">No equipment? ${swaps.map((x) => `<button data-act="libopen" data-n="${esc(x.name)}" class="lnk lnk-gold">${esc(x.short)} ${ic("next", 12)}</button>`).join(" ")}</p>` : ""}${notes.map((n) => `<p class="lib-note">${n}</p>`).join("")}<h3 class="h3 mt-3">Works</h3><div class="pills">${e.mg.map((m) => `<span class="pill">${esc(MG[m])}</span>`).join("")}</div>${fixes}<h3 class="h3 mt-3">In your program</h3>${inProg}</div>`;
   }
 
   function viewSettings() {
@@ -2756,13 +2801,13 @@
                   : viewHome();
     // Player: keep the video playing when only the parts around it change (spec 05 §3.7).
     let kept = false;
-    const pv = v === "player" && $("#pv");
+    const pv = (v === "player" || v === "libent") && $("#pv");
     if (pv) {
       const tp = document.createElement("template");
       tp.innerHTML = html;
       const nv = tp.content.querySelector("#pv");
       if (nv && nv.dataset.k === pv.dataset.k) {
-        ["plTop", "plBody", "plBar", "plPause"].forEach((id) => {
+        (v === "player" ? ["plTop", "plBody", "plBar", "plPause"] : ["libHead", "libBody"]).forEach((id) => {
           const o = $("#" + id),
             n = tp.content.querySelector("#" + id);
           if (o && n) o.replaceWith(n);
@@ -3250,6 +3295,16 @@
         render();
         break;
       }
+      case "libvid":
+        libUi().vk = +d.k;
+        render(true);
+        break;
+      case "libweek":
+        ui.view = "program";
+        render();
+        ui.sheet = { type: "week", w: +d.w };
+        drawSheet();
+        break;
       case "libback": {
         const L = libUi();
         ui.view = L.back && L.back !== "libent" ? L.back : "library";
@@ -3549,7 +3604,7 @@
       seedSeason,
       forced,
       withAlt,
-      views: { viewHome, viewPlan, viewSettings, viewProgram, viewPlayer, weekSheet, gamesSheet, overrideSheet, holdsCard },
+      views: { viewHome, viewPlan, viewSettings, viewProgram, viewPlayer, weekSheet, gamesSheet, overrideSheet, holdsCard, viewLibrary, viewLibEntry, libFilterSheet },
       ui,
       getState: () => S,
       setState: (o) => {
