@@ -530,6 +530,7 @@ Side Plank, Tempo Squat, Glute Bridge March, Broad Jump to Stick, Max Jump entri
 ### 7.6 Guide rewrite and video audit (18 Dec 2026) · **Requested by the owner, implemented 18 Dec 2026**
 
 **Guide format** (every `DEMO_MAP` demo id and every `BW_MAP` entry; the Guide sheet shows them in this order):
+- **Modify · <reason>** (`md`, added by spec 07 §2, shown first and only when it applies): "Instead of …, …" for youth safety, adult, week, light day, no equipment or max week. One exercise per movement: these differences never get their own name or demo.
 - **Setup** (`set`): start position, distance, ball and body posture, one line.
 - **Today's approach** (speed drills only): `Stage n · label: STAGE_HOW[n]`, so the stage badge and the steps describe the same run-in.
 - **Steps** (`r`): 3–4 numbered steps, one physical action each, no parentheses or meta-notes.

@@ -19,7 +19,7 @@ change the spec first (and get approval), then the code.**
 | `specs/04_phase2_upgrade_spec.md` | Phase 2 in-season Micro A/B, practices, Max weeks, overrides + log, Holds routine | Approved · implemented |
 | `specs/05_ui_style_spec.md` | Black/gold UI tokens + screens, sprite-art briefs, YouTube demo register, offline/install (§8) | Approved |
 | `specs/06_exercise_evidence.md` | Purpose, mechanical problem (P1–P8) and evidence basis for every exercise; new exercises get a row first | Reference |
-| `specs/07_approach_consolidation.md` | One Approach Jump family (whole movement, constraints) replaces the approach part-drills; amends 02–06 | Merge approved · plan awaiting go |
+| `specs/07_approach_consolidation.md` | **One exercise per movement**: merged catalogue (≈50 names → 25), Modify lines (`md`) for youth/adult/week/light-day/no-equipment; amends 02–06 | Principle approved · build awaiting go |
 
 `ARCHITECTURE.md` describes the **current** code. Where it differs from the specs, the specs describe the target.
 UX design canvas (screens + style tile): https://claude.ai/artifact/USwhaMpvjUQi6983EhpmP1
@@ -123,8 +123,9 @@ DunkApp/                 ← repo root = what GitHub Pages serves
 - **Safety logic:** 0–10 pain check auto-prompts before any jump exercise (`c > 0`); Amber (3–4) −50% contacts + extra holds;
   Red (≥5 or limp) = no jumping/sprinting/deep knee flexion until cleared by a physio; growth ≥ 0.5 cm/month → −35% contacts.
   Profiles and the engine layer on top. They never remove these.
+- **One exercise per movement** (spec 07): same end-to-end movement + same video = one exercise, one name, one demo. Profile, week, gear track, dose, height, load, speed, effort and engine scaling go in a Modify line (`md`: "Instead of …, …"), never a new name.
 - **Cues** (`q`) under 60 characters. Every `DEMO_MATCH` id must exist in `DEMO_MAP`.
-- **Guides** (spec 05 §7.6): Setup · 3–4 steps (one action each, no meta-notes) · Key cue · Avoid; progression rules go in `nx` ("Next"), never in the steps.
+- **Guides** (spec 05 §7.6): Modify (when it applies) · Setup · 3–4 steps (one action each, no meta-notes) · Key cue · Avoid; progression rules go in `nx` ("Next"), never in the steps.
 - Markup is built in `app.js` strings: keep every utility class in `styles.css`, even ones that look unused.
 
 ---
@@ -133,7 +134,7 @@ DunkApp/                 ← repo root = what GitHub Pages serves
 
 - **Exercise fields:** `ql` quality · `mp` mechanical problems solved · `lc` load class · `pre`/`iso` scaled variants ·
   `pf` profile overrides · `spd` uses speed stage · `ball` · `foot` "1"/"2" · `sl` single-leg contacts · `max` + `mx` gated max version ·
-  `touch` logs best touch · `test` renders the test form · `wk` week overrides · `alt` odd/even-week alternation (Phase 2) · `gate`.
+  `touch` logs best touch · `md` Modify line (spec 07) · `test` renders the test form · `wk` week overrides · `alt` odd/even-week alternation (Phase 2) · `gate`.
 - **Session fields:** `title` (day job), `theme` (week name), `stageCap`.
 - **State (inside the existing JSON):** `settings.profile` (`youth`|`adult`, default youth), `settings.games` / `gameDates` / `noGame`,
   `settings.practices` / `practiceDates` / `noPractice`, `stage`, `clean`, `ran` (engine ceiling a session started at), `tests`, `touches`, `overrideLog`, pain `loc`
@@ -155,7 +156,7 @@ DunkApp/                 ← repo root = what GitHub Pages serves
   `Demo | Explainer` switch when an explainer exists, offline → exercise art + Guide); **one primary button** that names the next action (`Set done` · `Start hold` · `Stop` ·
   `Skip rest` · `Next exercise` · `Finish workout`; locks keep their own labels); workout clock + pause in the header, segmented progress bar
   (tap or swipe to move); big target as the hero, a countdown ring only while holding or resting; rest is automatic and prescribed
-  (Skip / +15s only, no rest picker); "On court" line and Skip exercise live in the Guide sheet; progression tap after Plant & Stick / Plant & Go;
+  (Skip / +15s only, no rest picker); "On court" line and Skip exercise live in the Guide sheet; progression tap after Approach Jump (spec 07; today Plant & Stick / Plant & Go);
   best-touch input after Max Touch; screen wake lock + vibration where supported.
 - **Visual direction:** dark, black + translucent glass + gold trim. Inspired by the look of a premium basketball academy app,
   with no third-party names or logos.

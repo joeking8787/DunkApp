@@ -4,6 +4,8 @@
 **Status:** Approved 17 Dec 2026 (see §7). Implemented 17 Dec 2026 (§6.5 steps 1–6; build decisions in §7.4).
 **Date:** 17 Dec 2026
 
+> **Amended by spec 07 (18 Dec 2026): one exercise per movement.** Exercise names in this spec that §3 of spec 07 merges (e.g. Approach Footwork, Plant & Stick, Plant & Go, Sub-Max / 2-Foot Approach Jump & Reach → **Approach Jump**; Ball Gather drills → **Approach Jump with Ball**) are one exercise; youth, adult, week, light-day and no-equipment differences become a **Modify line** (`md`), not a new name. Micro A = Approach Jump (alt + max weeks); Micro B = Approach Jump with Ball + 1-Foot Approach Jump. The adult Achilles rule scales Approach Jump to sub-max; the monthly check replaces Approach Jump. The session tables below are rewritten when spec 07 is built; until then spec 07 §3–§4 is the reference for names.
+
 ---
 
 ## 0. Summary

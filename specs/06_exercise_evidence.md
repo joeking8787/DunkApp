@@ -146,6 +146,7 @@ and the citation check in §5.2. Nothing here changes §2 until a row is approve
 - **Open:** ask a certified strength & conditioning coach (e.g. CSCS) or a sports physiotherapist to review §2, especially youth doses,
   box heights and the single-leg contact cap. Record their changes here.
 - **Open:** verify the §4 "added" references (DOIs) before release.
+- **Decided 18 Dec 2026 (spec 07):** one exercise per movement. §2 rows for merged names (spec 07 §3) collapse into one row per exercise when spec 07 is built; a variant that only changes dose, height, load, speed, effort, profile or gear track is a Modify line, not a new row.
 - **Decided 18 Dec 2026:** proposals A–H are **not adopted**; the program keeps its current exercises. They did not materially add to the jump program.
   D (dot drills / mini-hurdle hops) was the closest call: its sideways ankle control is already covered by Single-Leg Lateral Bound to Stick and the pogos,
   and every extra hop would spend the youth single-leg contact budget (≈ 40/session) and tendon load. §5 stays as a record of the review.
