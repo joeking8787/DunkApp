@@ -108,9 +108,43 @@ Added 18 Dec 2026 (well-known papers cited from memory; **check each reference b
 - **Lloyd**: Lloyd RS, Faigenbaum AD, et al. Position statement on youth resistance training: the 2014 International Consensus. Br J Sports Med. 2014;48(7):498–505.
 - **Reed**: Reed CA, et al. The role of core stability in athletic function. Sports Med. 2012;42(8):697–706.
 
-## 5. Decisions
+## 5. Proposed additions (18 Dec 2026) · **Under review: not approved, not in `data.js`**
+
+Submitted by the owner. Each row keeps the proposal and adds a **review** against the program rules (CLAUDE.md §1–§5, spec 02 §8)
+and the citation check in §5.2. Nothing here changes §2 until a row is approved and the matching block spec (02 / 03 / 04) is updated.
+
+### 5.1 Proposals
+
+| # | Replaces / adds to | Proposed exercise | KB / DB variant | Bodyweight variant | P | Basis (proposed → reviewed) | Review |
+|---|---|---|---|---|---|---|---|
+| A | Sub-Max / 2-Foot Approach Jump & Reach (2.1) | **Seated box jump** from an 18 in (46 cm) box, then the approach jump | Light DBs at sides for the seated jump | Seated static-start 2-foot jump: sit 2 s, jump without rocking back | 1, 3, 4, 5 | R-target + J → **J** | Useful as a concentric-start drill (P5). The proposed rationale is wrong: a seated jump has no penultimate step or plant, so it can't train P1/P3 "from the plant". Keep as an *add-on* before approach jumps, **not a replacement** (the approach jump is the only drill that trains the whole Liu chain). Source is coaching practice (PJF Performance), not research. |
+| B | Max Rim/Target Touch (2.1) | **Band-assisted overspeed approach jumps** (overhead band, ~10–15 % unloading) | — | Slight-decline approach jump or 2-step max-speed approach | 1, 5, 8 | R-direct + R-target → **J** | Triphasic Training is a coaching book, not a trial. The "minimal ground contact" focus **conflicts** with the program rule: contact time did not predict height, average force did (Liu; CLAUDE.md §1). Needs an overhead anchor most athletes lack. **Not for youth.** Adult option only, and only if cued "drive hard", not "be quick". |
+| C | Low Box / Step Rebound Jump (2.2) | **Drop jump with individual height** (test drop heights, keep the best jump height or RSI) | — | Drop from household/court steps 15–40 cm, max rebound | 2, 5 | R-direct (supported) | Testing for the best drop height is supported (Byrne 2010; Lees & Fahmi 1994). Corrections: Byrne found the **max-jump-height method** best for reactive strength (the RSI method also helped CMJ). **Youth cap stays ≤ 20 cm** (CLAUDE.md §2), so the height test applies to adults (≤ 40 cm). The "< 250 ms contact" target belongs to this reactive drill only, never to approach jumps. |
+| D | Ankle Pogo Hops (2.2) | **Dot drills and mini-hurdle hops** (multi-direction, 1- and 2-foot) | — | Tape 4-corner dot hops; lateral/diagonal line hops | 2, 5, 6 | R-direct + J → **R-direct (plyometrics, general) + J** | Reasonable: adds sideways ankle control that basketball needs. Count every hop as a contact (pain gate, Amber −50 %, youth single-leg cap ≈ 40). Add, keep low-amplitude pogos for Block 1 youth. |
+| E | Russian KB / DB Swing, Pull-Through (2.3) | **Loaded jump squat** (trap bar 20–40 % 1RM; bar speed 0.75–1.0 m/s) | DB jump squat (DBs at sides) or goblet jump squat | Countermovement jump with full arm swing | 4, 5 | R-direct (Cormie 2011) | Supported for power (Cormie). Changes needed: the app has no 1RM test or bar-speed device, so prescribe by **light load + RPE** (e.g. DBs 10–20 % body weight). **Adults and Block 2+ only**; youth use the bodyweight CMJ. Landings count as contacts (pain gate). |
+| F | KB / DB RDL, Single-Leg RDL (2.3) | **Nordic hamstring lower** (with RDL) | 4 s-lowering single-leg RDL + DB hip thrust | Partner-anchored Nordic or slider/sock hamstring curl | 2, 5 | J → R-direct → **R-direct (moderate)** | Potosí-Moya 2025 (quasi-experimental, 7 weeks) found vertical jump 42.4 → 45.8 cm, basketball included. It did **not** measure fascicle length (that claim needs another source). Very sore at first: start 1–2 sets × 3–5, never within 48 h of a game. Youth: slider curl version only. |
+| G | Strength + plyo blocks (2.2–2.3) | **Complex / contrast pairs**: heavy lift (80–90 % 1RM) → 3–4 min → max approach jump | Heavy goblet squat or DB split squat (3–5 reps) → 3 min → max approach jump | 5 s max towel isometric squat → 3 min → max approach jump | 2, 4, 5, 8 | R-direct | Supported for basketball (Kambitta Valappil 2025: 7 RCTs, jump and change-of-direction gains, **high heterogeneity**). The "+5.0 vs +2.2 vs +2.0 cm" figures **could not be found** in that review; drop them. The max jump inside each pair is a **Max Touch**: it must keep the Max gates (Wk 7+, Stage 5, Pain Green, no deload, FULL day) and youth ≤ 1 max session/week. Heavy % 1RM: adults only. |
+| H | Bilateral / Single-Leg Wall Sit (2.4) | **Overcoming isometric pull or squat** at 135–145° knee angle | Trap-bar / DB iso pull against pins or straps | Towel / sheet iso deadlift, 3–5 s max | 3, 4, 5 | R-direct → **J (weak)** | The cited study is Shiba et al. **2023** (case series, 11 players) and it found **no significant correlation** between pull strength and jump height. Wall sits stay: they are the patellar-tendon safety hold (Rio), not a strength test. Add the towel pull as an optional adult strength hold if wanted; don't replace. |
+
+### 5.2 Citation check (18 Dec 2026, web search)
+
+| Key as proposed | Result | Use as |
+|---|---|---|
+| Wang-2025 | **Author wrong.** Kambitta Valappil et al. The effects of complex training on performance variables in basketball players: a systematic review and meta-analysis. Front Sports Act Living. 2025. doi:10.3389/fspor.2025.1669334 | **Valappil-2025** |
+| Frontiers-2026 | Found. Standalone plyometric training in basketball players: a meta-analytic comparison of CMJ, squat jump and sprint. Front Physiol. 2026. doi:10.3389/fphys.2026.1747487 (CMJ g = 0.77; little sprint transfer) | **Plyo-2026** |
+| Applied-Sci-2025 | Found. Potosí-Moya V, Paredes-Gómez R, Calero-Morales S. Effects of Nordic exercises on hamstring strength and vertical jump performance in lower limbs across different sports. Appl Sci. 2025;15(10):5651. Quasi-experimental | **Potosi-Moya-2025** |
+| Ripley | **Not found** (author, title or journal may be wrong). Not used until located | — |
+| Byrne | Found. J Strength Cond Res. 2010;24(8):2050–2055. doi:10.1519/JSC.0b013e3181d8eb03 | **Byrne** |
+| Lees | Known paper (Ergonomics 1994;37(1):141–148); not re-checked online | **Lees** |
+| Cormie | Known paper (Sports Med 2011;41(2):125–146); not re-checked online | **Cormie** |
+| IUSCA-2024 | **Year and finding wrong.** Shiba, Yamase, Enoki. The relationship between simple isometric mid-thigh pull and jumping abilities: a case series study. Int J Strength Cond. **2023**. No significant correlation with jump measures | **Shiba-2023** (does not support row H) |
+| Dietz | Book: Dietz C, Peterson B. Triphasic Training. 2012. Coaching source, not research | **Dietz** (J) |
+| PJF | Coaching practice (PJF Performance); no published protocol | **PJF** (J) |
+
+## 6. Decisions
 
 - **Open:** ask a certified strength & conditioning coach (e.g. CSCS) or a sports physiotherapist to review §2, especially youth doses,
   box heights and the single-leg contact cap. Record their changes here.
 - **Open:** verify the §4 "added" references (DOIs) before release.
+- **Open:** owner to approve or reject proposals A–H in §5.1 (with the review changes). Approved rows move into §2 and the matching block spec before any `data.js` change.
 - **Rule:** a new exercise gets a row in §2 (purpose, P, basis, source) before it goes into `data.js`.
