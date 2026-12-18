@@ -19,6 +19,7 @@ change the spec first (and get approval), then the code.**
 | `specs/04_phase2_upgrade_spec.md` | Phase 2 in-season Micro A/B, practices, Max weeks, overrides + log, Holds routine | Approved · implemented |
 | `specs/05_ui_style_spec.md` | Black/gold UI tokens + screens, sprite-art briefs, YouTube demo register, offline/install (§8) | Approved |
 | `specs/06_exercise_evidence.md` | Purpose, mechanical problem (P1–P8) and evidence basis for every exercise; new exercises get a row first | Reference |
+| `specs/07_approach_consolidation.md` | One Approach Jump family (whole movement, constraints) replaces the approach part-drills; amends 02–06 | Merge approved · plan awaiting go |
 
 `ARCHITECTURE.md` describes the **current** code. Where it differs from the specs, the specs describe the target.
 UX design canvas (screens + style tile): https://claude.ai/artifact/USwhaMpvjUQi6983EhpmP1
