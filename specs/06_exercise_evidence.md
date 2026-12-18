@@ -108,7 +108,7 @@ Added 18 Dec 2026 (well-known papers cited from memory; **check each reference b
 - **Lloyd**: Lloyd RS, Faigenbaum AD, et al. Position statement on youth resistance training: the 2014 International Consensus. Br J Sports Med. 2014;48(7):498–505.
 - **Reed**: Reed CA, et al. The role of core stability in athletic function. Sports Med. 2012;42(8):697–706.
 
-## 5. Proposed additions (18 Dec 2026) · **Under review: not approved, not in `data.js`**
+## 5. Proposed additions (18 Dec 2026) · **Not adopted (owner decision, 18 Dec 2026)**
 
 Submitted by the owner. Each row keeps the proposal and adds a **review** against the program rules (CLAUDE.md §1–§5, spec 02 §8)
 and the citation check in §5.2. Nothing here changes §2 until a row is approved and the matching block spec (02 / 03 / 04) is updated.
@@ -146,5 +146,7 @@ and the citation check in §5.2. Nothing here changes §2 until a row is approve
 - **Open:** ask a certified strength & conditioning coach (e.g. CSCS) or a sports physiotherapist to review §2, especially youth doses,
   box heights and the single-leg contact cap. Record their changes here.
 - **Open:** verify the §4 "added" references (DOIs) before release.
-- **Open:** owner to approve or reject proposals A–H in §5.1 (with the review changes). Approved rows move into §2 and the matching block spec before any `data.js` change.
+- **Decided 18 Dec 2026:** proposals A–H are **not adopted**; the program keeps its current exercises. They did not materially add to the jump program.
+  D (dot drills / mini-hurdle hops) was the closest call: its sideways ankle control is already covered by Single-Leg Lateral Bound to Stick and the pogos,
+  and every extra hop would spend the youth single-leg contact budget (≈ 40/session) and tendon load. §5 stays as a record of the review.
 - **Rule:** a new exercise gets a row in §2 (purpose, P, basis, source) before it goes into `data.js`.
