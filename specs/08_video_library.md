@@ -1,6 +1,6 @@
 # 08 · Video Library
 
-**Status:** Draft 18 Dec 2026 · **approved by owner 18 Dec 2026** ("Approve all proposals as written, build it"): D1–D9 as proposed.
+**Status:** Draft 18 Dec 2026 · **approved by owner 18 Dec 2026** ("Approve all proposals as written, build it"): D1–D9 as proposed · **built 18 Dec 2026** (§13 build record).
 **Builds on:** spec 05 §3.7 (video slot), §7.6 (guide format), §8 (offline) · spec 06 (purpose, P1–P8) · spec 07 (one exercise per movement, Modify lines).
 **Replaces for athletes:** nothing. `tests/videos.html` stays a dev page (§8).
 
@@ -298,3 +298,22 @@ links from Program Map and week sheet, Player unchanged.
 | D7 | Youth see adult-only entries | Yes, with an **Adults** chip and the youth alternative (watch-only, no risk). |
 | D8 | Muscle groups | Five: Calves & Achilles · Quads & knees · Glutes & hips · Hamstrings · Core. |
 | D9 | Per-athlete Modify lines | Show only the athlete's profile and gear track; no "show all versions" toggle. |
+
+## 13. Build record (18 Dec 2026)
+Built in commits `spec08 §4` … `spec08 §9`. Where the build differs from the draft above, the build wins and this list is the reference:
+- **Type is derived, not hand-set:** `test` → Test; any `c > 0` → Jump; every row in seconds (`u: "sec"`) → Hold; else Strength.
+  So **Tall-Kneeling Press-Out** is Strength (reps), not Hold as §5.2 said; Dead Bug, Glute Bridge March and the extras are Strength.
+- **Entry keys are the program's names** (e.g. *Slow Eccentric Step-Down (15-20 cm)*, *Bent-Knee Single-Leg Calf Isometric*,
+  *Pallof Press Isometric Hold*, *Explosive Broad Jump to Stick*); the list shows them without the bracket part, as the Player does.
+- **Adult Approach Jump line:** the Achilles sub-max rule is runtime logic, not a data `md`, so the Library adds it for adults as
+  *Modify · Adult: Instead of a hard drive, a smooth jump at about 80% if your Achilles is stiff (3+).*
+- **Light-day lines** come from each row's `pre`/`iso` variant, so Approach Jump can show two (Primer ~70 %, sub-max ~80 %).
+- **Plant-Position Iso** equipment is "No equipment" (Block 2 dumbbells are a Modify line), as in §5.1.
+- **Links (§8):** the Guide sheet only opens inside the Player today, so its "Open in Video Library" link shows only when no workout is
+  running; the finish screen lists the session's exercises under "Watch again". Quality meters on the Program Map are buttons.
+- **Video slot:** `videoSlot()` is shared; the Player's clip switch grew to any number of tabs (`pv-tabs` grid columns auto).
+- `tests/videos.html`: each card shows its Library entry and tags; the stale "3-Step Approach Max Jump" reference (spec 07 dropped it) is gone.
+- Tests: `data.test.html` 39/39 (9 new: Library entry per name, entry is program or extra, demo ownership, explainers, ids resolve,
+  tag values, one quality per exercise, BW swap ql/mp, MP labels); `engine.test.html` 278/278 (30 new: index, Modify lines per profile,
+  clips per track, search, filters, list/sheet/detail render, watch-only, Pain Red banner, offline, adult-only note).
+  Checked at 375 px: list, search typing, filter sheet, detail (Approach Jump, Deadlift clip switch), Program Map meters, week-sheet link.

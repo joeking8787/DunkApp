@@ -20,7 +20,7 @@ change the spec first (and get approval), then the code.**
 | `specs/05_ui_style_spec.md` | Black/gold UI tokens + screens, sprite-art briefs, YouTube demo register, offline/install (§8) | Approved |
 | `specs/06_exercise_evidence.md` | Purpose, mechanical problem (P1–P8) and evidence basis for every exercise; new exercises get a row first | Reference |
 | `specs/07_approach_consolidation.md` | **One exercise per movement**: merged catalogue (≈50 names → 25), Modify lines (`md`) for youth/adult/week/light-day/no-equipment; amends 02–06 | Approved · implemented |
-| `specs/08_video_library.md` | Athlete-facing **Video Library**: Videos tab, search, filters (quality, muscle, equipment, type, P1–P8, where), detail with video slot + guide + Modify lines; `LIB` tags | Approved · building |
+| `specs/08_video_library.md` | Athlete-facing **Video Library**: Videos tab, search, filters (quality, muscle, equipment, type, P1–P8, where), detail with video slot + guide + Modify lines; `LIB` tags | Approved · implemented |
 
 `ARCHITECTURE.md` describes the **current** code. Where it differs from the specs, the specs describe the target.
 UX design canvas (screens + style tile): https://claude.ai/artifact/USwhaMpvjUQi6983EhpmP1
@@ -126,6 +126,7 @@ DunkApp/                 ← repo root = what GitHub Pages serves
   Profiles and the engine layer on top. They never remove these.
 - **One exercise per movement** (spec 07): same end-to-end movement + same video = one exercise, one name, one demo. Profile, week, gear track, dose, height, load, speed, effort and engine scaling go in a Modify line (`md`: "Instead of …, …"), never a new name.
 - **Cues** (`q`) under 60 characters. Every `DEMO_MATCH` id must exist in `DEMO_MAP`.
+- **Video Library** (spec 08): every program exercise name has a `LIB` entry, every `DEMO_MAP` id belongs to exactly one entry, one quality per exercise. The Library is watch-only: it never starts, logs or unlocks work.
 - **Guides** (spec 05 §7.6): Modify (when it applies) · Setup · 3–4 steps (one action each, no meta-notes) · Key cue · Avoid; progression rules go in `nx` ("Next"), never in the steps.
 - Markup is built in `app.js` strings: keep every utility class in `styles.css`, even ones that look unused.
 
@@ -150,7 +151,7 @@ DunkApp/                 ← repo root = what GitHub Pages serves
 - **Home** (one screen, no scroll): athlete + track pill, Pain pill, **tappable week strip** (week number, theme, quality icons) → Program Map;
   one Today card with the day's job, a one-line "why today", the four quality rows (exercises listed under each), minutes, Begin/Resume.
   When the engine scales a session the card says why ("Game tomorrow · Primer version") and offers the override.
-- **Program Map** (replaces the old Progress tab; nav = `Home · Program · Settings`): sessions done, four quality meters,
+- **Program Map** (replaces the old Progress tab; nav = `Home · Program · Videos · Settings`): sessions done, four quality meters,
   all weeks with themes and unlock milestones, dunk gap and best touch; week detail sheet with "what changes / on court"; in season,
   game ●, practice ◐ and session ★ icons.
 - **Player (spec 05 §3.6–3.7):** one exercise per screen; **demo video always on screen** under the header (Demo autoplays muted and loops,
