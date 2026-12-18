@@ -9,6 +9,7 @@ Numbered, in reading order. These are the source of truth for program content an
 | 03 | `03_block2_upgrade_spec.md` | Approved 17 Dec 2026: Block 2, speed stages 4–5, Max Touch, Wk 8 retest |
 | 04 | `04_phase2_upgrade_spec.md` | Approved 17 Dec 2026: in-season Micro A/B, practices, Max weeks, overrides + log |
 | 05 | `05_ui_style_spec.md` | Approved 17 Dec 2026: black/gold UI, exercise art briefs, YouTube demo register, offline + install |
+| 06 | `06_exercise_evidence.md` | Reference 18 Dec 2026: purpose, mechanical problem and evidence basis for every exercise |
 
 Rules
 - One topic per spec; new specs take the next number.

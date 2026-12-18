@@ -18,6 +18,7 @@ change the spec first (and get approval), then the code.**
 | `specs/03_block2_upgrade_spec.md` | Block 2 (Wks 5–8), speed stages 4–5, gated Max Touch, Wk 8 retest | Approved |
 | `specs/04_phase2_upgrade_spec.md` | Phase 2 in-season Micro A/B, practices, Max weeks, overrides + log, Holds routine | Approved · implemented |
 | `specs/05_ui_style_spec.md` | Black/gold UI tokens + screens, sprite-art briefs, YouTube demo register, offline/install (§8) | Approved |
+| `specs/06_exercise_evidence.md` | Purpose, mechanical problem (P1–P8) and evidence basis for every exercise; new exercises get a row first | Reference |
 
 `ARCHITECTURE.md` describes the **current** code. Where it differs from the specs, the specs describe the target.
 UX design canvas (screens + style tile): https://claude.ai/artifact/USwhaMpvjUQi6983EhpmP1
