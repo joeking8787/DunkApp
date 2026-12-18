@@ -2017,6 +2017,26 @@
     if (ex.u === "sec") return { act: "plhold", t: "Start hold" };
     return { act: "plset", t: !others && left === 1 ? "Finish workout" : "Set done" };
   }
+  /* Video slot (spec 05 §3.7, shared with the Video Library, spec 08 §7.3): 16:9 embed, the Demo autoplays muted
+     and loops, the Explainer waits for a tap; offline or no link → the exercise art (+ a message when offline).
+     clips = [{ id, lab }] · k = selected clip · e = exercise (for the art) · act = tab action · offBtn = button under the offline message. */
+  function videoSlot(clips, k, e, name, act, offBtn) {
+    const vids = clips.filter((c) => DEMO_MAP[c.id] && DEMO_MAP[c.id].u),
+      vk = Math.max(0, Math.min(k | 0, vids.length - 1)),
+      vidId = vids[vk] ? vids[vk].id : "",
+      yid = vidId ? ytId(DEMO_MAP[vidId].u) : null,
+      online = navigator.onLine !== false;
+    let slot;
+    if (yid && online)
+      slot = `<div class="yt-wrap"><iframe src="${ytSrc(vidId, !isExpl(vidId))}" title="${esc(name)} ${isExpl(vidId) ? "explainer" : "demo"}" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe></div>`;
+    else
+      slot = `<div class="pv-art">${thumb(e, 1)}${yid ? `<div class="pv-msg"><b>Video needs internet</b><span>The Guide works offline.</span>${offBtn || ""}</div>` : ""}</div>`;
+    const tabs =
+      vids.length > 1
+        ? `<div class="pv-tabs" role="tablist">${vids.map((x, j) => `<button data-act="${act}" data-k="${j}" role="tab" aria-selected="${j === vk}" class="pv-tab${j === vk ? " pv-tab-on" : ""}">${esc(x.lab)}</button>`).join("")}</div>`
+        : "";
+    return { slot, tabs, vk, id: vidId, key: [vidId, online ? 1 : 0].join("|") };
+  }
   function viewPlayer() {
     const pl = ui.pl,
       def = pl && runDef(pl.sid);
@@ -2097,21 +2117,17 @@
       pl.vk = 0;
       pl.vkAt = pl.idx;
     }
-    const vids = ids.filter((id) => DEMO_MAP[id].u),
-      vk = Math.max(0, Math.min(pl.vk | 0, vids.length - 1)),
-      vidId = vids[vk] || "",
-      yid = vidId ? ytId(DEMO_MAP[vidId].u) : null,
-      online = navigator.onLine !== false,
-      vkey = [sid, pl.idx, vidId, online ? 1 : 0].join("|");
-    let slot;
-    if (yid && online)
-      slot = `<div class="yt-wrap"><iframe src="${ytSrc(vidId, !isExpl(vidId))}" title="${esc(shortN(i.name))} ${isExpl(vidId) ? "explainer" : "demo"}" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe></div>`;
-    else
-      slot = `<div class="pv-art">${thumb(ex, 1)}${yid ? `<div class="pv-msg"><b>Video needs internet</b><span>The Guide works offline.</span><button data-act="guide" class="pbtn">${ic("info", 14)} Guide</button></div>` : ""}</div>`;
-    const tabs =
-      vids.length > 1
-        ? `<div class="pv-tabs" role="tablist">${vids.map((x, j) => `<button data-act="plvid" data-k="${j}" role="tab" aria-selected="${j === vk}" class="pv-tab${j === vk ? " pv-tab-on" : ""}">${isExpl(x) ? "Explainer" : "Demo"}</button>`).join("")}</div>`
-        : "";
+    const vs = videoSlot(
+      ids.map((id) => ({ id, lab: isExpl(id) ? "Explainer" : "Demo" })),
+      pl.vk,
+      ex,
+      shortN(i.name),
+      "plvid",
+      `<button data-act="guide" class="pbtn">${ic("info", 14)} Guide</button>`,
+    );
+    const slot = vs.slot,
+      tabs = vs.tabs,
+      vkey = [sid, pl.idx, vs.key].join("|");
     const pills = `${canBw ? `<button data-act="bw" class="pbtn${ex.bwd ? " pbtn-on" : ""}">BW</button>` : ""}<button data-act="guide" class="pbtn">${ic("info", 14)} Guide</button>`;
     const prog = def.ex
       .map((e, j) => {
