@@ -1,5 +1,7 @@
 # 07 · One Exercise per Movement: Consolidation and Modify Lines
 
+> **Amended by spec 09 (18 Dec 2026): no form-only drills.** Plant-Position Iso, Drop to Stick and In-Place Snap-Down to Stick are retired; every skill rep is the whole jump (see `09_no_form_only_drills.md`).
+
 **Status:** Principle and approach merge approved by owner 18 Dec 2026 · **built 18 Dec 2026** (owner: "Build it"). §7 lists where the build differs from the first draft.
 **Amends:** specs 02, 03, 04 (exercise names in the session tables), 05 §7.6 (guide format), 06 (§2 rows).
 Where those specs name an exercise listed in the left column of §3, read the right column.

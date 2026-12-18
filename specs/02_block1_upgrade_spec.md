@@ -4,6 +4,8 @@
 **Status:** Proposal, decisions applied 17 Dec 2026 (see §7). No app code changed.
 **Date:** 17 Dec 2026
 
+> **Amended by spec 09 (18 Dec 2026): no form-only drills.** Plant-Position Iso, Drop to Stick and In-Place Snap-Down to Stick are retired; every skill rep is the whole jump (see `09_no_form_only_drills.md`).
+
 > **Amended by spec 07 (18 Dec 2026): one exercise per movement.** Exercise names in this spec that §3 of spec 07 merges (e.g. Approach Footwork, Plant & Stick, Plant & Go, Sub-Max / 2-Foot Approach Jump & Reach → **Approach Jump**; Ball Gather drills → **Approach Jump with Ball**) are one exercise; youth, adult, week, light-day and no-equipment differences become a **Modify line** (`md`), not a new name. The §4.1 progression gate applies to the last **Approach Jump** set (`gate: "aj"`), not Plant & Stick. **Built 18 Dec 2026:** names and o-codes in the tables below are pre-merge history; spec 07 §3 (names) and §4 (approach rows) plus `data.js` are the reference.
 
 ---

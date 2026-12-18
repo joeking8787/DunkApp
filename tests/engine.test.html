@@ -495,7 +495,7 @@
   t("basic even week: Split Squat, not the deadlift demo", (() => { const e = D.withAlt(A2, exA("4A", DATA_BASIC)); return e.n === "Split Squat" && !e.dm; })());
   t("MOD day: Approach Jump → sub-max version, no tap, same name", (() => { const e = D.effEx(A1, exA("AJ"), "MOD"); return e.n === "Approach Jump" && e.tp === PRE_MAP.aj_submax.tp && !e.gate && !e.max; })());
   t("MOD day: pogo dropped, strength kept", D.effEx(A1, exA("3P"), "MOD") === null && D.effEx(A1, exA("4A"), "MOD") !== null);
-  t("PRIMER (capped) day: holds only; Approach Jump → plant hold", ["4B", "5S"].every((o) => D.effEx(A1, exA(o), "PRIMER")) && ["3P", "4A"].every((o) => D.effEx(A1, exA(o), "PRIMER") === null) && D.effEx(A1, exA("AJ"), "PRIMER").c === 0);
+  t("PRIMER (capped) day: holds only; Approach Jump dropped (no form-only stand-in, spec 09)", ["4B", "5S"].every((o) => D.effEx(A1, exA(o), "PRIMER")) && ["3P", "4A"].every((o) => D.effEx(A1, exA(o), "PRIMER") === null) && D.effEx(A1, exA("AJ"), "PRIMER") === null);
   p2({ profile: "adult" });
   t("adult: heavy slow calf raise in Micro A", /Heavy Slow Calf/.test(D.effEx(A1, exA("4B"), "FULL").n));
   p2({ profile: "adult" }, { pain: { [A1]: { v: 3, d: td, loc: "achilles" } } });
@@ -554,7 +554,7 @@
   hv = html(V.viewHome);
   t("scaled session today offers 'Do full session anyway'", /Do full session anyway/.test(hv), hv.slice(0, 300));
   t("override sheet asks once", /Load warning/.test(html(() => V.overrideSheet(D.rollPlan()[0].sid))));
-  t("Holds runtime session resolves (4 ISO holds)", D.runDef("P2-W3-Holds").ex.length === 4 && D.runDef("P2-W3-Holds").ex.every((e) => e.lc === "ISO" && !e.c));
+  t("Holds runtime session resolves (3 ISO holds)", D.runDef("P2-W3-Holds").ex.length === 3 && D.runDef("P2-W3-Holds").ex.every((e) => e.lc === "ISO" && !e.c));
   fresh({ started: true });
   sv = html(V.viewSettings);
   t("Phase 1 Settings offers switch to in-season", /switch to in-season now/.test(sv));
@@ -567,8 +567,8 @@
   D.getState().sets[M] = { "3A": [1, 1], "4S": [1] };
   ns = D.afterSet(M, mdef, ix("4S"));
   t("end of superset round → prescribed rest", ns.rest === 60, ns);
-  ns = D.afterSet(M, mdef, ix("2B"));
-  t("set done (not superset) → stays on the move with its rest", ns.idx === ix("2B") && ns.rest === 60, ns);
+  ns = D.afterSet(M, mdef, ix("2A"));
+  t("set done (not superset) → stays on the move with its rest", ns.idx === ix("2A") && ns.rest === 45, ns);
   const pa = (o, run) => D.plAction(M, mdef, ix(o), run);
   t("no pain logged on a jump → Log pain check", pa("AJ").t === "Log pain check");
   D.getState().pain[M] = { v: 0, d: td };
@@ -596,7 +596,7 @@
   D.ui.pl.vk = 1;
   pv2 = html(V.viewPlayer);
   t("Explainer selected → no autoplay", /youtube-nocookie/.test(pv2) && !/autoplay=1/.test(pv2) && /pv-tab pv-tab-on">Explainer/.test(pv2));
-  D.ui.pl.idx = ix("2B");
+  D.ui.pl.idx = ix("2A");
   pv2 = html(V.viewPlayer);
   t("new exercise → Demo selected again", /autoplay=1/.test(pv2) && !/pv-tab-on">Explainer/.test(pv2));
   D.ui.pl.idx = ix("AJ");
@@ -609,7 +609,7 @@
   {
     const ly = D.libIndex("basic", "youth"), la = D.libIndex("advanced", "adult"), lby = D.libIndex("basic", "adult");
     const get = (l, n) => l.find((e) => e.name === n) || {};
-    t("libIndex: 30 entries per track/profile", ly.length === 30 && la.length === 30, [ly.length, la.length]);
+    t("libIndex: 27 entries per track/profile", ly.length === 27 && la.length === 27, [ly.length, la.length]);
     t("libIndex: every entry has a quality, a type, ≥ 1 muscle and ≥ 1 clip",
       ly.concat(la).every((e) => QUAL[e.ql] && ["Jump", "Strength", "Hold", "Test"].includes(e.type) && e.mg.length && e.ids.length),
       ly.concat(la).filter((e) => !(QUAL[e.ql] && e.mg.length && e.ids.length)).map((e) => e.name));
@@ -629,7 +629,7 @@
     t("search 'bulgarian' finds Split Squat", names(D.libSearch("bulgarian", ly))[0] === "Split Squat");
     t("search ranks name matches first ('wall' → Wall Sit)", names(D.libSearch("wall", ly))[0] === "Wall Sit");
     t("search words are AND-ed ('calf hold' → calf hold only)", names(D.libSearch("calf hold", ly)).join() === "Bent-Knee Single-Leg Calf Isometric", names(D.libSearch("calf hold", ly)));
-    t("empty search returns everything", D.libSearch("  ", ly).length === 30);
+    t("empty search returns everything", D.libSearch("  ", ly).length === 27);
     const eng = names(D.libFilter(ly, { ql: ["engine"], eq: ["db"], mine: true })).sort();
     t("Engine + Dumbbell on Basic (in my program) → Deadlift, Goblet Squat, Split Squat, Swing", eng.join() === "Deadlift,Goblet Squat,Split Squat,Swing", eng);
     t("equipment 'none' = no equipment", D.libFilter(ly, { eq: ["none"] }).every((e) => !e.eq.length) && D.libFilter(ly, { eq: ["none"] }).length > 5);
@@ -644,7 +644,7 @@
     D.ui.lib = null;
     D.ui.view = "library";
     const lst = html(V.viewLibrary);
-    t("Library list renders 30 videos, grouped by quality", /30 videos/.test(lst) && (lst.match(/class="lib-sec"/g) || []).length === 4, lst.slice(0, 200));
+    t("Library list renders 27 videos, grouped by quality", /27 videos/.test(lst) && (lst.match(/class="lib-sec"/g) || []).length === 4, lst.slice(0, 200));
     t("Library filter sheet renders every group", ["Quality", "Muscle", "Equipment", "Type", "Fixes", "Where"].every((g) => html(V.libFilterSheet).includes(">" + g + "<")));
     D.ui.lib.ent = "Approach Jump";
     D.ui.view = "libent";
@@ -679,7 +679,7 @@
       for (const e of s.ex) {
         // a base-row Modify line (spec 07) makes a copy; the dose and name must still be untouched
         const x = D.effEx(s.key, e, "FULL");
-        const ok = x === e || (!x.scaled && x.n === e.n && x.s === e.s && x.c === e.c && x.mds.length > 0 && x.mds.every((m) => m.why === "This week" || m.why === "Youth safety"));
+        const ok = x === e || (x === null && e.pf && e.pf.youth && e.pf.youth.off) || (!x.scaled && x.n === e.n && x.s === e.s && x.c === e.c && x.mds.length > 0 && x.mds.every((m) => m.why === "This week" || m.why === "Youth safety"));
         if (!ok) { same = false; bad = s.key + ":" + e.o; }
       }
   t("FULL day: every DATA / DATA_BASIC exercise passes through untouched (only week / youth Modify lines)", same, bad);

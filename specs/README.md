@@ -12,6 +12,7 @@ Numbered, in reading order. These are the source of truth for program content an
 | 06 | `06_exercise_evidence.md` | Reference 18 Dec 2026: purpose, mechanical problem and evidence basis for every exercise |
 | 07 | `07_approach_consolidation.md` | Approved and implemented 18 Dec 2026: one exercise per movement (≈50 names → 25), differences as Modify lines; amends 02–06 |
 | 08 | `08_video_library.md` | Approved and implemented 18 Dec 2026: athlete-facing Video Library (Videos tab), search + filters by quality, muscle, equipment, type, P1–P8 |
+| 09 | `09_no_form_only_drills.md` | Approved and implemented 18 Dec 2026: no form-only drills (constraints-led); Plant-Position Iso, Drop to Stick, Snap-Down retired; amends 02–08 |
 
 Rules
 - One topic per spec; new specs take the next number.

@@ -1,5 +1,7 @@
 # Spec 05: UI Style (Black & Gold), Exercise Art, Demo Video Register
 
+> **Amended by spec 09 (18 Dec 2026): no form-only drills.** Plant-Position Iso, Drop to Stick and In-Place Snap-Down to Stick are retired; every skill rep is the whole jump (see `09_no_form_only_drills.md`).
+
 **Status:** Approved, 17 Dec 2026 (D1–D5 accepted; offline §8 added).
 **Covers:** the black/gold restyle, Home / Program Map / Player / Week sheet layouts, sprite-sheet art briefs, and the YouTube demo register.
 **Source of truth:** this spec is the single source for styling. CLAUDE.md §7 summarises it. The UX canvas

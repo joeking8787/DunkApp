@@ -21,6 +21,7 @@ change the spec first (and get approval), then the code.**
 | `specs/06_exercise_evidence.md` | Purpose, mechanical problem (P1–P8) and evidence basis for every exercise; new exercises get a row first | Reference |
 | `specs/07_approach_consolidation.md` | **One exercise per movement**: merged catalogue (≈50 names → 25), Modify lines (`md`) for youth/adult/week/light-day/no-equipment; amends 02–06 | Approved · implemented |
 | `specs/08_video_library.md` | Athlete-facing **Video Library**: Videos tab, search, filters (quality, muscle, equipment, type, P1–P8, where), detail with video slot + guide + Modify lines; `LIB` tags | Approved · implemented |
+| `specs/09_no_form_only_drills.md` | **No form-only drills** (constraints-led): every skill rep is the whole jump; position holds, landing-only drills and form drills retired; capacity work stays | Approved · implemented |
 
 `ARCHITECTURE.md` describes the **current** code. Where it differs from the specs, the specs describe the target.
 UX design canvas (screens + style tile): https://claude.ai/artifact/USwhaMpvjUQi6983EhpmP1
@@ -52,7 +53,7 @@ Each exercise carries one quality tag (`ql`), not each superset.
 
 | Phase / Block | Weeks | Days (default slots) | Week themes |
 |---|---|---|---|
-| Phase 1 · Block 1 | 1–4 | Mon **Brake** · Wed **Approach** · Fri **Link It** (≈22 min youth / 25 adult) | Learn the Plant · Own the Brake · Add Speed · Lock It In + Retest |
+| Phase 1 · Block 1 | 1–4 | Mon **Brake** · Wed **Approach** · Fri **Link It** (≈22 min youth / 25 adult) | Walk-In Jumps · Own the Brake · Add Speed · Lock It In + Retest |
 | Phase 1 · Block 2 | 5–8 | Mon **Brake & Bounce** · Wed **Launch** · Fri **Game Speed** (with ball) | One-Leg Takeoff · Build the Approach · Max Rim Touch · Peak Week + Retest |
 | Phase 2 · In-season | repeating | **Micro A** "Keep the Engine" (≈15 min) · **Micro B** "Prime" (≈13 min, pre-practice) | Season week N; Max weeks (every 2nd week, both profiles) |
 
@@ -125,6 +126,7 @@ DunkApp/                 ← repo root = what GitHub Pages serves
   Red (≥5 or limp) = no jumping/sprinting/deep knee flexion until cleared by a physio; growth ≥ 0.5 cm/month → −35% contacts.
   Profiles and the engine layer on top. They never remove these.
 - **One exercise per movement** (spec 07): same end-to-end movement + same video = one exercise, one name, one demo. Profile, week, gear track, dose, height, load, speed, effort and engine scaling go in a Modify line (`md`: "Instead of …, …"), never a new name.
+- **No form-only drills** (spec 09): a drill that teaches the jump is the jump (approach/drop → take-off → landing); change constraints (speed, effort, height, landing goal, ball), never cut out the take-off. Strength, tendon and core work is capacity, not technique.
 - **Cues** (`q`) under 60 characters. Every `DEMO_MATCH` id must exist in `DEMO_MAP`.
 - **Video Library** (spec 08): every program exercise name has a `LIB` entry, every `DEMO_MAP` id belongs to exactly one entry, one quality per exercise. The Library is watch-only: it never starts, logs or unlocks work.
 - **Guides** (spec 05 §7.6): Modify (when it applies) · Setup · 3–4 steps (one action each, no meta-notes) · Key cue · Avoid; progression rules go in `nx` ("Next"), never in the steps.

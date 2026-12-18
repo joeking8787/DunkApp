@@ -1,5 +1,7 @@
 # Spec 06: Exercise Evidence Table
 
+> **Amended by spec 09 (18 Dec 2026): no form-only drills.** Plant-Position Iso, Drop to Stick and In-Place Snap-Down to Stick are retired; every skill rep is the whole jump (see `09_no_form_only_drills.md`).
+
 **Status:** Reference, 18 Dec 2026. Requested by the owner. Not yet reviewed by a certified strength coach or sports physiotherapist (see §5).
 
 **Purpose.** For every exercise in the program: what it is for, which mechanical problem it targets (P1–P8 from spec 01 §4),
@@ -43,13 +45,13 @@ Source keys refer to §4.
 
 | Exercise | Purpose | P | Basis | Sources |
 |---|---|---|---|---|
-| Box / Step Drop to Stick (20–40 cm) | Absorb landing force with knees over toes; builds braking capacity | 2 | R-direct (landing training) + R-target | Hewett, Liu |
+| Box / Step Drop to Stick (20–40 cm) **(retired, spec 09)** | Absorb landing force with knees over toes; builds braking capacity | 2 | R-direct (landing training) + R-target | Hewett, Liu |
 | Single-Leg Lateral Bound to Stick | Single-leg landing control, each leg | 2, 6 | R-direct (landing training) | Hewett |
 | Slow Eccentric Step-Down | Controlled single-leg lowering (eccentric) at youth-safe load | 2 | R-direct (youth eccentric training) | Bright |
 | Low Box / Step Rebound Jump (20 cm youth, 30 cm adult) | Land, sink a little, drive up: reactive force with a bend, not stiff-legged | 2, 5 | R-direct (plyometrics → jump height) | Markovic, Liu |
 | Ankle Pogo Hops, Low-Amplitude, Single-Leg | Springy ankles; low-intensity tendon loading | 5 (6 single-leg) | R-direct (plyometrics, general) + J (exercise choice) | Markovic |
 | Broad Jump to Stick (BW) | Horizontal power, then a controlled landing | 2, 5 | R-direct (plyometrics, landing) | Markovic, Hewett |
-| Snap-Down to Stick (BW) | Fast drop into a landing position, no jump | 2 | J (common landing drill) | — |
+| Snap-Down to Stick (BW) **(retired, spec 09)** | Fast drop into a landing position, no jump | 2 | J (common landing drill) | — |
 
 ### 2.3 Strength (Engine)
 
@@ -70,7 +72,7 @@ Source keys refer to §4.
 | Eccentric Heel Drop / BW SL Calf Lower | Achilles capacity through slow lowering | — (safety) | R-direct (tendon loading) | Alfredson |
 | Bent-Knee Single-Leg Calf Isometric | Calf and Achilles hold with the knee bent (soleus) | — (safety) | R-direct (isometric tendon loading) + J (position) | Rio |
 | Bilateral / Single-Leg Wall Sit Isometric | Quad and patellar-tendon hold; knee-friendly load | 4 (safety) | R-direct (isometrics for patellar tendon pain) | Rio, Handball-2021 |
-| Split-Stance Plant Iso, Loaded Plant-Position Iso | Hold the plant position low and strong | 3, 4 | R-target + J | Liu, Rio |
+| Split-Stance Plant Iso, Loaded Plant-Position Iso **(retired, spec 09)** | Hold the plant position low and strong | 3, 4 | R-target + J | Liu, Rio |
 
 ### 2.5 Core (Core Link)
 

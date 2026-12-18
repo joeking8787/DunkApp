@@ -173,7 +173,7 @@
   {
     const ids = [], thrown = [], noGuide = [], leak = [], noArt = [];
     for (const m of DEMO_MATCH) for (const id of m[1]) if (!DEMO_MAP[id]) ids.push(id);
-    const NEW = ["Approach Jump", "Approach Jump with Ball", "Slow Eccentric Step-Down", "Plant-Position Iso", "Heavy Slow Calf Raise", "Jump-and-Reach Test"];
+    const NEW = ["Approach Jump", "Approach Jump with Ball", "Slow Eccentric Step-Down", "Heavy Slow Calf Raise", "Jump-and-Reach Test"];
     for (const [tn, set] of Object.entries(TRACKS))
       for (const s of set.sessions)
         for (const ex of s.ex)
@@ -317,7 +317,7 @@
       for (const tn of Object.keys(TRACKS)) for (let w = 1; w <= 8; w++) for (const d of w <= 4 ? ["Mon", "Fri"] : ["Mon"]) if (!taps.includes(tn + "P1-W" + w + "-" + d)) miss.push(tn + " W" + w + " " + d);
       return miss;
     })());
-    const gone = ["Penultimate Plant & Stick", "Plant & Go (2-foot)", "Approach Footwork Walk-Through", "Ball Gather → 2-Foot Jump & Reach", "Max Rim/Target Touch", "Low-Amplitude Ankle Pogo Hops"];
+    const gone = ["Penultimate Plant & Stick", "Plant & Go (2-foot)", "Approach Footwork Walk-Through", "Ball Gather → 2-Foot Jump & Reach", "Max Rim/Target Touch", "Low-Amplitude Ankle Pogo Hops", "Plant-Position Iso", "Drop to Stick", "Snap-Down to Stick", "split_iso", "A-skips"];
     t("retired names are gone from DEMO_MATCH and the data", gone.filter((n) => JSON.stringify([DATA, DATA_BASIC, PRE_MAP]).includes(n)));
   }
 
