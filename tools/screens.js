@@ -127,6 +127,25 @@ async function lineChecks(browser) {
   await ctx.close();
 }
 
+// spec 10 §7: Plan opens on the active program.
+async function planChecks(browser) {
+  const { ctx, page } = await athlete(browser, "youth", "basic");
+  await patch(page, {}, { view: "program" });
+  const act = await text(page, ".pl-active");
+  check("Plan: active Phase 1 card", /PHASE 1/.test(act) && /PRE-SEASON/.test(act), act.slice(0, 120));
+  check("Plan: 8 week rows", (await page.locator(".pl-wk").count()) === 8, await page.locator(".pl-wk").count());
+  check("Plan: next program card", /PHASE 2 · IN-SEASON/.test(await text(page, ".pl-next")));
+  const all = await page.locator("#main").innerText();
+  check("Plan: no height or recovery cards", !/Height tracker|Recovery targets/i.test(all));
+  check("Plan: tracking section", (await page.locator(".pl-track").count()) === 1);
+  await page.locator(".pl-wk").first().click();
+  check("Plan: week row opens Week 1", (await page.evaluate(() => [window.__dunk.ui.view, window.__dunk.ui.wk].join())) === "planweek,1");
+  await page.evaluate(() => { const D = window.__dunk; D.switchToSeason(); D.ui.view = "program"; D.render(); });
+  check("Plan (season): active card is in-season", /IN-SEASON/.test(await text(page, ".pl-active")));
+  check("Plan (season): Phase 1 completed card", /COMPLETED · PHASE 1 · PRE-SEASON/.test(await page.locator("#main").innerText()));
+  await ctx.close();
+}
+
 // Review Focus 1: the longest Today (adult · Advanced · Phase 2 Micro A, game tomorrow → scaled).
 async function longestToday(browser) {
   const { ctx, page } = await athlete(browser, "adult", "advanced");
@@ -155,6 +174,7 @@ async function longestToday(browser) {
     await todayChecks(browser, "adult", "advanced");
     await longestToday(browser);
     await lineChecks(browser);
+    await planChecks(browser);
     await browser.close();
   } catch (e) {
     check("screens ran", false, String(e && e.message ? e.message.split("\n")[0] : e));

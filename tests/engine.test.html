@@ -762,6 +762,19 @@
     t("todayLine: nothing → null", D.todayLine(SID) === null, D.todayLine(SID));
   }
 
+  /* ---- spec10 §7 programModel ---- */
+  {
+    fresh({ started: true });
+    const pm = D.programModel();
+    t("programModel: Phase 1 fresh", pm.phase === "Phase 1" && pm.week === 1 && pm.total === 24 && pm.next === "Phase 2" && pm.completed === null && /^Test (Mon|Tue|Wed|Thu|Fri|Sat|Sun)$/.test(pm.gap), pm);
+    const tx = D.runDef("P1-W1-Fri").ex.find((e) => e.test);
+    D.recordTest("P1-W1-Fri", tx, { reach: 236, standTouch: 266, appTouch: 278 });
+    t("programModel: dunk gap after a test", D.programModel().gap === "42 cm", D.programModel());
+    fresh({ started: true }); D.switchToSeason();
+    const p2 = D.programModel();
+    t("programModel: Phase 2", p2.phase === "Phase 2" && p2.next === null && p2.completed === "Phase 1", p2);
+  }
+
   document.getElementById("sum").textContent = (fail ? "✗ " : "✓ ") + pass + " passed, " + fail + " failed";
   document.getElementById("sum").className = fail ? "bad" : "ok";
   window.__result = { pass, fail };

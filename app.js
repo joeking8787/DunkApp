@@ -2254,31 +2254,68 @@
       })
       .join("");
   }
+  // Plan model (spec 10 §7): the active program and its headline numbers.
+  function programModel() {
+    const p2 = S.phase === "Phase 2",
+      pp = phaseProgress(),
+      js = jumpSummary(),
+      fi = finishInfo();
+    let gap;
+    if (js) gap = js.gap <= 0 ? "Reached" : js.gap + " cm";
+    else {
+      const tx = rollPlan().find((x) => (runDef(x.sid) || { ex: [] }).ex.some((e) => e.test));
+      gap = tx ? "Test " + parse(tx.eff).toLocaleDateString("en-AU", { weekday: "short" }) : "No test yet";
+    }
+    return {
+      phase: S.phase,
+      week: S.week,
+      done: pp.done,
+      total: pp.total,
+      gap,
+      finish: p2 ? (js && js.best ? js.best + " cm" : "—") : fi.complete ? "Done" : fmt(fi.date),
+      next: p2 ? null : "Phase 2",
+      completed: p2 ? "Phase 1" : null,
+    };
+  }
+  // One week row of a block (spec 10 §7 item 3): badge · theme · short goal · status. Tap → Week detail.
   function weekRow(w) {
     const ss = weekSessions("Phase 1", w),
       nd = ss.filter((x) => S.done[x.sid]).length,
       full = nd === ss.length,
-      p1 = S.phase === "Phase 1",
-      cur = p1 && S.week === w,
-      locked = p1 && w > S.week,
-      W = WEEKS[w] || {};
-    return `<button data-act="week" data-w="${w}" class="wk-row${cur ? " wk-cur" : ""}${locked ? " wk-lock" : ""}"><span class="wk-n${full ? " wk-done" : ""}">${full ? ic("check", 16) : w}</span><span class="wk-b"><b>${esc(ss[0].def.theme)}</b><span>${esc(W.goal || "")}</span>${W.lock && !full ? `<em>${ic("lock", 12)} ${esc(W.lock)}</em>` : ""}</span><span class="wk-r tnum">${nd}/${ss.length}${ic("next", 14)}</span></button>`;
+      cur = S.phase === "Phase 1" && S.week === w,
+      W = WEEKS[w] || {},
+      stat = cur ? nd + "/" + ss.length + " · now" : !full && (w === 4 || w === 8) ? "Test" : !full && w === 7 ? "Max" : nd + "/" + ss.length;
+    return `<button data-act="planwk" data-w="${w}" class="pl-wk${cur ? " pl-wk-cur" : ""}${full ? " pl-wk-done" : ""}"><span class="pl-wk-n">${full ? ic("check", 16) : w}</span><span class="pl-wk-b"><b>${esc(ss[0].def.theme)}</b><span>${esc(W.goal || "")}</span></span><span class="pl-wk-s">${esc(stat)}</span></button>`;
   }
+  const P1_BLOCKS = [
+    ["Block 1 · Build", "Weeks 1–4", [1, 2, 3, 4]],
+    ["Block 2 · Launch", "Weeks 5–8", [5, 6, 7, 8]],
+  ];
+  const blocksHTML = () =>
+    P1_BLOCKS.map((b) => `<section class="pl-blk"><div class="pl-blk-h"><b>${b[0]}</b><span>${b[1]}</span></div>${b[2].map(weekRow).join("")}</section>`).join("");
   function viewProgram() {
-    const pp = phaseProgress(),
-      fi = finishInfo(),
-      p2 = S.phase === "Phase 2",
-      cw = weekSessions("Phase 1", S.week)[0],
-      th = !p2 && cw ? cw.def.theme : "";
-    const stat = (v, l) => `<div class="stat"><b class="tnum">${v}</b><span>${esc(l)}</span></div>`;
-    let h = `<div class="eyebrow">Program</div><h1 class="h1">The road to the rim</h1>`;
-    h += `<div class="stats">${stat(p2 ? "Wk " + S.week : S.week + "<i>/8</i>", p2 ? "Season week" : th || "Week")}${stat(pp.done + "<i>/" + pp.total + "</i>", "Sessions done")}${p2 ? stat(streak(), "In a row") : stat(fi.complete ? "Done" : esc(fmt(fi.date)), fi.complete ? "Phase 1" : "Finish date")}</div>`;
-    h += `<section class="glass p-3 mb-3"><h2 class="h2 mb-2">Your four qualities</h2><div class="qms">${qualMeters()}</div></section>`;
-    h += jumpCard();
-    if (p2) h += seasonMapHTML();
-    h += `<section class="glass p-3 mb-3"><h2 class="h2">Block 1 · Build</h2><div class="wk-list">${[1, 2, 3, 4].map(weekRow).join("")}</div><h2 class="h2 mt-3">Block 2 · Launch</h2><div class="wk-list">${[5, 6, 7, 8].map(weekRow).join("")}</div><h2 class="h2 mt-3">Phase 2 · In-season</h2><p class="text-sm text-ash mt-1">${p2 ? "Micro A keeps the engine, Micro B primes before practice. Max week every second week." : "After Week 8: Micro A + Micro B, about 15 min each, every week of the season."}</p></section>`;
-    h += `<div class="links mb-3"><button data-act="tab" data-v="plan" class="lnk">${ic("cal", 14)} Day-by-day plan</button><button data-act="games" class="lnk">${ic("ball", 14)} Plan &amp; move days</button></div>`;
-    h += heightCard() + recoveryCard();
+    const m = programModel(),
+      p2 = m.phase === "Phase 2",
+      pct = m.total ? Math.round((100 * m.done) / m.total) : 0,
+      tile = (l, v) => `<div class="pl-tile"><span>${esc(l)}</span><b>${esc(v)}</b></div>`;
+    let h = `<h1 class="pl-h1">Plan</h1>`;
+    h += `<section class="pl-active"><div class="pl-a-top"><span class="pl-eb">Your program · active</span><span class="pl-badge">${p2 ? "Season week " + m.week : "Week " + m.week + " of 8"}</span></div><div class="pl-a-t">${p2 ? "Phase 2" : "Phase 1"}</div><div class="pl-a-s">${p2 ? "In-season" : "Pre-season"}</div><p class="pl-a-d">${p2 ? "Every week of the season, around your games and practices. Keep the Engine · 15 min · Prime · 13 min, before practice · Max rim touch every 2nd week." : "8 weeks · 3 workouts a week · about 22 min. Build the brake, then the approach, then your first max rim touches."}</p><div class="pl-prog"><span>Workouts done</span><b class="tnum">${m.done} / ${m.total}</b></div><div class="meter"><i style="width:${pct}%"></i></div><div class="pl-tiles">${tile("Dunk gap", m.gap)}${p2 ? tile("Best touch", m.finish) : tile("Finishes", m.finish)}</div>${p2 ? `<p class="pl-a-d">${streak()} in a row</p>` : ""}</section>`;
+    if (p2) {
+      const t = today(),
+        rows = weekSessions("Phase 2", S.week)
+          .map((it) => {
+            const done = !!S.done[it.sid];
+            return `<button data-act="open" data-sid="${it.sid}" class="pl-wk${done ? " pl-wk-done" : ""}"><span class="pl-wk-n">${done ? ic("check", 16) : ic("star", 14)}</span><span class="pl-wk-b"><b>${esc(it.def.title)}</b><span>${esc(todayGroups(it.sid).map((g) => g.label).join(" · "))}</span></span><span class="pl-wk-s">${done ? "Done" : ""}</span></button>`;
+          })
+          .join("");
+      h += seasonMapHTML() + `<section class="pl-blk"><div class="pl-blk-h"><b>This week</b><span>Season week ${S.week}</span></div>${rows}</section>`;
+      h += `<details class="pl-done"><summary>Completed · Phase 1 · Pre-season</summary>${blocksHTML()}</details>`;
+    } else {
+      h += blocksHTML();
+      h += `<section class="pl-next"><div class="pl-next-h"><span class="pl-eb pl-eb-ash">Next program</span>${ic("lock", 16)}</div><b class="pl-next-t">Phase 2 · In-season</b><p>Starts after Week 8. Repeats every week of the season around your games and practices.</p><ul><li>Keep the Engine · 15 min</li><li>Prime · 13 min, before practice</li><li>Max rim touch every 2nd week</li></ul></section>`;
+    }
+    h += `<section class="pl-track"><h2 class="pl-sec-h">How you're tracking</h2><div class="glass p-3 mb-3"><div class="qms">${qualMeters()}</div></div>${jumpCard()}</section>`;
+    h += `<div class="links mb-3"><button data-act="tab" data-v="plan" class="lnk">${ic("cal", 14)} Day-by-day schedule</button></div>`;
     return h;
   }
   // Week detail sheet (spec 05 §3.4).
@@ -3291,6 +3328,11 @@
         ui.sheet = { type: "week", w: +d.w };
         drawSheet();
         break;
+      case "planwk":
+        ui.view = "planweek";
+        ui.wk = +d.w;
+        render();
+        break;
       case "open":
         if (ui.sheet) closeSheet();
         ui.focus = d.sid;
@@ -3679,6 +3721,7 @@
       render,
       todayState,
       todayLine,
+      programModel,
       nextItem,
       effEx,
       exInfo,
