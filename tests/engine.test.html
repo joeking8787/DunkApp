@@ -548,7 +548,7 @@
   D.ui.sheet = null;
   p2({ games: ["Tue", "Thu", "Sat"], practices: ["Mon", "Wed", "Fri"] }, { started: true, weekStart: addD(td, -((new Date(td + "T12:00").getDay() + 6) % 7)) });
   hv = html(V.viewHome);
-  t("holds week: Home shows the Holds card", /Full week · holds only/.test(hv) && /P2-W1-Holds/.test(hv), hv.slice(0, 200));
+  t("holds week: Today shows the Holds workout", /holds only/.test(hv) && /P2-W1-Holds/.test(hv), hv.slice(0, 200));
   // Today card override + Holds player data
   p2({ games: [], gameDates: [addD(td, 2)], practices: [] }, { started: true, weekStart: addD(td, -((new Date(td + "T12:00").getDay() + 6) % 7)) });
   hv = html(V.viewHome);
@@ -725,6 +725,19 @@
   D.ui.view = "planweek"; D.ui.wk = 1; D.render();
   t("planweek lights Plan", (document.querySelector("#nav .nav-on span") || {}).textContent === "Plan");
   D.ui.view = "home"; D.render();
+
+  /* ---- spec10 §6.2 todayState ---- */
+  {
+    const TD = D.today(), MON0 = D.addDays(TD, -((new Date(TD + "T12:00").getDay() + 6) % 7));
+    fresh({ started: true, weekStart: MON0 });
+    t("todayState: session due today → workout", D.todayState(D.nextItem()) === "workout", D.nextItem() && D.nextItem().eff);
+    fresh({ started: true, weekStart: MON0, done: { "P1-W1-Mon": TD } });
+    t("todayState: session done today, next later → rest", D.todayState(D.nextItem()) === "rest", D.nextItem() && D.nextItem().eff);
+    fresh({ started: true, weekStart: MON0, done: { "P1-W1-Mon": TD, "P1-W1-Wed": TD, "P1-W1-Fri": TD } });
+    t("todayState: week done → weekdone", D.todayState(D.nextItem()) === "weekdone");
+    fresh({ started: true, weekStart: MON0, settings: Object.assign(D.defState().settings, { gameDates: [TD] }) });
+    t("todayState: game today → game", D.todayState(D.nextItem()) === "game");
+  }
 
   document.getElementById("sum").textContent = (fail ? "✗ " : "✓ ") + pass + " passed, " + fail + " failed";
   document.getElementById("sum").className = fail ? "bad" : "ok";

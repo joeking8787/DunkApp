@@ -3226,3 +3226,69 @@ body {
   align-items: center;
   gap: 6px;
 }
+
+/* spec10 Today · Plan · Me */
+.td {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: calc(100vh - 76px - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  min-height: calc(100dvh - 76px - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+.td-top { display: flex; justify-content: space-between; align-items: center; }
+.td-date, .td-nm, .td-eb, .td-h, .td-rb-e, .td-title, .td-mins b, .td-gb b, .td-n, .td-next-t, .cta {
+  font-family: "Barlow Condensed", system-ui, sans-serif;
+  text-transform: uppercase;
+}
+.td-date { font-weight: 800; font-size: 15px; letter-spacing: 0.08em; color: var(--ash); }
+.td-nm { font-weight: 800; font-size: 15px; letter-spacing: 0.06em; }
+.td-ribbon {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px;
+  padding: 10px 14px; text-align: left; color: var(--bone);
+  background: var(--glass); border: 1px solid var(--trim); border-radius: 14px;
+}
+.td-rb-b { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.td-rb-e { font-weight: 700; font-size: 13px; letter-spacing: 0.08em; color: var(--gold-hi); }
+.td-rb-l { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.td-dots { display: flex; gap: 5px; }
+.td-dot { width: 10px; height: 10px; border-radius: 5px; border: 2px solid #5a5548; box-sizing: border-box; }
+.td-dot-today { border-color: var(--gold-hi); }
+.td-dot-done { background: var(--gold); border-color: var(--gold); }
+.td-cnt { font-size: 13px; color: var(--ash); white-space: nowrap; }
+.td-ribbon .ic { color: var(--ash); flex-shrink: 0; }
+.td-hero { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
+.td-eb { font-weight: 700; font-size: 14px; letter-spacing: 0.1em; color: var(--gold-hi); }
+.td-title { margin: 0; font-weight: 800; font-size: 48px; line-height: 0.95; letter-spacing: 0.01em; }
+.td-mins { font-size: 16px; color: var(--ash); margin-top: 6px; }
+.td-mins b { font-size: 22px; font-weight: 800; color: var(--bone); }
+.td-sec { display: flex; flex-direction: column; gap: 8px; }
+.td-h { font-weight: 700; font-size: 13px; letter-spacing: 0.1em; color: var(--ash); }
+.td-gear { display: flex; flex-wrap: wrap; gap: 8px; }
+.td-gear .chip {
+  display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px;
+  border-radius: 999px; border: 1px solid var(--trim); font-size: 14px; font-weight: 600;
+}
+.td-groups { display: flex; flex-direction: column; background: var(--glass); border: 1px solid var(--trim); border-radius: 14px; }
+.td-groups li { display: flex; align-items: center; gap: 12px; padding: 11px 14px; }
+.td-groups li + li { border-top: 1px solid rgba(255, 255, 255, 0.07); }
+.td-n {
+  width: 28px; height: 28px; flex-shrink: 0; border-radius: 14px; border: 2px solid var(--gold);
+  display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; color: var(--gold-hi);
+}
+.td-n-on, .td-g-done .td-n { background: var(--gold); color: var(--ink); }
+.td-gb { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
+.td-gb b { font-size: 19px; letter-spacing: 0.03em; }
+.td-gb span { font-size: 13px; color: var(--ash); }
+.td-gm { font-size: 13px; color: var(--ash); white-space: nowrap; }
+.td-g-done .td-gb b { color: var(--ash); }
+.td-foot { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+.td-foot .cta { min-height: 60px; font-size: 22px; letter-spacing: 0.08em; }
+.cta-2 { background: transparent; color: var(--bone); border: 1px solid var(--trim); }
+.td-after { text-align: center; font-size: 14px; color: var(--ash); }
+.td-line { font-size: 14px; font-weight: 600; color: var(--gold-hi); text-align: center; }
+.td-rest { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; margin-top: 28px; }
+.td-rest .td-ic { color: var(--gold-hi); margin-bottom: 8px; }
+.td-rest p { margin: 6px 0 0; max-width: 290px; font-size: 16px; line-height: 1.45; color: #c9c4b8; }
+.td-next { display: flex; flex-direction: column; gap: 2px; padding: 14px; background: var(--glass); border: 1px solid var(--trim); border-radius: 14px; }
+.td-next-t { font-weight: 800; font-size: 22px; letter-spacing: 0.03em; }
+.td-next-s { font-size: 13px; color: var(--ash); }

@@ -1,0 +1,149 @@
+// Screen checks for spec 10 (Today · Plan · Week · Me) at 390×844.
+// Usage: node tools/screens.js   (serves the repo root on port 8766 itself; exits 1 on any failure)
+const { spawn } = require("child_process");
+const path = require("path");
+const { chromium } = require("playwright");
+
+const ROOT = path.join(__dirname, "..");
+const PORT = 8766;
+const BASE = `http://127.0.0.1:${PORT}`;
+const MON = "2026-12-14"; // a Monday; the clock is fixed to it at 09:00
+let fails = 0;
+
+function check(name, ok, info) {
+  console.log((ok ? "PASS " : "FAIL ") + name + (ok || info === undefined ? "" : " → " + JSON.stringify(info)));
+  if (!ok) fails++;
+}
+
+async function waitForServer(url, tries = 50) {
+  for (let i = 0; i < tries; i++) {
+    try {
+      if ((await fetch(url)).ok) return;
+    } catch (e) {}
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error("server did not start on " + url);
+}
+
+// A fresh athlete onboarded through the welcome sheet; the clock fixed to `date` 09:00.
+async function athlete(browser, profile, track, date = MON) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(4000);
+  page.on("pageerror", (e) => check("no page error", false, e.message));
+  await page.route(/youtube|ytimg/, (r) => r.abort());
+  await page.clock.setFixedTime(new Date(date + "T09:00:00"));
+  await page.goto(BASE + "/index.html?test");
+  await page.fill("#welName", profile === "adult" ? "Alex" : "Sam");
+  await page.click(`[data-act="weltrack"][data-t="${track}"]`);
+  await page.click(`[data-act="welprof"][data-p="${profile}"]`);
+  await page.click('[data-act="start"]');
+  await page.waitForTimeout(200);
+  return { ctx, page };
+}
+
+// Patch the saved state and re-render (ui changes optional).
+const patch = (page, st, ui) =>
+  page.evaluate(
+    ([st, ui]) => {
+      const D = window.__dunk;
+      D.setState(Object.assign(D.getState(), st || {}));
+      Object.assign(D.ui, { view: "home", focus: null }, ui || {});
+      D.render();
+    },
+    [st, ui],
+  );
+const noScroll = (page) => page.evaluate(() => document.scrollingElement.scrollHeight <= 844);
+const ctaCount = (page) => page.locator(".cta").count();
+const text = (page, sel) => page.locator(sel).first().innerText();
+
+async function todayChecks(browser, profile, track) {
+  const tag = profile + "·" + track;
+  const { ctx, page } = await athlete(browser, profile, track);
+  // workout, fresh
+  const want = await page.evaluate(() => {
+    const D = window.__dunk, it = D.curItems()[0], def = D.runDef(it.sid);
+    return { sid: it.sid, gear: D.gearList(it.sid), groups: D.todayGroups(it.sid).length, title: def.title };
+  });
+  check(tag + " workout: no scroll", await noScroll(page));
+  check(tag + " workout: one .cta", (await ctaCount(page)) === 1, await ctaCount(page));
+  const chips = await page.locator(".td-gear .chip").allInnerTexts();
+  check(tag + " workout: gear chips = gearList", JSON.stringify(chips.map((x) => x.trim().toLowerCase())) === JSON.stringify(want.gear.map((x) => x.toLowerCase())), [chips, want.gear]);
+  check(tag + " workout: group rows = todayGroups", (await page.locator(".td-groups li").count()) === want.groups);
+  check(tag + " workout: title", (await text(page, ".td-title")).trim() === want.title.toUpperCase(), await text(page, ".td-title"));
+  check(tag + " workout: LET'S GO", (await text(page, ".cta")).trim() === "LET'S GO", await text(page, ".cta"));
+  // one set logged → KEEP GOING
+  await page.evaluate((sid) => {
+    const D = window.__dunk, o = D.runDef(sid).ex[0].o, s = D.getState();
+    s.sets[sid] = { [o]: [Date.now()] };
+    D.setState(s);
+    D.render();
+  }, want.sid);
+  check(tag + " started: KEEP GOING", (await text(page, ".cta")).trim() === "KEEP GOING", await text(page, ".cta"));
+  await patch(page, { sets: {} });
+  // ribbon → Plan
+  await page.click(".td-ribbon");
+  check(tag + " ribbon opens Plan", (await page.evaluate(() => window.__dunk.ui.view)) === "program");
+  await patch(page, {});
+  // Begin → pain check before the first jump
+  await page.click(".cta");
+  await page.waitForTimeout(200);
+  check(tag + " LET'S GO → pain check", /Pain check/.test(await page.locator("#sheet").innerText()));
+  await page.evaluate(() => document.querySelector('#sheet [data-act="close"]') && document.querySelector('#sheet [data-act="close"]').click());
+  // done session, focused → REVIEW
+  await patch(page, { done: { [want.sid]: MON } }, { focus: want.sid });
+  check(tag + " done: REVIEW", (await text(page, ".cta")).trim() === "REVIEW", await text(page, ".cta"));
+  check(tag + " done: Next line", /Next: /.test(await page.locator("#main").innerText()));
+  // rest day (Monday done, next workout later)
+  await patch(page, { done: { [want.sid]: MON } });
+  const rest = await page.locator("#main").innerText();
+  check(tag + " rest: REST DAY + NEXT WORKOUT", /REST DAY/.test(rest) && /NEXT WORKOUT/.test(rest), rest.slice(0, 200));
+  check(tag + " rest: no scroll, one .cta", (await noScroll(page)) && (await ctaCount(page)) === 1);
+  // game day
+  await patch(page, { done: {}, settings: Object.assign(await page.evaluate(() => window.__dunk.getState().settings), { gameDates: [MON] }) });
+  const game = await page.locator("#main").innerText();
+  check(tag + " game: GAME DAY", /GAME DAY/.test(game), game.slice(0, 200));
+  check(tag + " game: no scroll", await noScroll(page));
+  // week done
+  await patch(page, { settings: Object.assign(await page.evaluate(() => window.__dunk.getState().settings), { gameDates: [] }), done: Object.fromEntries((await page.evaluate(() => window.__dunk.curItems().map((x) => x.sid))).map((s) => [s, MON])) });
+  const wd = await page.locator("#main").innerText();
+  check(tag + " week done: WEEK DONE + START WEEK 2", /WEEK DONE/.test(wd) && /START WEEK 2/.test(await text(page, ".cta")), wd.slice(0, 200));
+  await ctx.close();
+}
+
+// Review Focus 1: the longest Today (adult · Advanced · Phase 2 Micro A, game tomorrow → scaled).
+async function longestToday(browser) {
+  const { ctx, page } = await athlete(browser, "adult", "advanced");
+  await page.evaluate(() => {
+    const D = window.__dunk;
+    D.switchToSeason();
+    const s = D.getState();
+    s.settings.games = [];
+    s.settings.practices = [];
+    s.settings.gameDates = [D.addDays(D.today(), 1)];
+    D.setState(s);
+    D.ui.view = "home";
+    D.render();
+  });
+  check("longest Today: no scroll", await noScroll(page), await page.evaluate(() => document.scrollingElement.scrollHeight));
+  check("longest Today: one .cta", (await ctaCount(page)) === 1, await ctaCount(page));
+  await ctx.close();
+}
+
+(async () => {
+  const srv = spawn("python3", ["-m", "http.server", String(PORT), "--bind", "127.0.0.1"], { cwd: ROOT, stdio: "ignore" });
+  try {
+    await waitForServer(BASE + "/");
+    const browser = await chromium.launch();
+    await todayChecks(browser, "youth", "basic");
+    await todayChecks(browser, "adult", "advanced");
+    await longestToday(browser);
+    await browser.close();
+  } catch (e) {
+    check("screens ran", false, String(e && e.message ? e.message.split("\n")[0] : e));
+  } finally {
+    srv.kill();
+  }
+  console.log(fails ? fails + " failed" : "all passed");
+  process.exit(fails ? 1 : 0);
+})();
