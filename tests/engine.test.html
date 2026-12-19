@@ -866,6 +866,15 @@
       t("open future workout → planned stop", D.ui.day && D.ui.day.sid === fu.sid && !D.ui.focus, D.ui.day);
       D.ui.day = null;
     }
+    // code review fixes: a workout started early is today's workout (resumable), one a day, no double override
+    fresh({ started: true, weekStart: D.addDays(TD, -1), done: { "P1-W1-Mon": D.addDays(TD, -1) } });
+    D.ui.early = { sid: "P1-W1-Wed", d: TD };
+    t("started early: Today shows it as the workout", D.todayState(D.nextItem()) === "rest" && D.views.viewHome().includes('data-act="begin" data-sid="P1-W1-Wed"') && D.dayBusy() === true);
+    t("started early: not also a planned stop", !D.dayStops().stops.some((x) => x.kind === "plan" && x.sid === "P1-W1-Wed"));
+    D.ui.early = null;
+    const f1 = D.earlyFull("P1-W1-Wed"), f2 = D.earlyFull("P1-W1-Wed");
+    t("spacing override logged once, readable", f1 && !f2 && D.getState().overrideLog.length === 1 && f1.rule === "Workout yesterday", D.getState().overrideLog);
+    t("spacing override: resumable from Today", D.dayBusy() === true && D.dayStops().stops[D.dayStops().at].sid === "P1-W1-Wed");
     // Holds week Micro A is never a future stop
     fresh({ started: true });
     t("no holds items among stops", D.dayStops().stops.every((x) => !x.sid || !(D.rollPlan().find((r) => r.sid === x.sid) || {}).holds));

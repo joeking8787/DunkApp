@@ -525,6 +525,7 @@
     if (pr === "adult" || pr === "youth") S.settings.profile = pr;
     save();
     ui.focus = null;
+    ui.day = null;
     ui.wel = null;
     closeSheet();
     updateMeta();
@@ -549,6 +550,7 @@
     S = ns;
     save();
     ui.focus = null;
+    ui.day = null;
     toast("Switched to " + TRACKS[t]);
     updateMeta();
     render(true);
@@ -585,6 +587,7 @@
     lsSet("dunk_athlete_name", nm);
     S = load();
     ui.focus = null;
+    ui.day = null;
     toast(adopted ? "Switched to saved progress for " + nm : "Name saved");
     updateMeta();
     render(true);
@@ -1865,7 +1868,25 @@
 
   /* ---------- views ---------- */
   /* ---------- HOME ---------- */
+  // A workout opened today that isn't finished (sets logged, a full-session override, or a start-early begin): it is today's workout
+  // wherever the plan had placed it (spec 11 §5.3, review fix).
+  function startedToday() {
+    const t = today(),
+      ids = Object.keys(S.ran).filter((k) => S.ran[k].d === t)
+        .concat(Object.keys(S.force).filter((k) => S.force[k] && S.force[k].d === t))
+        .concat(ui.early && ui.early.d === t ? [ui.early.sid] : []);
+    for (const sid of ids) {
+      if (S.done[sid]) continue;
+      const r = rollPlan().find((x) => x.sid === sid);
+      if (r) return Object.assign(r, { eff: r.eff > t ? t : r.eff });
+    }
+    return null;
+  }
   const homeSession = () => {
+    if (!ui.focus) {
+      const st = startedToday();
+      if (st) return st;
+    }
     if (ui.focus) {
       const r = rollPlan().find((x) => x.sid === ui.focus);
       if (r) return r;
@@ -1983,7 +2004,7 @@
     });
     past.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : (order[a.sid] ?? 1e9) - (order[b.sid] ?? 1e9)));
     const fut = rollPlan()
-      .filter((x) => x.eff >= t && x.sid !== shown && !x.holds)
+      .filter((x) => x.eff >= t && x.sid !== shown && !(x.holds && /Micro_A$/.test(x.sid)))
       .map((x) => ({ kind: "plan", d: x.eff, sid: x.sid }));
     return { stops: past.concat([{ kind: "today", d: t, sid: shown }], fut), at: past.length };
   }
@@ -2025,9 +2046,16 @@
   const earlyAsk = (sid) => ceilOf(sid, true, true) !== "NONE" && (earlyLighter(sid) || earlySpacing());
   // "Full session" on the Start early sheet: an override, always logged (spec 11 §5.4, spec 04 §4.4).
   function earlyFull(sid) {
-    const lg = overrideSession(sid);
-    if (lg || !earlySpacing()) return lg;
-    S.overrideLog.push({ d: today(), sid, rule: "SPACING", from: ceilOf(sid, true, true), to: "FULL", profile: prof() });
+    if (forced(sid)) return null;
+    const sp = earlySpacing(),
+      lg = overrideSession(sid);
+    if (lg) {
+      if (sp) lg.rule = (lg.rule || "") + " + workout yesterday";
+      return lg;
+    }
+    if (!sp) return null;
+    S.force[sid] = { d: today() };
+    S.overrideLog.push({ d: today(), sid, rule: "Workout yesterday", from: "2-day gap", to: "FULL", profile: prof() });
     return S.overrideLog[S.overrideLog.length - 1];
   }
   function earlySheet(sid) {
@@ -3242,6 +3270,7 @@
       S.started = true;
       save();
       ui.focus = null;
+      ui.day = null;
       toast("Backup imported");
       render();
     } catch (e) {
@@ -3360,7 +3389,7 @@
           ui.sheet = { type: "early", sid: d.sid };
           drawSheet();
         } else {
-          ui.day = null;
+          ui.early = { sid: d.sid, d: today() };
           begin(d.sid);
         }
         break;
@@ -3372,7 +3401,7 @@
           if (lg) toast("Full session · override logged");
         }
         closeSheet();
-        ui.day = null;
+        ui.early = { sid: d.sid, d: today() };
         begin(d.sid);
         break;
       }
@@ -3543,7 +3572,7 @@
           dd = S.done[d.sid];
         ui.focus = null;
         ui.day = null;
-        if (!dd && rq && rq.eff > today()) ui.day = { sid: d.sid, d: rq.eff };
+        if (!dd && rq && rq.eff > today() && !(rq.holds && /Micro_A$/.test(rq.sid))) ui.day = { sid: d.sid, d: rq.eff };
         else if (dd && dd < today()) ui.day = { sid: d.sid, d: dd };
         else ui.focus = d.sid;
         ui.view = "home";
@@ -3552,6 +3581,7 @@
       }
       case "unfocus":
         ui.focus = null;
+        ui.day = null;
         render();
         break;
       case "move":
@@ -3779,6 +3809,7 @@
         if (p === "Phase 2") seedSeason();
         S.weekStart = mondayOf(today());
         ui.focus = null;
+        ui.day = null;
         save();
         toast("Position updated");
         render();
@@ -3831,6 +3862,7 @@
           if (slugOf(P.name) === "haydyn") lsDel(LEGACY_KEY);
           S = defState();
           ui.focus = null;
+          ui.day = null;
           ui.view = "home";
           render();
           showWelcome();
@@ -3945,6 +3977,8 @@
       earlyAsk,
       earlyFull,
       dayBusy,
+      startedToday,
+      earlySpacing,
       begin,
       programModel,
       nextItem,

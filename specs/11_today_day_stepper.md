@@ -135,6 +135,10 @@ Built as written. Plan review (fresh reviewer agent, before coding finished) add
 - Residual noted by the review: an early start reads today's allowance, so a Max Touch session started early is gated by today's rules
   (Stage 5, Pain Green, no deload, FULL day, one max a week), not the original day's. Still within the gates.
 - Swipe is wired with the Player's thresholds; screen checks drive the arrows, the pill, the dock and the next-workout card (no touch emulation).
+- Code review (fresh reviewer agent) fixes: a workout opened today (sets, a full-session override, or a start-early begin; `startedToday()`)
+  is today's workout wherever it was planned, so it can be resumed from Today and blocks a second early start; `earlyFull` never logs twice for
+  one session and logs the spacing case as "Workout yesterday · 2-day gap → Full"; only Micro A of a Holds week is dropped from the stops;
+  `ui.day` resets wherever `ui.focus` does (erase, athlete or track switch, import).
 - Checks: `node tools/run-tests.js`, `node tools/screens.js` (`dayChecks`).
 
 ## 9. Decisions
