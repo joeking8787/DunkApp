@@ -7,6 +7,29 @@ const { chromium } = require("playwright");
 const ROOT = path.join(__dirname, "..");
 const PORT = 8765;
 const PAGES = ["engine", "data"];
+const fs = require("fs");
+
+// CLAUDE.md §5: every class written in app.js markup has a rule in styles.css.
+function cssClassCheck() {
+  const app = fs.readFileSync(path.join(ROOT, "app.js"), "utf8"),
+    css = fs.readFileSync(path.join(ROOT, "styles.css"), "utf8"),
+    seen = new Set();
+  for (const m of app.matchAll(/class="([^"]*)"/g)) {
+    // Template parts become "§"; a token touching one is built at runtime and skipped.
+    const v = m[1].replace(/\$\{[^}]*\}/g, "§").replace(/\$\{.*$/, "§");
+    v.split(/\s+/).forEach((c) => /^[a-z][\w:/.-]*$/.test(c) && seen.add(c));
+  }
+  // A class counts when ".name" appears in the CSS, not followed by more name characters.
+  const has = (c) => {
+    const sel = "." + c.replace(/[:/.]/g, (m) => "\\" + m);
+    for (let i = css.indexOf(sel); i >= 0; i = css.indexOf(sel, i + 1)) if (!/[\w-]/.test(css[i + sel.length] || "")) return true;
+    return false;
+  };
+  const miss = [...seen].filter((c) => !has(c));
+  console.log(`css ${seen.size - miss.length} passed, ${miss.length} failed`);
+  miss.forEach((c) => console.log("  no rule for class " + c));
+  return miss.length;
+}
 
 async function waitForServer(url, tries = 50) {
   for (let i = 0; i < tries; i++) {
@@ -21,7 +44,7 @@ async function waitForServer(url, tries = 50) {
 
 (async () => {
   const srv = spawn("python3", ["-m", "http.server", String(PORT), "--bind", "127.0.0.1"], { cwd: ROOT, stdio: "ignore" });
-  let failed = 0;
+  let failed = cssClassCheck() ? 1 : 0;
   try {
     await waitForServer(`http://127.0.0.1:${PORT}/`);
     const browser = await chromium.launch();
