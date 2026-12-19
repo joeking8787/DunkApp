@@ -118,7 +118,7 @@ Touch targets are at least 44px. All controls are real `<button>` / `<input>` el
 
 Phone width first (360–430px). Desktop centres a 480px column.
 
-### 3.1 Home (one screen, no scroll at 390×844)
+### 3.1 Home (one screen, no scroll at 390×844) · **Superseded by spec 10 (19 Dec 2026)**
 1. Header: athlete name (Barlow 800 22) · track pill · Pain pill (right).
 2. **Week strip** (glass, tappable → Program Map): `WEEK 3 OF 8 · <theme>`, sessions done `2/3 ›`, quality icons of the week, Mon–Sun ticks (gold done, ring today).
    In season: `SEASON WEEK N`, with game ● and practice ◐ markers on the day ticks.
@@ -246,14 +246,14 @@ Player instead of a pill that opens a sheet.
 
 The page may scroll below the video at 390×844; the primary button stays fixed, so the athlete never needs to scroll to act.
 
-### 3.3 Program Map
+### 3.3 Program Map · **Superseded by spec 10 (19 Dec 2026)**
 Title "The road to the rim". Header stats: `WEEK n OF 8`, sessions done `8 OF 24`, finish date. Four quality meters with a one-line on-court meaning.
 Block groups (Block 1 · Block 2 · Phase 2), each with week rows: number badge (gold tick when done, gold ring for the current week, ash when locked) · theme ·
 one-line goal · unlock milestones (lock icon + "Needs Green pain + no growth deload"). The current week's row shows day ticks and `›`.
 Dunk gap card: `DUNK GAP 42 CM` · best touch · last test date. In season: week rows with ● ◐ ★ and ⚠ for logged overrides.
 Link "Plan & move days" opens the games/practices sheet.
 
-### 3.4 Week detail sheet
+### 3.4 Week detail sheet · **Superseded by spec 10 (19 Dec 2026)**
 Title `WEEK 3 · BLOCK 1` · theme · quality chips · **What changes** · **On court** · one row per session (day, date, status, `View`/`Move`/`Resume`) ·
 footer "Next week · <theme>".
 

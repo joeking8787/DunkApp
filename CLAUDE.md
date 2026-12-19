@@ -22,6 +22,7 @@ change the spec first (and get approval), then the code.**
 | `specs/07_approach_consolidation.md` | **One exercise per movement**: merged catalogue (≈50 names → 25), Modify lines (`md`) for youth/adult/week/light-day/no-equipment; amends 02–06 | Approved · implemented |
 | `specs/08_video_library.md` | Athlete-facing **Video Library**: Videos tab, search, filters (quality, muscle, equipment, type, P1–P8, where), detail with video slot + guide + Modify lines; `LIB` tags | Approved · implemented |
 | `specs/09_no_form_only_drills.md` | **No form-only drills** (constraints-led): every skill rep is the whole jump; position holds, landing-only drills and form drills retired; capacity work stays | Approved · implemented |
+| `specs/10_today_plan_split.md` | **Today vs Plan**: nav Today · Plan · Videos · Me; one-screen Today (gear, moves, minutes, one button); Plan starts on the active program; Week detail; Me; supersedes spec 05 §3.1/3.3/3.4 | Approved · implemented |
 
 `ARCHITECTURE.md` describes the **current** code. Where it differs from the specs, the specs describe the target.
 UX design canvas (screens + style tile): https://claude.ai/artifact/USwhaMpvjUQi6983EhpmP1
@@ -85,7 +86,7 @@ Each exercise carries one quality tag (`ql`), not each superset.
   Phase 1 density cap (games + `MOD`/`FULL` sessions ≤ 4 per 7 days); Phase 2 hard-day cap (games + practices + `MOD`/`FULL` ≤ 5) and
   one guaranteed empty rest day; overloaded weeks offer the **8-min Holds routine**.
 - **Athlete override:** athletes may always override *load-management* decisions ("Do full session anyway"). **Every override is logged**
-  (`S.overrideLog`, ⚠ on the Program Map, list in Settings → History).
+  (`S.overrideLog`, ⚠ on the Plan season map, list in Me → History).
   **Never overridable:** Pain Red, the pain check before jump drills, the growth deload, and the gates on tests and Max Touch.
 
 ---
@@ -105,6 +106,7 @@ DunkApp/                 ← repo root = what GitHub Pages serves
 ├── ARCHITECTURE.md      current schema + invariant cheat sheet
 ├── fonts/               Barlow Condensed + Inter woff2, OFL licences
 ├── tests/               data.test.html, engine.test.html (open via the local server)
+├── tools/               run-tests.js (headless test pages) · screens.js (Playwright screen checks, incl. offline)
 └── img/                 sheet_1–4.jpeg (3×3 sprite sheets, 1024 px, black/gold) + icon-192/512.png
 ```
 
@@ -150,12 +152,14 @@ DunkApp/                 ← repo root = what GitHub Pages serves
 
 ## 7. UX and visual design
 
-- **Home** (one screen, no scroll): athlete + track pill, Pain pill, **tappable week strip** (week number, theme, quality icons) → Program Map;
-  one Today card with the day's job, a one-line "why today", the four quality rows (exercises listed under each), minutes, Begin/Resume.
-  When the engine scales a session the card says why ("Game tomorrow · Primer version") and offers the override.
-- **Program Map** (replaces the old Progress tab; nav = `Home · Program · Videos · Settings`): sessions done, four quality meters,
-  all weeks with themes and unlock milestones, dunk gap and best touch; week detail sheet with "what changes / on court"; in season,
-  game ●, practice ◐ and session ★ icons.
+- **Today vs Plan (spec 10, supersedes spec 05 §3.1/3.3/3.4).** Nav = `Today · Plan · Videos · Me`.
+- **Today** (one screen, no scroll, one gold button): a ribbon (phase · week · dots) → Plan; the day's job and minutes; gear chips
+  ("get out" list); the moves grouped Jumps · Strength · Holds (+ Jump test) with minutes; one context line (Red > deload > scaled +
+  override > test > Amber > advisory); Begin/Resume. Rest, game, practice, Holds and week-done days have their own card.
+- **Plan** starts on the active program (Phase 1 pre-season or Phase 2 in-season) with its blocks and weeks as children, the other
+  phase as a next/completed card, then quality meters and the jump card. A week row opens **Week detail** (`ui.view="planweek"`):
+  the week's workouts, what it unlocks (`WEEKS[w].unlock`), then "More about this week" (what changes / on court / videos).
+- **Me**: athlete + gear track, who's training, Games & practices, Height tracker, Recovery targets, Program position, History, Backup.
 - **Player (spec 05 §3.6–3.7):** one exercise per screen; **demo video always on screen** under the header (Demo autoplays muted and loops,
   `Demo | Explainer` switch when an explainer exists, offline → exercise art + Guide); **one primary button** that names the next action (`Set done` · `Start hold` · `Stop` ·
   `Skip rest` · `Next exercise` · `Finish workout`; locks keep their own labels); workout clock + pause in the header, segmented progress bar
