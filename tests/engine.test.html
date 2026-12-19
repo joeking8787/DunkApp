@@ -718,6 +718,14 @@
   const rb = D.ribbonModel(D.curItems()[0]);
   t("Phase 1 ribbon", rb.eyebrow === "PHASE 1 · PRE-SEASON" && rb.line === "Week 1: Walk-In Jumps" && rb.dots.length === 3 && rb.count === "1 of 3", rb);
 
+  /* ---- spec10 §5 dock ---- */
+  fresh({ started: true });
+  D.ui.view = "home"; D.render();
+  t("dock labels", [...document.querySelectorAll("#nav .nav-b span")].map((s) => s.textContent).join() === "Today,Plan,Videos,Me");
+  D.ui.view = "planweek"; D.ui.wk = 1; D.render();
+  t("planweek lights Plan", (document.querySelector("#nav .nav-on span") || {}).textContent === "Plan");
+  D.ui.view = "home"; D.render();
+
   document.getElementById("sum").textContent = (fail ? "✗ " : "✓ ") + pass + " passed, " + fail + " failed";
   document.getElementById("sum").className = fail ? "bad" : "ok";
   window.__result = { pass, fail };

@@ -1834,17 +1834,19 @@
     vid: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.2v5.6l4.8-2.8z"/>',
     search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
     filter: '<path d="M4 6h16M7 12h10M10 18h4"/>',
+    today: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    me: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
   };
   const ic = (k, sz, cls) =>
     `<svg class="ic${cls ? " " + cls : ""}" width="${sz || 18}" height="${sz || 18}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k] || ""}</svg>`;
   const NAV = [
-    ["home", "Home", "home"],
-    ["program", "Program", "road"],
+    ["home", "Today", "today"],
+    ["program", "Plan", "road"],
     ["library", "Videos", "vid"],
-    ["settings", "Settings", "sliders"],
+    ["settings", "Me", "me"],
   ];
   function drawNav() {
-    const cur = ui.view === "plan" ? "program" : ui.view === "libent" ? "library" : ui.view;
+    const cur = ui.view === "plan" || ui.view === "planweek" ? "program" : ui.view === "libent" ? "library" : ui.view;
     $("#nav").innerHTML = NAV.map(
       (n) =>
         `<button data-act="tab" data-v="${n[0]}" class="nav-b${cur === n[0] ? " nav-on" : ""}"${cur === n[0] ? ' aria-current="page"' : ""}>${ic(n[2], 22)}<span>${n[1]}</span></button>`,
@@ -2328,6 +2330,10 @@
       return `<div class="sm-w"><div class="sm-h"><b>Week ${w}</b><span>${mx ? "Max week" : "Sub-max week"}${mo ? " · monthly check" : ""}</span></div><div class="sm-g">${cells}</div></div>`;
     };
     return `<section class="road glass"><div class="road-h"><b class="h2">Season week ${S.week}</b><span>${js ? "Best " + js.best + " cm · gap " + gapTxt(js.best) : "No touch logged yet"}</span></div>${[0, 1, 2].map(wkRow).join("")}<div class="road-p2">${ic("game", 12)} game · ${ic("prac", 12)} practice · ${ic("star", 12)} session · ${ic("warn", 12)} override</div></section>`;
+  }
+  // Week detail (spec 10 §8): stub until the Week view lands.
+  function viewPlanWeek() {
+    return viewProgram();
   }
   function viewPlan() {
     const roll = rollPlan(),
@@ -2873,6 +2879,8 @@
         ? viewPlayer()
         : v === "plan"
           ? viewPlan()
+          : v === "planweek"
+            ? viewPlanWeek()
           : v === "program"
             ? viewProgram()
             : v === "settings"
@@ -3669,6 +3677,7 @@
       today,
       addDays,
       bwKey,
+      render,
       effEx,
       exInfo,
       guideOf,
