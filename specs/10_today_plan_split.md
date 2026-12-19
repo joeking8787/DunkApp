@@ -1,6 +1,6 @@
 # 10 · Today vs Plan: Separate "Do It" From "Where You're Going"
 
-**Status:** Draft 19 Dec 2026. Mockups approved by the owner ("This is excellent"). Waiting for approval of this spec before any code.
+**Status:** Approved by the owner 19 Dec 2026 ("Approve spec 10"). Mockups approved the same day.
 **Amends:** spec 05 §3.1 (Home), §3.3 (Program Map), §3.4 (Week detail sheet) and the dock in §3.1 item 6; CLAUDE.md §7 (Home, Program Map, nav).
 **Mockups:** https://claude.ai/artifact/NRtavwzNkquuAGrfkDVdmd. Four 390 px phone screens: Today (workout day), Today (rest day), Plan (active program), Plan › Week 1.
 
