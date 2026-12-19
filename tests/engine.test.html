@@ -739,6 +739,29 @@
     t("todayState: game today → game", D.todayState(D.nextItem()) === "game");
   }
 
+  /* ---- spec10 §6.5 todayLine ---- */
+  {
+    const TD = D.today(), H = [{ d: iso(new Date(d0 - 30 * 864e5)), cm: 160 }, { d: iso(back), cm: 161 }];
+    fresh({ started: true, pain: { [SID]: { v: 6, d: TD } } });
+    const lr = D.todayLine(SID);
+    t("todayLine: Red pain", lr && lr.kind === "red" && lr.text === "No jumping today. Tell your parent or coach." && !lr.force, lr);
+    fresh({ started: true, pain: { [SID]: { v: 6, d: TD } }, heights: H });
+    t("todayLine: Red beats deload", (D.todayLine(SID) || {}).kind === "red", D.todayLine(SID));
+    fresh({ started: true, heights: H });
+    const ld = D.todayLine(SID);
+    t("todayLine: deload", ld && ld.kind === "deload" && /^Growth deload · fewer jumps until /.test(ld.text), ld);
+    fresh({ started: true, settings: Object.assign(D.defState().settings, { gameDates: [D.addDays(TD, 1)] }) });
+    const ls = D.todayLine(SID);
+    t("todayLine: game tomorrow → scaled + force", ls && ls.kind === "scaled" && ls.force === true, ls);
+    fresh({ started: true });
+    const lt = D.todayLine("P1-W1-Fri");
+    t("todayLine: test session", lt && lt.kind === "test" && lt.text === "Test day · jump-and-reach", lt);
+    fresh({ started: true, pain: { [SID]: { v: 3, d: TD } } });
+    t("todayLine: Amber", (D.todayLine(SID) || {}).kind === "amber", D.todayLine(SID));
+    fresh({ started: true });
+    t("todayLine: nothing → null", D.todayLine(SID) === null, D.todayLine(SID));
+  }
+
   document.getElementById("sum").textContent = (fail ? "✗ " : "✓ ") + pass + " passed, " + fail + " failed";
   document.getElementById("sum").className = fail ? "bad" : "ok";
   window.__result = { pass, fail };

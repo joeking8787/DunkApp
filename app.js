@@ -1881,6 +1881,35 @@
     if (!S.done[it.sid] && it.eff > t && !(ui.focus && ui.focus === it.sid)) return "rest";
     return "workout";
   }
+  // The one context line on Today (spec 10 §6.5), highest priority only.
+  function todayLine(sid, def) {
+    def = def || runDef(sid);
+    if (!def || S.done[sid]) return null;
+    const lv = level(sid),
+      dl = deload(),
+      t = today(),
+      rq = rollPlan().find((x) => x.sid === sid) || { sid, eff: t },
+      line = (kind, text, force) => ({ kind, text, force: !!force });
+    if (lv === "red") return line("red", "No jumping today. Tell your parent or coach.");
+    if (dl.active) return line("deload", "Growth deload · fewer jumps until " + fmt(dl.end));
+    if (def.sc && def.sc.scaled && ceilOf(sid) !== "NONE") {
+      // Override (spec 04 §4.4): only a load-management scale-down, never a game day or a safety rule.
+      const force = !forced(sid) && rq.eff <= t && ceilOf(sid, true, true) !== "FULL";
+      return line("scaled", scaleWhy(rq, def.sc), force);
+    }
+    if (def.monthly || def.ex.some((ex) => ex.test)) return line("test", "Test day · jump-and-reach");
+    if (lv === "amber") return line("amber", "Amber · fewer jumps, extra holds");
+    if (rollPlan().some((x) => x.warn)) return line("advisory", ADVISORY);
+    return null;
+  }
+  function todayLineHTML(sid, def) {
+    const l = todayLine(sid, def);
+    if (!l) return "";
+    const links =
+      (l.force ? `<button data-act="force" data-sid="${sid}" class="lnk lnk-gold">Do full session anyway</button>` : "") +
+      (l.kind === "scaled" && S.phase === "Phase 2" && def.sc.ceil === "ISO" ? `<button data-act="begin" data-sid="${holdsSid(S.week)}" class="lnk lnk-gold">8-min Holds routine</button>` : "");
+    return `<div class="td-line td-${l.kind}">${l.kind === "red" ? ic("stop", 14) + " " : l.kind === "test" ? "" : ic("warn", 14) + " "}${esc(l.text)}</div>${links ? `<div class="links">${links}</div>` : ""}`;
+  }
   function ribbonHTML(it) {
     const r = ribbonModel(it);
     if (!r) return "";
@@ -1942,13 +1971,10 @@
       return wrap(`<div class="td-rest">${head}</div>${nextCard(it, line)}<div class="td-foot">${btn}</div>`);
     }
     const sid = it.sid,
-      note = isPractice(t) && !S.done[sid] ? `<div class="td-line">Before practice only</div>` : "",
       def = runDef(sid),
-      back = ui.focus && ui.focus === sid && (!nextItem() || nextItem().sid !== sid) ? `<button data-act="unfocus" class="lnk">${ic("back", 14)} Next up</button>` : "",
-      // Override (spec 04 §4.4): only a load-management scale-down, never a game day or a safety rule.
-      canForce = !S.done[sid] && def.sc.scaled && !forced(sid) && it.eff <= t && ceilOf(sid, true, true) !== "FULL",
-      force = canForce ? `<button data-act="force" data-sid="${sid}" class="lnk lnk-gold">Do full session anyway</button>` : "";
-    return wrap(workoutHTML(sid, def, note, force + back));
+      note = todayLineHTML(sid, def) || (isPractice(t) && !S.done[sid] ? `<div class="td-line">Before practice only</div>` : ""),
+      back = ui.focus && ui.focus === sid && (!nextItem() || nextItem().sid !== sid) ? `<button data-act="unfocus" class="lnk">${ic("back", 14)} Next up</button>` : "";
+    return wrap(workoutHTML(sid, def, note, back));
   }
 
   const heightDue = () => {
@@ -3652,6 +3678,7 @@
       bwKey,
       render,
       todayState,
+      todayLine,
       nextItem,
       effEx,
       exInfo,

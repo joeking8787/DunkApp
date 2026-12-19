@@ -111,6 +111,22 @@ async function todayChecks(browser, profile, track) {
   await ctx.close();
 }
 
+// spec 10 §6.5–6.6: context line + override from Today, never past a safety gate.
+async function lineChecks(browser) {
+  const { ctx, page } = await athlete(browser, "youth", "basic");
+  const sid = await page.evaluate(() => window.__dunk.curItems()[0].sid);
+  const st = await page.evaluate(() => window.__dunk.getState().settings);
+  await patch(page, { settings: Object.assign({}, st, { gameDates: ["2026-12-15"] }) });
+  check("game tomorrow: scaled line", (await page.locator(".td-line.td-scaled").count()) === 1);
+  await page.click('[data-act="force"]');
+  await page.click('#sheet [data-act="forcego"]');
+  await page.waitForTimeout(200);
+  check("override from Today is logged", (await page.evaluate(() => window.__dunk.getState().overrideLog.length)) === 1);
+  await patch(page, { settings: Object.assign({}, st, { gameDates: ["2026-12-15"] }), force: {}, overrideLog: [], pain: { [sid]: { v: 6, d: MON } } });
+  check("Red pain: red line, no override", (await page.locator(".td-line.td-red").count()) === 1 && (await page.locator('[data-act="force"]').count()) === 0);
+  await ctx.close();
+}
+
 // Review Focus 1: the longest Today (adult · Advanced · Phase 2 Micro A, game tomorrow → scaled).
 async function longestToday(browser) {
   const { ctx, page } = await athlete(browser, "adult", "advanced");
@@ -138,6 +154,7 @@ async function longestToday(browser) {
     await todayChecks(browser, "youth", "basic");
     await todayChecks(browser, "adult", "advanced");
     await longestToday(browser);
+    await lineChecks(browser);
     await browser.close();
   } catch (e) {
     check("screens ran", false, String(e && e.message ? e.message.split("\n")[0] : e));

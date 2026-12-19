@@ -3292,3 +3292,7 @@ body {
 .td-next { display: flex; flex-direction: column; gap: 2px; padding: 14px; background: var(--glass); border: 1px solid var(--trim); border-radius: 14px; }
 .td-next-t { font-weight: 800; font-size: 22px; letter-spacing: 0.03em; }
 .td-next-s { font-size: 13px; color: var(--ash); }
+.td-line .ic { vertical-align: -2px; }
+.td-red { color: var(--pred, #e05a4f); }
+.td-deload, .td-amber, .td-scaled, .td-advisory { color: var(--pamber, #e0a33a); }
+.td-test { color: var(--gold-hi); }
