@@ -379,8 +379,8 @@
       if (L.extra || (bw && !swapFor[name])) where.add("Extra");
       const src = rows.length ? rows : bw ? [bw] : [];
       const ql = L.extra ? L.ql : (src.find((r) => QUAL[r.ql]) || {}).ql || "";
-      const test = rows.some((r) => r.test),
-        jump = src.some((r) => r.c > 0);
+      const test = rows.some((r) => exType(r) === "Test"),
+        jump = src.some((r) => exType(r) === "Jump");
       const type = test ? "Test" : jump ? "Jump" : src.length && src.every((r) => r.u === "sec") ? "Hold" : "Strength";
       const mp = test ? [] : [...new Set((L.extra ? L.mp : src.flatMap((r) => r.mp || [])).map(Number))].sort((a, b) => a - b);
       const foot = [...new Set(src.map((r) => r.foot).filter(Boolean))].sort();
@@ -1059,12 +1059,14 @@
     return (e.u === "sec" ? n : n * 4) * (e.per ? 2 : 1);
   };
   const estSec = (e) => (e.s || 1) * (workSec(e) + (e.r || 0));
+  // Warm-up minutes inside a session's minutes (spec 02 §6.10 scaling, spec 10 §6.4 groups).
+  const WU = () => (prof() === "adult" ? 9 : 6);
   function scaleSession(sid, def, ceil) {
     const run = def.ex.map((x) => [x, effEx(sid, x, ceil)]).filter((p) => p[1]),
       mins = withProfile(def).mins || def.mins,
       scaled = run.length < def.ex.length || run.some((p) => p[1].scaled);
     if (!scaled) return { ex: def.ex, mins, scaled, ceil };
-    const wu = prof() === "adult" ? 9 : 6,
+    const wu = WU(),
       full = def.ex.reduce((a, x) => a + estSec(withProfile(x)), 0),
       now = run.reduce((a, p) => a + estSec(p[1]), 0);
     return {
@@ -1467,6 +1469,82 @@
   const perTxt = (ex) => (ex.per ? "/" + ex.per : "");
   const brief = (ex, i) => i.n + "×" + i.tgt + (ex.u === "sec" ? "s" : "") + perTxt(ex);
   const setsOf = (sid, ex) => (S.sets[sid] || {})[ex.o] || [];
+
+  /* ---------- Today model (spec 10 §6.1, §6.3–6.4) ---------- */
+  // Movement type of one exercise row; shared with the Video Library's type (spec 08).
+  function exType(ex) {
+    if (ex.test) return "Test";
+    if (ex.c > 0) return "Jump";
+    if (ex.u === "sec") return "Hold";
+    return "Strength";
+  }
+  const todayLabel = (n) => TODAY_N[n] || shortN(n);
+  const runRows = (sid, def) => def.ex.map((ex) => exInfo(sid, ex)).filter((i) => !i.skip);
+  // Gear chips: union of the Library's equipment over the run exercises, in workout order, track resolved.
+  function gearList(sid, def, track) {
+    def = def || runDef(sid);
+    track = track || P.track;
+    if (!def) return [];
+    const seen = {},
+      out = [];
+    runRows(sid, def).forEach((i) => {
+      const e = i.e,
+        L = e.bwd ? (e.bwd.n ? LIB[e.bwd.n] : null) : LIB[e.n];
+      if (!L) return;
+      const eq = Array.isArray(L.eq) ? L.eq : L.eq[track] || [];
+      eq.forEach((k) => {
+        if (seen[k]) return;
+        seen[k] = 1;
+        let lab = EQ_SHORT[k] || EQ[k] || k;
+        if ((k === "db" || k === "kb") && /\d/.test(String(e.l))) lab += " " + String(e.l).replace("-", "–") + " kg";
+        out.push(lab);
+      });
+    });
+    return out;
+  }
+  // Movement groups (Jumps · Strength · Holds · Jump test) in order of first appearance; minutes add up to the
+  // session minutes minus the warm-up (rounded, remainder to the largest group, never 0).
+  function todayGroups(sid, def) {
+    def = def || runDef(sid);
+    if (!def) return [];
+    const by = {},
+      order = [];
+    runRows(sid, def).forEach((i) => {
+      const ty = exType(i.e);
+      if (!by[ty]) {
+        by[ty] = { type: ty, label: TODAY_GROUP[ty], names: [], sec: 0, done: true, lock: false };
+        order.push(ty);
+      }
+      const g = by[ty],
+        nm = todayLabel(i.e.n);
+      if (g.names.indexOf(nm) < 0) g.names.push(nm);
+      g.sec += estSec(i.e);
+      if (setsOf(sid, i.e).slice(0, i.n).filter(Boolean).length < i.n) g.done = false;
+      if (i.lock === "red" || i.lock === "test") g.lock = true;
+    });
+    const gs = order.map((k) => by[k]),
+      tot = Math.max(gs.length, (def.mins || 0) - WU()),
+      sec = gs.reduce((a, g) => a + g.sec, 0) || 1;
+    gs.forEach((g) => (g.mins = Math.max(1, Math.round((tot * g.sec) / sec))));
+    if (gs.length) {
+      const big = gs.reduce((a, g) => (g.mins > a.mins ? g : a), gs[0]);
+      big.mins += tot - gs.reduce((a, g) => a + g.mins, 0);
+    }
+    return gs.map((g) => ({ type: g.type, label: g.label, names: g.names, mins: g.mins, done: g.done, lock: g.lock }));
+  }
+  // Context ribbon: where today sits in the Plan (Phase › Week › workout n of N).
+  function ribbonModel(it) {
+    if (!it) return null;
+    const p2 = it.phase === "Phase 2",
+      items = weekSessions(it.phase, it.week),
+      k = items.findIndex((x) => x.sid === it.sid);
+    return {
+      eyebrow: p2 ? "PHASE 2 · IN-SEASON" : "PHASE 1 · PRE-SEASON",
+      line: p2 ? "Season week " + it.week + " · " + (isMaxWeek(it.week) ? "Max week" : "Sub-max week") : "Week " + it.week + ": " + it.def.theme,
+      dots: items.map((x) => (S.done[x.sid] ? "done" : x.sid === it.sid ? "today" : "todo")),
+      count: (k < 0 ? 1 : k + 1) + " of " + items.length,
+    };
+  }
 
   /* ---------- progress helpers ---------- */
   function ordered() {
@@ -3581,6 +3659,16 @@
   /* ---------- test hook (only with ?test in the URL) ---------- */
   if (/[?&]test\b/.test(location.search))
     window.__dunk = {
+      WU,
+      exType,
+      todayLabel,
+      gearList,
+      todayGroups,
+      ribbonModel,
+      curItems,
+      today,
+      addDays,
+      bwKey,
       effEx,
       exInfo,
       guideOf,

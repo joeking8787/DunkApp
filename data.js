@@ -1763,6 +1763,25 @@ const BW_MATCH = [
    ============================================================ */
 const MG = { calves: "Calves & Achilles", quads: "Quads & knees", glutes: "Glutes & hips", hams: "Hamstrings", core: "Core" };
 const EQ = { wall: "Wall", step: "Step or box", kb: "Kettlebell", db: "Dumbbell", band: "Band", trapbar: "Trap bar", ball: "Basketball", bar: "Pull-up bar" };
+/* Today screen (spec 10 §6.3–6.4): short gear chips, ≤ 16-char exercise labels, movement-group labels. */
+const EQ_SHORT = { step: "Step", ball: "Ball" };
+const TODAY_N = {
+  "Slow Eccentric Step-Down (15-20 cm)": "Step-Down",
+  "Bent-Knee Single-Leg Calf Isometric": "Calf Hold",
+  "Approach Jump with Ball": "Ball Jump",
+  "Jump-and-Reach Test": "Jump Test",
+  "Eccentric Calf Lower": "Calf Lower",
+  "Heavy Slow Calf Raise": "Calf Raise",
+  "Pallof Press Isometric Hold": "Pallof Hold",
+  "1-Foot Approach Jump": "1-Foot Jump",
+  "1-Foot Gather Layup Jump": "Layup Jump",
+  "Single-Leg Lateral Bound to Stick": "Side Bound",
+  "Explosive Broad Jump to Stick": "Broad Jump",
+  "Single-Leg Bodyweight Good Morning": "Good Morning",
+  "Tall-Kneeling Press-Out": "Press-Out",
+  "Glute Bridge March": "Bridge March",
+};
+const TODAY_GROUP = { Test: "Jump test", Jump: "Jumps", Strength: "Strength", Hold: "Holds" };
 /* Mechanical problems (spec 01 §4, spec 06 §1), athlete labels. */
 const MP = {
   1: { n: "Speed control", t: "An approach speed you can still plant from" },

@@ -684,6 +684,40 @@
       }
   t("FULL day: every DATA / DATA_BASIC exercise passes through untouched (only week / youth Modify lines)", same, bad);
 
+  /* ---- spec10 §6.3–6.4 Today model ---- */
+  fresh({ started: true });
+  const BMON = DATA_BASIC.sessions.find((s) => s.key === "P1-W1-Mon");
+  t("gearList Basic Mon", JSON.stringify(D.gearList("P1-W1-Mon", BMON, "basic")) === JSON.stringify(["Dumbbell 6–10 kg", "Step", "Wall"]), D.gearList("P1-W1-Mon", BMON, "basic"));
+  t("gearList Advanced Mon: kettlebell first", D.gearList("P1-W1-Mon")[0] === "Kettlebell 12–16 kg", D.gearList("P1-W1-Mon"));
+  const gm = D.todayGroups("P1-W1-Mon");
+  t("groups Mon: Jumps, Strength, Holds", gm.map((g) => g.label).join() === "Jumps,Strength,Holds", gm.map((g) => g.label));
+  t("groups Mon: names", JSON.stringify(gm.map((g) => g.names)) === JSON.stringify([["Approach Jump", "Pogo Hops"], ["Goblet Squat", "Step-Down"], ["Wall Sit", "Calf Hold"]]), gm.map((g) => g.names));
+  t("groups Mon: minutes = session − warm-up, none 0", gm.reduce((a, g) => a + g.mins, 0) === D.runDef("P1-W1-Mon").mins - D.WU() && gm.every((g) => g.mins >= 1));
+  const gf = D.todayGroups("P1-W1-Fri");
+  t("groups Fri: Jumps first, Jump test present", gf[0].label === "Jumps" && gf.some((g) => g.label === "Jump test"), gf.map((g) => g.label));
+  t("groups ≤ 4 rows for every Phase 1 session", DATA.sessions.filter((s) => s.phase === "Phase 1").every((s) => D.todayGroups(s.key).length <= 4));
+  // scaled session (spec 10 §11): with a game tomorrow the groups follow runDef
+  fresh({ started: true, settings: Object.assign(D.defState().settings, { gameDates: [D.addDays(D.today(), 1)] }) });
+  const gs = D.todayGroups("P1-W1-Mon");
+  t("scaled: minutes follow runDef", gs.reduce((a, g) => a + g.mins, 0) === D.runDef("P1-W1-Mon").mins - D.WU());
+  fresh({ started: true, pain: { "P1-W1-Mon": { v: 6, d: D.today() } } });
+  t("Red pain: jump group locked", D.todayGroups("P1-W1-Mon")[0].lock === true);
+  // Review Focus 3: moved test (same fixture as the existing carryTest tests: W1F done with no test → owed, rides on W2M)
+  fresh({ done: { "P1-W1-Fri": D.today() } });
+  const gw = D.todayGroups("P1-W2-Mon");
+  t("moved test: Jump test group on W2 Mon", gw.some((g) => g.label === "Jump test"), gw.map((g) => g.label));
+  t("moved test: minutes still add up", gw.reduce((a, g) => a + g.mins, 0) === D.runDef("P1-W2-Mon").mins - D.WU());
+  // Review Focus 4: bodyweight mode drops the kettlebell (S.bw is keyed by bwKey(sid, o); export bwKey)
+  fresh({ started: true, bw: { [D.bwKey("P1-W1-Mon", "3A")]: true } });
+  t("BW Goblet Squat: no kettlebell chip", !D.gearList("P1-W1-Mon").some((x) => /Kettlebell/.test(x)), D.gearList("P1-W1-Mon"));
+  // Review Focus 5: Phase 2 ribbon
+  fresh({ started: true }); D.switchToSeason();
+  t("Phase 2 ribbon", D.ribbonModel(D.curItems()[0]).eyebrow === "PHASE 2 · IN-SEASON", D.ribbonModel(D.curItems()[0]));
+  // Phase 1 ribbon
+  fresh({ started: true });
+  const rb = D.ribbonModel(D.curItems()[0]);
+  t("Phase 1 ribbon", rb.eyebrow === "PHASE 1 · PRE-SEASON" && rb.line === "Week 1: Walk-In Jumps" && rb.dots.length === 3 && rb.count === "1 of 3", rb);
+
   document.getElementById("sum").textContent = (fail ? "✗ " : "✓ ") + pass + " passed, " + fail + " failed";
   document.getElementById("sum").className = fail ? "bad" : "ok";
   window.__result = { pass, fail };
