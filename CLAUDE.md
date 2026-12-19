@@ -23,6 +23,7 @@ change the spec first (and get approval), then the code.**
 | `specs/08_video_library.md` | Athlete-facing **Video Library**: Videos tab, search, filters (quality, muscle, equipment, type, P1–P8, where), detail with video slot + guide + Modify lines; `LIB` tags | Approved · implemented |
 | `specs/09_no_form_only_drills.md` | **No form-only drills** (constraints-led): every skill rep is the whole jump; position holds, landing-only drills and form drills retired; capacity work stays | Approved · implemented |
 | `specs/10_today_plan_split.md` | **Today vs Plan**: nav Today · Plan · Videos · Me; one-screen Today (gear, moves, minutes, one button); Plan starts on the active program; Week detail; Me; supersedes spec 05 §3.1/3.3/3.4 | Approved · implemented |
+| `specs/11_today_day_stepper.md` | **Today day stepper**: ‹ › (and swipe) between workout days, TODAY pill back; past = REVIEW, future = planned preview + DO IT TODAY (Start early sheet, Full = logged override) | Approved · implemented |
 
 `ARCHITECTURE.md` describes the **current** code. Where it differs from the specs, the specs describe the target.
 UX design canvas (screens + style tile): https://claude.ai/artifact/USwhaMpvjUQi6983EhpmP1
@@ -153,6 +154,9 @@ DunkApp/                 ← repo root = what GitHub Pages serves
 ## 7. UX and visual design
 
 - **Today vs Plan (spec 10, supersedes spec 05 §3.1/3.3/3.4).** Nav = `Today · Plan · Videos · Me`.
+- **Day stepper (spec 11):** `‹ date ›` in Today's header steps between workout days (finished → today → planned; rest days skipped),
+  swipe does the same, and a gold `TODAY` pill (or the dock) returns. Planned days have no gold button: `DO IT TODAY` (current week only,
+  one workout a day) opens a Start early sheet on lighter/spacing days; `Full session` is a logged override. `ui.day` is memory-only.
 - **Today** (one screen, no scroll, one gold button): a ribbon (phase · week · dots) → Plan; the day's job and minutes; gear chips
   ("get out" list); the moves grouped Jumps · Strength · Holds (+ Jump test) with minutes; one context line (Red > deload > scaled +
   override > test > Amber > advisory); Begin/Resume. Rest, game, practice, Holds and week-done days have their own card.

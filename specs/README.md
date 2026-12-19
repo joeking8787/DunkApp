@@ -14,6 +14,7 @@ Numbered, in reading order. These are the source of truth for program content an
 | 08 | `08_video_library.md` | Approved and implemented 18 Dec 2026: athlete-facing Video Library (Videos tab), search + filters by quality, muscle, equipment, type, P1–P8 |
 | 09 | `09_no_form_only_drills.md` | Approved and implemented 18 Dec 2026: no form-only drills (constraints-led); Plant-Position Iso, Drop to Stick, Snap-Down retired; amends 02–08 |
 | 10 | `10_today_plan_split.md` | Approved and implemented 19 Dec 2026: Today (gear, moves, minutes, one button) split from Plan (active program → blocks → weeks); dock Today · Plan · Videos · Me; amends 05 §3.1/3.3/3.4 |
+| 11 | `11_today_day_stepper.md` | Approved and implemented 19 Dec 2026: Today day stepper (‹ › workout days, swipe, TODAY pill), past REVIEW, planned previews, DO IT TODAY with logged override; amends 10 §6.1/6.2 |
 
 Rules
 - One topic per spec; new specs take the next number.

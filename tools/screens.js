@@ -111,6 +111,57 @@ async function todayChecks(browser, profile, track) {
   await ctx.close();
 }
 
+// spec 11: day stepper (look back, look ahead, back to Today, start early).
+async function dayChecks(browser) {
+  let { ctx, page } = await athlete(browser, "youth", "basic");
+  check("stepper: two arrows, ‹ disabled on the first day", (await page.locator(".td-step").count()) === 2 && (await page.locator('.td-step[data-k="-1"]').isDisabled()));
+  await page.click('.td-step[data-k="1"]');
+  check("stepper › : PLANNED stop", /PLANNED/i.test(await text(page, ".td-eb")) && /PLANNED/i.test(await text(page, ".td-date")), await text(page, ".td-top"));
+  check("planned: TODAY pill, no gold button", (await page.locator(".td-back").count()) === 1 && (await page.locator("#main .cta:not(.cta-2)").count()) === 0);
+  check("planned: no scroll", await noScroll(page));
+  check("planned: today's workout comes first", /One workout a day/.test(await page.locator("#main").innerText()));
+  await page.click(".td-back");
+  check("TODAY pill → today", (await page.evaluate(() => window.__dunk.ui.day)) === null && (await text(page, ".cta")).trim() === "LET'S GO");
+  await page.click('.td-step[data-k="1"]');
+  await page.click('#dock [data-v="home"]');
+  check("dock Today → today", (await page.evaluate(() => window.__dunk.ui.day)) === null);
+  await ctx.close();
+  // Tuesday, Monday's workout done yesterday: rest today
+  ({ ctx, page } = await athlete(browser, "youth", "basic", "2026-12-15"));
+  await patch(page, { weekStart: "2026-12-14", done: { "P1-W1-Mon": "2026-12-14" } });
+  check("rest day: REST DAY", /REST DAY/.test(await page.locator("#main").innerText()));
+  await page.click('.td-step[data-k="-1"]');
+  check("‹ : DONE stop with REVIEW", /DONE/i.test(await text(page, ".td-date")) && (await text(page, ".cta")).trim() === "REVIEW", await text(page, ".td-top"));
+  check("done stop: no scroll", await noScroll(page));
+  await page.click(".td-back");
+  await page.click(".td-next");
+  check("next workout card → planned stop", /PLANNED/i.test(await text(page, ".td-date")));
+  check("planned: DO IT TODAY", (await text(page, ".cta-2")).trim() === "DO IT TODAY", await page.locator("#main").innerText());
+  await page.click(".cta-2");
+  await page.waitForTimeout(150);
+  check("DO IT TODAY after a workout yesterday → sheet", /Workout yesterday/.test(await page.locator("#sheet").innerText()));
+  await page.click('#sheet [data-full="1"]');
+  await page.waitForTimeout(200);
+  check("Full session: override logged, Player open", (await page.evaluate(() => [window.__dunk.getState().overrideLog.length, window.__dunk.ui.view].join())) === "1,player");
+  await ctx.close();
+  // lighter day: Tuesday, game tomorrow (Wed), Monday done yesterday
+  ({ ctx, page } = await athlete(browser, "adult", "advanced", "2026-12-15"));
+  const st1 = await page.evaluate(() => window.__dunk.getState().settings);
+  await patch(page, { weekStart: "2026-12-14", done: { "P1-W1-Mon": "2026-12-14" }, settings: Object.assign({}, st1, { gameDates: ["2026-12-16"] }) });
+  const k = await page.evaluate(() => { const D = window.__dunk, ds = D.dayStops(); return ds.stops.findIndex((x, i) => i > ds.at && D.canStartEarly(x.sid)); });
+  await page.evaluate((k) => { const D = window.__dunk, s = D.dayStops().stops[k]; D.ui.day = { sid: s.sid, d: s.d }; D.render(); }, k);
+  if ((await page.locator(".cta-2").count()) === 1) {
+    await page.click(".cta-2");
+    await page.waitForTimeout(150);
+    const sh = await page.locator("#sheet").innerText();
+    check("lighter day → Lighter version / Full session", /Lighter version/.test(sh) && /Full session/.test(sh), sh.slice(0, 200));
+    await page.click('#sheet [data-act="earlygo"]:not([data-full])');
+    await page.waitForTimeout(200);
+    check("Lighter version: Player, no override", (await page.evaluate(() => [window.__dunk.getState().overrideLog.length, window.__dunk.ui.view].join())) === "0,player");
+  } else check("lighter day: DO IT TODAY shown", false, await page.locator("#main").innerText());
+  await ctx.close();
+}
+
 // spec 10 §6.5–6.6: context line + override from Today, never past a safety gate.
 async function lineChecks(browser) {
   const { ctx, page } = await athlete(browser, "youth", "basic");
@@ -266,6 +317,7 @@ async function offlineChecks(browser) {
     await todayChecks(browser, "adult", "advanced");
     await longestToday(browser);
     await lineChecks(browser);
+    await dayChecks(browser);
     await planChecks(browser);
     await weekChecks(browser);
     await meChecks(browser);

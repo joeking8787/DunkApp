@@ -3355,3 +3355,13 @@ body {
 .pw-more { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--trim-soft); }
 .pl-track { margin-top: 18px; }
 .me-games h2 { margin-bottom: 2px; }
+
+/* spec11 day stepper */
+.td-stepper { display: flex; align-items: center; gap: 2px; margin-left: -12px; min-width: 0; }
+.td-step { margin: -12px 0; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: var(--gold-hi); background: none; border: 0; border-radius: 12px; }
+.td-step:disabled { color: var(--ash); opacity: 0.35; }
+.td-date-off { color: var(--bone); }
+.td-back { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 12px; border-radius: 999px; background: var(--gold); color: var(--ink); font-family: "Barlow Condensed", sans-serif; font-weight: 800; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; border: 0; }
+.td-plan-s { display: block; font-size: 13px; color: var(--ash); margin-top: 2px; }
+button.td-next { text-align: left; width: 100%; color: inherit; font: inherit; }
+.td-off .td-eb { color: var(--ash); }

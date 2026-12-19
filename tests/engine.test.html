@@ -778,6 +778,100 @@
     t("programModel: Phase 2", p2.phase === "Phase 2" && p2.next === null && p2.completed === "Phase 1", p2);
   }
 
+  /* ---- spec11 day stepper ---- */
+  {
+    const TD = D.today(), MON0 = D.addDays(TD, -((new Date(TD + "T12:00").getDay() + 6) % 7)), ST = (o) => Object.assign(D.defState().settings, o);
+    fresh({ started: true, weekStart: MON0 });
+    let ds = D.dayStops();
+    t("stops fresh: today first, no past", ds.at === 0 && ds.stops[0].kind === "today", ds.at);
+    const fut = ds.stops.slice(1);
+    t("stops fresh: future all after today, kind plan", fut.length > 0 && fut.every((s) => s.kind === "plan" && s.d > TD));
+    const rp = D.rollPlan().filter((x) => x.eff > TD && x.sid !== ds.stops[0].sid).map((x) => x.sid);
+    t("stops fresh: future in rollPlan order", JSON.stringify(fut.map((s) => s.sid)) === JSON.stringify(rp));
+    const all = ds.stops.filter((s) => s.sid).map((s) => s.sid);
+    t("stops: no session twice", new Set(all).size === all.length, all);
+    // a finished workout 3 days ago, today rest
+    fresh({ started: true, weekStart: D.addDays(TD, -3), done: { "P1-W1-Mon": D.addDays(TD, -3) } });
+    ds = D.dayStops();
+    t("stops: past workout before today", ds.at === 1 && ds.stops[0].kind === "done" && ds.stops[0].sid === "P1-W1-Mon" && ds.stops[0].d === D.addDays(TD, -3), ds.stops.slice(0, 2));
+    // done today and shown on today's card via focus: not a past stop
+    fresh({ started: true, weekStart: MON0, done: { "P1-W1-Mon": TD } });
+    D.ui.focus = "P1-W1-Mon";
+    ds = D.dayStops();
+    t("stops: today's shown workout is not a past stop", ds.at === 0 && ds.stops[0].sid === "P1-W1-Mon", ds.stops[0]);
+    D.ui.focus = null;
+    // stepping
+    fresh({ started: true, weekStart: MON0 });
+    D.ui.day = null; D.stepDay(1);
+    ds = D.dayStops();
+    t("stepDay(+1) → first planned stop", D.ui.day && D.ui.day.sid === ds.stops[1].sid && D.dayAt() === 1, D.ui.day);
+    D.stepDay(-1);
+    t("stepDay(−1) → back to today (ui.day null)", D.ui.day === null);
+    D.stepDay(-5);
+    t("stepDay clamps at the first stop", D.ui.day === null && D.dayAt() === 0);
+    D.ui.day = { sid: "P1-W9-Mon", d: TD };
+    t("stale ui.day falls back to today", D.dayAt() === 0 && D.ui.day === null);
+    // planned stop render: no gold button, TODAY pill, swipe target
+    D.ui.view = "home"; D.stepDay(1); D.render();
+    const m = document.getElementById("main");
+    t("planned stop: TODAY pill, no gold primary", !!m.querySelector('[data-act="day0"]') && !m.querySelector(".cta:not(.cta-2)"), m.innerHTML.slice(0, 200));
+    t("planned stop: PLANNED eyebrow", /Planned/.test(m.querySelector(".td-eb").textContent));
+    D.ui.day = null; D.render();
+    t("today: no TODAY pill, arrows present", !m.querySelector('[data-act="day0"]') && m.querySelectorAll(".td-step").length === 2);
+    // past stop render: REVIEW
+    fresh({ started: true, weekStart: D.addDays(TD, -3), done: { "P1-W1-Mon": D.addDays(TD, -3) } });
+    D.ui.day = null; D.stepDay(-1); D.render();
+    t("past stop: REVIEW button", D.ui.day && D.ui.day.sid === "P1-W1-Mon" && /REVIEW/.test(m.querySelector(".cta").textContent));
+    D.ui.day = null;
+    // start-early rule (D4)
+    fresh({ started: true, weekStart: MON0 });
+    t("canStartEarly: current week session", D.canStartEarly("P1-W1-Wed") === true);
+    t("canStartEarly: later week → no", D.canStartEarly("P1-W3-Mon") === false);
+    t("canStartEarly: next week only once this week is done", D.canStartEarly("P1-W2-Mon") === false);
+    fresh({ started: true, weekStart: MON0, done: { "P1-W1-Mon": TD, "P1-W1-Wed": TD, "P1-W1-Fri": TD } });
+    t("canStartEarly: next week after the week is done", D.canStartEarly("P1-W2-Mon") === true && D.canStartEarly("P1-W1-Mon") === false);
+    // lighter day: game tomorrow → choose full → logged override, safety gates still apply
+    fresh({ started: true, weekStart: MON0, settings: ST({ gameDates: [D.addDays(TD, 1)] }) });
+    t("earlyLighter: game tomorrow", D.earlyLighter("P1-W1-Wed") === true, D.ceilOf("P1-W1-Wed", true, true));
+    const lg = D.overrideSession("P1-W1-Wed");
+    t("full: override logged to FULL", lg && lg.to === "FULL" && D.getState().overrideLog.length === 1 && D.ceilOf("P1-W1-Wed", true) === "FULL", lg);
+    fresh({ started: true, weekStart: MON0, settings: ST({ gameDates: [D.addDays(TD, 1)] }), pain: { "P1-W1-Wed": { v: 6, d: TD } } });
+    D.overrideSession("P1-W1-Wed");
+    t("full: Red pain still locks jumps after the override", D.todayGroups("P1-W1-Wed")[0].lock === true);
+    fresh({ started: true, weekStart: MON0, settings: ST({ gameDates: [TD] }) });
+    t("game day: not lighter-with-choice, no override", D.earlyLighter("P1-W1-Wed") === false && D.overrideSession("P1-W1-Wed") === null);
+    D.ui.day = { sid: "P1-W1-Wed", d: D.addDays(TD, 2) }; D.render();
+    t("game day: planned stop says no training", D.dayAt() === 0 || /Game day today/.test(m.innerHTML));
+    D.ui.day = null;
+    fresh({ started: true, weekStart: MON0, settings: ST({ gameDates: [D.addDays(TD, 1)] }) });
+    t("earlySheet renders both choices", /Lighter version/.test(D.views.earlySheet("P1-W1-Wed")) && /data-full="1"/.test(D.views.earlySheet("P1-W1-Wed")));
+    // spacing: a workout finished yesterday → the sheet asks; Full logs a SPACING override
+    fresh({ started: true, weekStart: D.addDays(TD, -1), done: { "P1-W1-Mon": D.addDays(TD, -1) } });
+    t("spacing: yesterday's workout → ask", D.earlyAsk("P1-W1-Wed") === true && /Not today/.test(D.views.earlySheet("P1-W1-Wed")));
+    const sg = D.earlyFull("P1-W1-Wed");
+    t("spacing: Full logs an override", sg && D.getState().overrideLog.length === 1, sg);
+    // one workout a day
+    fresh({ started: true, weekStart: MON0, done: { "P1-W1-Mon": TD } });
+    t("dayBusy: finished a workout today", D.dayBusy() === true);
+    fresh({ started: true, weekStart: D.addDays(TD, -1), done: { "P1-W1-Mon": D.addDays(TD, -1) } });
+    t("dayBusy: rest day, nothing today → free", D.dayBusy() === false, D.todayState(D.nextItem()));
+    // rest day: the next workout is the first future stop
+    const rd = D.dayStops();
+    t("rest day: next workout is stop at+1", D.todayState(D.nextItem()) !== "rest" || rd.stops[rd.at + 1].sid === D.nextItem().sid, rd.stops.slice(rd.at, rd.at + 2));
+    // Week detail "open" on a future workout → a planned stop, not Today
+    fresh({ started: true, weekStart: MON0 });
+    const fu = D.rollPlan().find((x) => x.eff > TD);
+    if (fu) {
+      const b = document.createElement("button"); b.dataset.act = "open"; b.dataset.sid = fu.sid; document.body.appendChild(b); b.click(); b.remove();
+      t("open future workout → planned stop", D.ui.day && D.ui.day.sid === fu.sid && !D.ui.focus, D.ui.day);
+      D.ui.day = null;
+    }
+    // Holds week Micro A is never a future stop
+    fresh({ started: true });
+    t("no holds items among stops", D.dayStops().stops.every((x) => !x.sid || !(D.rollPlan().find((r) => r.sid === x.sid) || {}).holds));
+    fresh({ started: true });
+  }
+
   document.getElementById("sum").textContent = (fail ? "✗ " : "✓ ") + pass + " passed, " + fail + " failed";
   document.getElementById("sum").className = fail ? "bad" : "ok";
   window.__result = { pass, fail };
