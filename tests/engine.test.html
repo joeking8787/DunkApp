@@ -543,7 +543,7 @@
   t("P2 Program Map: season map with icons, no emoji", /Season week 1/.test(gv) && /<svg[^>]*>.*?<\/svg> game/.test(gv) && !/[\u25CF\u25D0\u2605\u26A0]/.test(gv));
   D.ui.wk = 3;
   t("Week detail renders", /What changes/.test(html(() => V.viewPlanWeek())));
-  t("Settings: History + practices", /History · overrides/.test(sv) && /Practice Wed · Fri/.test(sv));
+  t("Settings: History + practices", /History · overrides/.test(sv) && /Practice Wed, Fri/.test(sv));
   D.ui.sheet = { type: "games", kind: "practice" };
   t("games sheet practices mode", /Practices every week/.test(html(V.gamesSheet)));
   D.ui.sheet = null;

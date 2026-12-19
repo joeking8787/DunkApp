@@ -2523,17 +2523,21 @@
   /* ---------- SETTINGS ---------- */
   const profBtn = (act, p, on, sub) =>
     `<button data-act="${act}" data-p="${p}" class="w-full rounded-xl border px-3 py-2 ${on ? "bg-gold text-ink border-gold" : "bg-ink border-trim"}" style="text-align:left;min-height:48px"><div class="font-bold">${p === "adult" ? "Adult / Masters" : "Youth (growing)"}${on ? " " + ic("check", 14) : ""}</div><div class="text-xs ${on ? "text-ink" : "text-ash"}">${sub}</div></button>`;
-  function whoGamesCard() {
+  // Me (spec 10 §9): who's training, then the games summary card.
+  function whoCard() {
+    return `<section class="rounded-2xl bg-glass border border-trim p-3 mb-3"><h2 class="font-bold mb-2">Who's training?</h2><div class="grid grid-cols-2 gap-2">${profBtn("setprof", "youth", prof() === "youth", "≈13, still growing")}${profBtn("setprof", "adult", prof() === "adult", "Plays weekly games")}</div>${S.phase === "Phase 1" ? `<button data-act="season" class="mt-2 w-full rounded-xl bg-glass2 border border-trim font-semibold" style="min-height:44px">Season started early → switch to in-season now</button>` : ""}</section>`;
+  }
+  function gamesCard() {
     const st = S.settings,
       t = today(),
       one = st.gameDates.filter((x) => x >= t).length,
       bye = st.noGame.filter((x) => x >= t).length,
       sum =
-        (st.games.length ? "Every " + st.games.join(" · ") : "No weekly games") +
-        (one ? " · " + one + " one-off" : "") +
-        (bye ? " · " + bye + " bye" + (bye > 1 ? "s" : "") : ""),
-      psum = st.practices.length ? "Practice " + st.practices.join(" · ") : "No weekly practices";
-    return `<section class="rounded-2xl bg-glass border border-trim p-3 mb-3"><h2 class="font-bold mb-2">Who's training?</h2><div class="grid grid-cols-2 gap-2">${profBtn("setprof", "youth", prof() === "youth", "≈13, still growing")}${profBtn("setprof", "adult", prof() === "adult", "Plays weekly games")}</div><h2 class="font-bold mt-3 mb-1">Games &amp; practices</h2><p class="text-sm text-bone2">${esc(sum)}</p><p class="text-sm text-bone2 mb-2">${esc(psum)}</p><button data-act="games" class="w-full rounded-xl bg-glass2 border border-trim font-semibold" style="min-height:44px">Edit games &amp; practices</button>${S.phase === "Phase 1" ? `<button data-act="season" class="mt-2 w-full rounded-xl bg-glass2 border border-trim font-semibold" style="min-height:44px">Season started early → switch to in-season now</button>` : ""}</section>`;
+        (st.games.length ? "Games " + st.games.join(", ") : "No games set") +
+        " · " +
+        (st.practices.length ? "Practice " + st.practices.join(", ") : "No practices set"),
+      extra = [one ? one + " one-off game" + (one > 1 ? "s" : "") : "", bye ? bye + " bye" + (bye > 1 ? "s" : "") : ""].filter(Boolean).join(" · ");
+    return `<section class="me-games rounded-2xl bg-glass border border-trim p-3 mb-3"><div class="flex items-center justify-between gap-2"><div class="min-w-0"><h2 class="font-bold">Games &amp; practices</h2><p class="text-sm text-bone2">${esc(sum)}</p>${extra ? `<p class="text-xs text-ash">${esc(extra)}</p>` : ""}</div><button data-act="games" class="btn-s">Edit</button></div></section>`;
   }
   // Settings → History (spec 04 §4.4): every logged override, newest first.
   function historyCard() {
@@ -2691,9 +2695,12 @@
     ).join("");
     const sel = "rounded-xl bg-ink border border-trim px-3 font-semibold";
     return (
-      h1("Settings") +
+      h1("Me") +
       profileCard() +
-      whoGamesCard() +
+      whoCard() +
+      gamesCard() +
+      heightCard() +
+      recoveryCard() +
       `<section class="rounded-2xl bg-glass border border-trim p-3 mb-3"><h2 class="font-bold mb-2">Program position</h2><div class="grid grid-cols-2 gap-2"><select id="selPhase" class="${sel}" style="height:48px"><option value="Phase 1" ${S.phase === "Phase 1" ? "selected" : ""}>Phase 1</option><option value="Phase 2" ${S.phase === "Phase 2" ? "selected" : ""}>Phase 2 In-Season</option></select><select id="selWeek" class="${sel}" style="height:48px">${weeks}</select></div><button data-act="setpos" class="mt-2 w-full rounded-xl bg-glass2 border border-trim font-semibold">Jump here (week starts this Monday)</button><p class="text-xs text-ash mt-2">Week runs ${fmt(S.weekStart)} – ${fmt(addDays(S.weekStart, 6))}. Your logged sets are kept.</p></section>` +
       historyCard() +
       `<section class="rounded-2xl bg-glass border border-trim p-3 mb-3"><h2 class="font-bold mb-2">Backup</h2><div class="grid grid-cols-2 gap-2"><button data-act="export" class="rounded-xl bg-gold text-ink font-bold">Export</button><button data-act="copy" class="rounded-xl bg-glass2 border border-trim font-semibold">Copy</button></div><label class="mt-2 flex items-center justify-center rounded-xl bg-glass2 border border-trim font-semibold" style="min-height:44px">Import file<input id="impFile" type="file" accept="application/json,.json" class="hidden"></label><textarea id="impTxt" rows="3" placeholder="…or paste backup JSON here" class="mt-2 w-full rounded-xl bg-ink border border-trim p-2 text-sm"></textarea><button data-act="import" class="mt-2 w-full rounded-xl bg-glass2 border border-trim font-semibold">Import pasted backup</button></section>` +

@@ -188,6 +188,22 @@ async function longestToday(browser) {
   await ctx.close();
 }
 
+async function meChecks(browser) {
+  const { ctx, page } = await athlete(browser, "youth", "basic");
+  await patch(page, {}, { view: "settings" });
+  const all = await page.locator("#main").innerText();
+  check("Me: heading ME", /^\s*ME\b/.test(all), all.slice(0, 40));
+  const order = ["Games & practices", "Height tracker", "Recovery targets", "Program position", "History", "Backup"].map((h) => all.toUpperCase().indexOf(h.toUpperCase()));
+  check("Me: sections in order", order.every((x, k) => x >= 0 && (k === 0 || x > order[k - 1])), order);
+  check("Me: no games summary", /No games set · No practices set/.test(all));
+  await page.evaluate(() => { const D = window.__dunk; D.switchToSeason(); D.ui.view = "settings"; D.render(); });
+  check("Me: in-season summary", /Games Sat, Sun · Practice Wed, Fri/.test(await page.locator("#main").innerText()));
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + "/me.png", fullPage: true });
+  await page.locator('.me-games [data-act="games"]').click();
+  check("Me: Edit opens the games sheet", !(await page.locator("#sheet").getAttribute("class")).includes("hidden"));
+  await ctx.close();
+}
+
 (async () => {
   const srv = spawn("python3", ["-m", "http.server", String(PORT), "--bind", "127.0.0.1"], { cwd: ROOT, stdio: "ignore" });
   try {
@@ -199,6 +215,7 @@ async function longestToday(browser) {
     await lineChecks(browser);
     await planChecks(browser);
     await weekChecks(browser);
+    await meChecks(browser);
     await browser.close();
   } catch (e) {
     check("screens ran", false, String(e && e.message ? e.message.split("\n")[0] : e));
