@@ -204,6 +204,33 @@ async function meChecks(browser) {
   await ctx.close();
 }
 
+// spec 10 §11: the new screens open with the network off (service worker cache, no ?test).
+async function offlineChecks(browser) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(6000);
+  page.on("pageerror", (e) => check("offline: no page error", false, e.message));
+  await page.route(/youtube|ytimg/, (r) => r.abort());
+  await page.clock.setFixedTime(new Date(MON + "T09:00:00"));
+  await page.goto(BASE + "/index.html");
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.fill("#welName", "Sam");
+  await page.click('[data-act="weltrack"][data-t="basic"]');
+  await page.click('[data-act="welprof"][data-p="youth"]');
+  await page.click('[data-act="start"]');
+  await page.reload();
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await ctx.setOffline(true);
+  await page.reload();
+  check("offline: page served by the service worker", await page.evaluate(() => !!navigator.serviceWorker.controller));
+  check("offline: Today renders with one button", (await page.locator("#main .cta:not(.cta-2)").count()) === 1);
+  await page.click('#dock [data-v="program"]');
+  check("offline: Plan opens", (await page.locator(".pl-active").count()) === 1);
+  await page.click('#dock [data-v="settings"]');
+  check("offline: Me opens", /^\s*ME\b/.test(await page.locator("#main").innerText()));
+  await ctx.close();
+}
+
 (async () => {
   const srv = spawn("python3", ["-m", "http.server", String(PORT), "--bind", "127.0.0.1"], { cwd: ROOT, stdio: "ignore" });
   try {
@@ -216,6 +243,7 @@ async function meChecks(browser) {
     await planChecks(browser);
     await weekChecks(browser);
     await meChecks(browser);
+    await offlineChecks(browser);
     await browser.close();
   } catch (e) {
     check("screens ran", false, String(e && e.message ? e.message.split("\n")[0] : e));

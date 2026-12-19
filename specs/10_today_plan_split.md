@@ -1,6 +1,6 @@
 # 10 · Today vs Plan: Separate "Do It" From "Where You're Going"
 
-**Status:** Approved by the owner 19 Dec 2026 ("Approve spec 10"). Mockups approved the same day.
+**Status:** Approved by the owner 19 Dec 2026 ("Approve spec 10"). Mockups approved the same day. · built 19 Dec 2026
 **Amends:** spec 05 §3.1 (Home), §3.3 (Program Map), §3.4 (Week detail sheet) and the dock in §3.1 item 6; CLAUDE.md §7 (Home, Program Map, nav).
 **Mockups:** https://claude.ai/artifact/NRtavwzNkquuAGrfkDVdmd. Four 390 px phone screens: Today (workout day), Today (rest day), Plan (active program), Plan › Week 1.
 
@@ -179,7 +179,17 @@ Heading `ME`. No behaviour change.
 
 **Screen checks** (Playwright, 390×844, youth Basic and adult Advanced): Today has no vertical scroll in every §6.2 state; exactly one gold primary button; ribbon opens Plan; week row opens Week view; Begin → pain sheet before the first jump; override logged from Today; app works offline. CLAUDE.md §9 checklist after the data change (`WEEKS.unlock`).
 
-## 12. Decisions
+## 12. Build record (19 Dec 2026)
+
+Built as written, with these deviations:
+- `todayName` already named the weekday helper, so the Today label helper is `todayLabel`.
+- "Week done" = every current-week item done and the next item belongs to another week (`rollPlan` already queues next week).
+- Week detail rows use the existing `open` action (sets `ui.focus`, goes to Today). Only rows of the current week (and done rows) are tappable; future-week rows show as locked text.
+- Today's minutes = session minutes − warm-up (`WU()`: 6 youth / 9 adult), so group minutes add up to less than the header minutes by the warm-up.
+- Me: the "Season started early" switch stays in the athlete card (`whoCard`); games get their own card (`gamesCard`).
+- Checks: `node tools/run-tests.js` (engine + data pages, headless) and `node tools/screens.js` (Today, Plan, Week, Me, offline).
+
+## 13. Decisions
 
 | # | Question | Status |
 |---|---|---|
