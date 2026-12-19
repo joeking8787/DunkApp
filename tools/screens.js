@@ -169,22 +169,48 @@ async function weekChecks(browser) {
   await ctx.close();
 }
 
-// Review Focus 1: the longest Today (adult · Advanced · Phase 2 Micro A, game tomorrow → scaled).
+// Review Focus 1: the longest Todays (adult · Advanced). Each case sets the week, games and
+// focus, then Today must fit 390×844 with ≤ 4 gear chips and one gold button.
 async function longestToday(browser) {
   const { ctx, page } = await athlete(browser, "adult", "advanced");
-  await page.evaluate(() => {
-    const D = window.__dunk;
-    D.switchToSeason();
-    const s = D.getState();
-    s.settings.games = [];
-    s.settings.practices = [];
-    s.settings.gameDates = [D.addDays(D.today(), 1)];
-    D.setState(s);
-    D.ui.view = "home";
-    D.render();
-  });
-  check("longest Today: no scroll", await noScroll(page), await page.evaluate(() => document.scrollingElement.scrollHeight));
-  check("longest Today: one .cta", (await ctaCount(page)) === 1, await ctaCount(page));
+  const cases = [
+    { tag: "P1 week 1 Brake, game Wed", season: false, week: 1, game: 2, focus: null },
+    { tag: "P2 Micro A, game in 2 days, focused", season: true, week: 1, game: 2, focus: "Micro_A" },
+    { tag: "P2 week 5 monthly check, focused", season: true, week: 5, game: null, focus: "Micro_A" },
+    { tag: "P2 week 5 monthly check, focused, game tomorrow (Next up link)", season: true, week: 5, game: 1, focus: "Micro_A" },
+  ];
+  for (const c of cases) {
+    await page.evaluate((c) => {
+      const D = window.__dunk;
+      if (c.season && D.getState().phase !== "Phase 2") D.switchToSeason();
+      const s = D.getState();
+      s.week = c.week;
+      s.done = {};
+      s.force = {};
+      s.settings.games = [];
+      s.settings.practices = [];
+      s.settings.practiceDates = [];
+      s.settings.gameDates = c.game === null ? [] : [D.addDays(D.today(), c.game)];
+      D.setState(s);
+      Object.assign(D.ui, { view: "home", focus: c.focus ? "P2-W" + c.week + "-" + c.focus : null });
+      D.render();
+    }, c);
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + "/longest-" + c.week + (c.season ? "p2" : "p1") + ".png" });
+    check("longest Today (" + c.tag + "): no scroll", await noScroll(page), await page.evaluate(() => document.scrollingElement.scrollHeight));
+    check("longest Today (" + c.tag + "): ≤ 4 gear chips", (await page.locator(".td-gear .chip").count()) <= 4, await page.locator(".td-gear .chip").allInnerTexts());
+    check("longest Today (" + c.tag + "): one .cta", (await ctaCount(page)) === 1, await ctaCount(page));
+  }
+  await ctx.close();
+}
+
+// Library entry → "Used in" week row opens Week detail (spec 10 §8 replaces the week sheet).
+async function libWeekCheck(browser) {
+  const { ctx, page } = await athlete(browser, "youth", "basic");
+  await patch(page, {}, { view: "library" });
+  await page.locator('[data-act="libopen"]').first().click();
+  await page.locator('[data-act="libweek"]').first().click();
+  const st = await page.evaluate(() => [window.__dunk.ui.view, window.__dunk.ui.sheet && window.__dunk.ui.sheet.type]);
+  check("Library: Used-in week opens Week detail", st[0] === "planweek" && !st[1] && (await page.locator(".pw-row").count()) > 0, st);
   await ctx.close();
 }
 
@@ -243,6 +269,7 @@ async function offlineChecks(browser) {
     await planChecks(browser);
     await weekChecks(browser);
     await meChecks(browser);
+    await libWeekCheck(browser);
     await offlineChecks(browser);
     await browser.close();
   } catch (e) {

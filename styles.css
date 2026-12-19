@@ -3231,7 +3231,7 @@ body {
 .td {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
   min-height: calc(100vh - 76px - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   min-height: calc(100dvh - 76px - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
 }
@@ -3257,8 +3257,10 @@ body {
 .td-cnt { font-size: 13px; color: var(--ash); white-space: nowrap; }
 .td-ribbon .ic { color: var(--ash); flex-shrink: 0; }
 .td-hero { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
+.td-hero-h { display: flex; align-items: center; justify-content: space-between; min-height: 20px; }
+.td-hero-h .lnk { min-height: 44px; margin: -12px -12px -12px 0; }
 .td-eb { font-weight: 700; font-size: 14px; letter-spacing: 0.1em; color: var(--gold-hi); }
-.td-title { margin: 0; font-weight: 800; font-size: 48px; line-height: 0.95; letter-spacing: 0.01em; }
+.td-title { margin: 0; font-weight: 800; font-size: 44px; line-height: 0.95; letter-spacing: 0.01em; }
 .td-mins { font-size: 16px; color: var(--ash); margin-top: 6px; }
 .td-mins b { font-size: 22px; font-weight: 800; color: var(--bone); }
 .td-sec { display: flex; flex-direction: column; gap: 8px; }
@@ -3269,7 +3271,7 @@ body {
   border-radius: 999px; border: 1px solid var(--trim); font-size: 14px; font-weight: 600;
 }
 .td-groups { display: flex; flex-direction: column; background: var(--glass); border: 1px solid var(--trim); border-radius: 14px; }
-.td-groups li { display: flex; align-items: center; gap: 12px; padding: 11px 14px; }
+.td-groups li { display: flex; align-items: center; gap: 12px; padding: 8px 14px; }
 .td-groups li + li { border-top: 1px solid rgba(255, 255, 255, 0.07); }
 .td-n {
   width: 28px; height: 28px; flex-shrink: 0; border-radius: 14px; border: 2px solid var(--gold);

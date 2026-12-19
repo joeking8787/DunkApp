@@ -710,6 +710,8 @@
   t("moved test: minutes still add up", gw.reduce((a, g) => a + g.mins, 0) === D.runDef("P1-W2-Mon").mins - D.WU());
   // Review Focus 4: bodyweight mode drops the kettlebell (S.bw is keyed by bwKey(sid, o); export bwKey)
   fresh({ started: true, bw: { [D.bwKey("P1-W1-Mon", "3A")]: true } });
+  t("capGear: ≤ 4 items unchanged", JSON.stringify(D.capGear(["Dumbbell 6–10 kg", "Step", "Wall"])) === JSON.stringify(["Dumbbell 6–10 kg", "Step", "Wall"]));
+  t("capGear: 5 items → 4 chips, no kg, last two share a chip", JSON.stringify(D.capGear(["Wall", "Trap bar", "Kettlebell 35–45 kg", "Step", "Dumbbell 8–16 kg"])) === JSON.stringify(["Wall", "Trap bar", "Kettlebell", "Step + Dumbbell"]), D.capGear && D.capGear(["Wall", "Trap bar", "Kettlebell 35–45 kg", "Step", "Dumbbell 8–16 kg"]));
   t("BW Goblet Squat: no kettlebell chip", !D.gearList("P1-W1-Mon").some((x) => /Kettlebell/.test(x)), D.gearList("P1-W1-Mon"));
   // Review Focus 5: Phase 2 ribbon
   fresh({ started: true }); D.switchToSeason();

@@ -1500,7 +1500,13 @@
         out.push(lab);
       });
     });
-    return out;
+    return capGear(out);
+  }
+  // Spec 10 §6.1: at most 4 gear chips. Past 4, drop the kg ranges and let the last items share one chip.
+  function capGear(list) {
+    if (list.length <= 4) return list;
+    const short = list.map((x) => x.replace(/ [\d–-]+ kg$/, ""));
+    return short.slice(0, 3).concat(short.slice(3).join(" + "));
   }
   // Movement groups (Jumps · Strength · Holds · Jump test) in order of first appearance; minutes add up to the
   // session minutes minus the warm-up (rounded, remainder to the largest group, never 0).
@@ -1923,7 +1929,7 @@
     return `<div class="td-next"><span class="td-h">${esc(line)}</span><b class="td-next-t">${esc(def.title || sessTitle(it))}</b><span class="td-next-s">${esc([def.mins + " min", g].filter(Boolean).join(" · "))}</span></div>`;
   }
   // The workout card: title, minutes, gear chips, movement groups, one button (spec 10 §6.1).
-  function workoutHTML(sid, def, note, links) {
+  function workoutHTML(sid, def, note, links, back) {
     const groups = todayGroups(sid, def),
       gear = gearList(sid, def),
       done = !!S.done[sid],
@@ -1940,7 +1946,7 @@
           `<li class="${g.done ? "td-g-done" : ""}"><span class="td-n${k === 0 && !g.done ? " td-n-on" : ""}">${g.done ? ic("check", 16) : k + 1}</span><span class="td-gb"><b>${esc(g.label)}</b><span>${esc(g.names.join(" · "))}</span></span><span class="td-gm">${g.lock ? ic("lock", 16) : g.mins + " min"}</span></li>`,
       )
       .join("");
-    return `<div class="td-hero"><span class="td-eb">Today</span><h1 class="td-title">${esc(def.title || "Workout")}</h1><span class="td-mins"><b>${def.mins} min</b> · then you're done</span></div><div class="td-sec"><span class="td-h">Get out</span><div class="td-gear">${(gear.length ? gear : ["No gear"]).map((x) => `<span class="chip">${esc(x)}</span>`).join("")}</div></div><div class="td-sec"><span class="td-h">What you'll do</span><ul class="td-groups">${rows}</ul></div><div class="td-foot">${note || ""}<button data-act="begin" data-sid="${sid}" class="cta">${btn}</button>${nx}${links ? `<div class="links">${links}</div>` : ""}</div>`;
+    return `<div class="td-hero"><div class="td-hero-h"><span class="td-eb">Today</span>${back || ""}</div><h1 class="td-title">${esc(def.title || "Workout")}</h1><span class="td-mins"><b>${def.mins} min</b> · then you're done</span></div><div class="td-sec"><span class="td-h">Get out</span><div class="td-gear">${(gear.length ? gear : ["No gear"]).map((x) => `<span class="chip">${esc(x)}</span>`).join("")}</div></div><div class="td-sec"><span class="td-h">What you'll do</span><ul class="td-groups">${rows}</ul></div><div class="td-foot">${note || ""}<button data-act="begin" data-sid="${sid}" class="cta">${btn}</button>${nx}${links ? `<div class="links">${links}</div>` : ""}</div>`;
   }
   function viewHome() {
     const it = homeSession(),
@@ -1974,7 +1980,7 @@
       def = runDef(sid),
       note = todayLineHTML(sid, def) || (isPractice(t) && !S.done[sid] ? `<div class="td-line">Before practice only</div>` : ""),
       back = ui.focus && ui.focus === sid && (!nextItem() || nextItem().sid !== sid) ? `<button data-act="unfocus" class="lnk">${ic("back", 14)} Next up</button>` : "";
-    return wrap(workoutHTML(sid, def, note, back));
+    return wrap(workoutHTML(sid, def, note, "", back));
   }
 
   const heightDue = () => {
@@ -3443,10 +3449,11 @@
         render(true);
         break;
       case "libweek":
-        ui.view = "program";
+        // Spec 10 §8: Week detail replaced the week sheet.
+        ui.view = "planweek";
+        ui.wk = +d.w;
+        ui.sheet = null;
         render();
-        ui.sheet = { type: "week", w: +d.w };
-        drawSheet();
         break;
       case "libq": {
         const L = libUi();
@@ -3723,6 +3730,7 @@
       exType,
       todayLabel,
       gearList,
+      capGear,
       todayGroups,
       ribbonModel,
       curItems,
