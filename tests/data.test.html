@@ -363,6 +363,9 @@
     t("MP has labels for P1–P8", [1, 2, 3, 4, 5, 6, 7, 8].filter((n) => !MP[n] || !MP[n].n || !MP[n].t).map(String));
   }
 
+  /* spec10 §8: plain-word week milestones */
+  t("spec10: WEEKS.unlock t ≤ 40, s ≤ 90, week 1 has one", [1, 2, 3, 4, 5, 6, 7, 8].filter((w) => { const u = WEEKS[w].unlock; return (w === 1 && !u) || (u && (!u.t || !u.s || u.t.length > 40 || u.s.length > 90)); }).map(String));
+
   /* spec10 §6.4: Today labels */
   {
     const ns = new Set();

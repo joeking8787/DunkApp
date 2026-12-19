@@ -146,6 +146,29 @@ async function planChecks(browser) {
   await ctx.close();
 }
 
+// spec 10 §8: Week detail.
+async function weekChecks(browser) {
+  const { ctx, page } = await athlete(browser, "youth", "basic", "2026-12-15");
+  await patch(page, { done: { "P1-W1-Mon": MON } }, { view: "program" });
+  await page.locator(".pl-wk").first().click();
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + "/week.png", fullPage: true });
+  const rows = await page.locator(".pw-row").allInnerTexts();
+  const want = await page.evaluate(() => window.__dunk.curItems().map((it) => it.def.day + " · " + window.__dunk.todayGroups(it.sid).map((g) => g.label).join(" · ")));
+  check("Week: 3 workout rows", rows.length === 3, rows.length);
+  check("Week: row sublines = weekday + groups", want.every((w, k) => rows[k] && rows[k].includes(w)), [rows, want]);
+  check("Week: unlock milestone", /Unlock jog-in speed/.test(await page.locator("#main").innerText()));
+  const more = await text(page, ".pw-more");
+  check("Week: more about this week", /What changes/i.test(more) && /On court/i.test(more));
+  await page.click(".pw-back");
+  check("Week: back to Plan", (await page.evaluate(() => window.__dunk.ui.view)) === "program");
+  // Review Focus 2: Monday done, Tuesday clock, open Wednesday → Today shows that workout, not the rest day.
+  await page.locator(".pl-wk").first().click();
+  await page.click(".pw-row-on");
+  const td = await page.locator("#main").innerText();
+  check("Week: next workout opens on Today", (await page.evaluate(() => window.__dunk.ui.view)) === "home" && /APPROACH DAY/.test(td) && !/REST DAY/.test(td) && (await ctaCount(page)) === 1, td.slice(0, 160));
+  await ctx.close();
+}
+
 // Review Focus 1: the longest Today (adult · Advanced · Phase 2 Micro A, game tomorrow → scaled).
 async function longestToday(browser) {
   const { ctx, page } = await athlete(browser, "adult", "advanced");
@@ -175,6 +198,7 @@ async function longestToday(browser) {
     await longestToday(browser);
     await lineChecks(browser);
     await planChecks(browser);
+    await weekChecks(browser);
     await browser.close();
   } catch (e) {
     check("screens ran", false, String(e && e.message ? e.message.split("\n")[0] : e));

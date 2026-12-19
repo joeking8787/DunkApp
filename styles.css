@@ -3333,3 +3333,21 @@ body {
 .pl-done { margin-bottom: 18px; padding: 14px 16px; border: 1px solid var(--trim); border-radius: 18px; }
 .pl-done summary { font-weight: 800; font-size: 18px; letter-spacing: 0.04em; color: #c9c4b8; cursor: pointer; min-height: 32px; }
 .pl-done[open] summary { margin-bottom: 10px; }
+
+/* spec10 Week detail */
+.pw-back { display: inline-flex; align-items: center; gap: 4px; margin: 4px 0 10px; }
+.pw-head { margin-bottom: 14px; }
+.pw-t { font-family: var(--font-head); font-weight: 800; text-transform: uppercase; font-size: 30px; line-height: 1.05; margin: 2px 0 6px; color: var(--bone); }
+.pw-head p { color: var(--ash); font-size: 14px; margin: 0; }
+.pw-wrap { display: flex; gap: 8px; align-items: center; }
+.pw-wrap .pw-row { flex: 1; }
+.pw-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 10px 12px; margin-bottom: 6px; border-radius: 12px; background: var(--glass); border: 1px solid var(--trim-soft); color: inherit; font: inherit; }
+.pw-row-on { border-color: var(--gold); box-shadow: 0 0 0 1px var(--trim) inset; }
+.pw-row-off { opacity: .6; }
+.pw-n { width: 26px; height: 26px; flex: none; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--trim); color: var(--gold-hi); font-family: var(--font-head); font-weight: 700; }
+.pw-mv { flex: none; margin-bottom: 6px; }
+.pw-goals { display: grid; gap: 10px; }
+.pw-goal { display: flex; gap: 10px; align-items: flex-start; color: var(--gold-hi); }
+.pw-goal b { color: var(--bone); }
+.pw-goal span span { color: var(--ash); font-size: 13px; }
+.pw-more { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--trim-soft); }

@@ -2318,32 +2318,45 @@
     h += `<div class="links mb-3"><button data-act="tab" data-v="plan" class="lnk">${ic("cal", 14)} Day-by-day schedule</button></div>`;
     return h;
   }
-  // Week detail sheet (spec 05 §3.4).
-  function weekSheet(w) {
-    const ss = weekSessions("Phase 1", w);
-    if (!ss.length) return "";
+  // Week detail (spec 10 §8): the week's workouts, what it unlocks, then the long notes.
+  function viewPlanWeek() {
+    const w = Math.max(1, Math.min(8, ui.wk | 0 || S.week)),
+      ss = weekSessions("Phase 1", w);
+    if (!ss.length) return viewProgram();
     const W = WEEKS[w] || {},
       d0 = ss[0].def,
       t = today(),
       roll = rollPlan(),
       cur = S.phase === "Phase 1" && S.week === w,
+      locked = S.phase === "Phase 1" && w > S.week,
+      onSid = cur ? (ss.find((x) => !S.done[x.sid]) || {}).sid : null,
       qs = Object.keys(QUAL).filter((q) => ss.some((x) => x.def.ex.some((ex) => ex.ql === q))),
       nx = weekSessions("Phase 1", w + 1)[0];
     const rows = ss
-      .map((it) => {
-        const done = S.done[it.sid],
+      .map((it, k) => {
+        const done = !!S.done[it.sid],
           r = roll.find((x) => x.sid === it.sid),
-          st = stats(it.sid, runDef(it.sid)),
-          date = done || (r && r.eff) || "",
-          status = done ? "Done" : st.done > 0 ? "In progress" : r ? (r.eff <= t ? "Ready" : "Planned") : S.phase === "Phase 1" && w > S.week ? "Locked" : "Not done",
-          open = cur || r;
-        const btns =
-          (open ? `<button data-act="open" data-sid="${it.sid}" class="btn-s">${st.done > 0 && !done ? "Resume" : "View"}</button>` : "") +
-          (r && !done ? `<button data-act="move" data-sid="${it.sid}" class="btn-s">Move</button>` : "");
-        return `<div class="ws-row"><div class="ws-d"><b>${esc(it.def.day)}</b><span>${date ? esc(fmt(date)) : ""}</span></div><div class="ws-m"><b>${esc(it.def.title)}</b><span class="${done ? "text-gold-hi" : "text-ash"}">${done ? ic("check", 12) + " " : ""}${status}</span></div><div class="ws-b">${btns}</div></div>`;
+          on = it.sid === onSid,
+          test = it.def.ex.some((ex) => ex.test),
+          status = done ? "Done" : locked ? "Locked" : r && r.eff === t ? "Today" : on ? "Next" : test ? "Test day" : "",
+          sub = it.def.day + " · " + todayGroups(it.sid).map((g) => g.label).join(" · "),
+          badge = done ? ic("check", 16) : k + 1,
+          body = `<span class="pw-n">${badge}</span><span class="pl-wk-b"><b>${esc(it.def.title)}</b><span>${esc(sub)}</span></span><span class="pl-wk-s">${esc(status)}</span>`;
+        const mv = r && !done && cur ? `<button data-act="move" data-sid="${it.sid}" class="btn-s pw-mv">Move</button>` : "";
+        return cur || done
+          ? `<div class="pw-wrap"><button data-act="open" data-sid="${it.sid}" class="pw-row${on ? " pw-row-on" : ""}${done ? " pl-wk-done" : ""}">${body}</button>${mv}</div>`
+          : `<div class="pw-row pw-row-off">${body}</div>`;
       })
       .join("");
-    return `<div class="sh-h"><div><div class="eyebrow">Week ${w} · ${esc(d0.block)}</div><h2 class="sh-t">${esc(d0.theme)}</h2></div><button data-act="close" class="sh-x" aria-label="Close">${ic("close", 20)}</button></div><div class="pills mb-3">${qs.map((q) => `<span class="pill">${ic(q, 13)} ${esc(QUAL[q].n)}</span>`).join("")}</div><h3 class="h3">What changes</h3><p class="text-sm text-bone2 mb-3">${esc(W.changes || "")}</p><h3 class="h3">On court</h3><p class="text-sm text-bone2 mb-3">${esc(W.court || "")}</p>${W.lock ? `<p class="text-xs text-ash mb-3">${ic("lock", 12)} ${esc(W.lock)}</p>` : ""}<div class="ws">${rows}</div><button data-act="libwkgo" data-w="${w}" class="lnk lnk-gold mt-2">${ic("vid", 14)} Videos for this week</button>${nx ? `<p class="text-sm text-ash mt-3">Next week · <b class="text-bone">${esc(nx.def.theme)}</b></p>` : `<p class="text-sm text-ash mt-3">Next · Phase 2 in-season</p>`}`;
+    const U = W.unlock || (W.lock ? { t: W.lock, s: "" } : null),
+      tests = ss.some((x) => x.def.ex.some((ex) => ex.test)),
+      maxes = ss.some((x) => x.def.ex.some((ex) => ex.max));
+    let toward = "";
+    if (U) toward += `<div class="pw-goal">${ic("lock", 18)}<span><b>${esc(U.t)}</b>${U.s ? `<br><span>${esc(U.s)}</span>` : ""}</span></div>`;
+    if (tests && !(U && /retest/i.test(U.t))) toward += `<div class="pw-goal">${ic("rise", 18)}<span><b>Jump test this week</b><br><span>Sets your dunk gap. A check, not a contest.</span></span></div>`;
+    if (maxes && w !== 7) toward += `<div class="pw-goal">${ic("rise", 18)}<span><b>Max rim touch</b><br><span>${esc(MAXJ.none || "")}</span></span></div>`;
+    if (cur) toward += `<div class="pw-goal">${ic("road", 18)}<span><b>Approach speed now</b><br><span>${esc(stageTxt(S.stage.plant))}</span></span></div>`;
+    return `<button data-act="tab" data-v="program" class="pw-back lnk lnk-gold">${ic("back", 16)} Phase 1 · Pre-season</button><div class="pw-head"><span class="pl-eb">${esc(d0.block)} · Week ${w} of 8</span><h1 class="pw-t">${esc(d0.theme)}</h1><p>${esc(W.goal || "")}</p></div><section class="pl-blk"><div class="pl-blk-h"><b>This week's workouts</b></div>${rows}</section>${toward ? `<section class="pl-blk"><div class="pl-blk-h"><b>What you're working towards</b></div><div class="pw-goals">${toward}</div></section>` : ""}<section class="pw-more"><h2 class="pl-sec-h">More about this week</h2><div class="pills mb-3">${qs.map((q) => `<span class="pill">${ic(q, 13)} ${esc(QUAL[q].n)}</span>`).join("")}</div><h3 class="h3">What changes</h3><p class="text-sm text-bone2 mb-3">${esc(W.changes || "")}</p><h3 class="h3">On court</h3><p class="text-sm text-bone2 mb-3">${esc(W.court || "")}</p><button data-act="libwkgo" data-w="${w}" class="lnk lnk-gold">${ic("vid", 14)} Videos for this week</button>${nx ? `<p class="text-sm text-ash mt-3">Next week · <b class="text-bone">${esc(nx.def.theme)}</b></p>` : `<p class="text-sm text-ash mt-3">Next · Phase 2 in-season</p>`}</section>`;
   }
   // In-season map (spec 04 §6.4.5): this week and the next 2, game ● / practice ◐ / session ★ per day,
   // ⚠ where an override was logged; header = season week · best touch · dunk gap.
@@ -2366,10 +2379,6 @@
       return `<div class="sm-w"><div class="sm-h"><b>Week ${w}</b><span>${mx ? "Max week" : "Sub-max week"}${mo ? " · monthly check" : ""}</span></div><div class="sm-g">${cells}</div></div>`;
     };
     return `<section class="road glass"><div class="road-h"><b class="h2">Season week ${S.week}</b><span>${js ? "Best " + js.best + " cm · gap " + gapTxt(js.best) : "No touch logged yet"}</span></div>${[0, 1, 2].map(wkRow).join("")}<div class="road-p2">${ic("game", 12)} game · ${ic("prac", 12)} practice · ${ic("star", 12)} session · ${ic("warn", 12)} override</div></section>`;
-  }
-  // Week detail (spec 10 §8): stub until the Week view lands.
-  function viewPlanWeek() {
-    return viewProgram();
   }
   function viewPlan() {
     const roll = rollPlan(),
@@ -2900,7 +2909,6 @@
     else if (s.type === "pain") openSheet(painSheet(s.sid), true);
     else if (s.type === "guide") openSheet(guideSheet(s.sid, s.o), true);
     else if (s.type === "demo") openSheet(demoSheet(s.sid, s.o, s.k), true);
-    else if (s.type === "week") openSheet(weekSheet(s.w), true);
     else if (s.type === "libf") openSheet(libFilterSheet(), true);
   }
 
@@ -3323,10 +3331,6 @@
         if (S.done[d.sid]) ui.focus = d.sid;
         save();
         render(true);
-        break;
-      case "week":
-        ui.sheet = { type: "week", w: +d.w };
-        drawSheet();
         break;
       case "planwk":
         ui.view = "planweek";
@@ -3773,7 +3777,7 @@
       seedSeason,
       forced,
       withAlt,
-      views: { viewHome, viewPlan, viewSettings, viewProgram, viewPlayer, weekSheet, gamesSheet, overrideSheet, viewLibrary, viewLibEntry, libFilterSheet },
+      views: { viewHome, viewPlan, viewSettings, viewProgram, viewPlayer, viewPlanWeek, gamesSheet, overrideSheet, viewLibrary, viewLibEntry, libFilterSheet },
       ui,
       getState: () => S,
       setState: (o) => {
