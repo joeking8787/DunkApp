@@ -210,6 +210,24 @@
     for (let n = 1; n < STAGES.length; n++) if (!STAGE_HOW[n]) stg.push(n);
     for (const [id, g] of Object.entries(DEMO_MAP)) if ((g.s && g.e && g.e <= g.s) || g.s < 0) stg.push(id + " s/e");
     t("every speed stage has a how-to line; demo start < end", stg);
+    // spec 05 §7.8: a jump demo's loop window holds one whole jump, 2–15 s; windowed Demos loop through the message channel
+    const jumpNames = new Set(), win = [];
+    [DATA, DATA_BASIC].forEach((T) => T.sessions.forEach((s) => s.ex.forEach((e) => [e, ...Object.values(e.pf || {}), ...Object.values(e.wk || {}), e.mx].filter(Boolean).forEach((x) => {
+      if ((x.c != null ? x.c : e.c) > 0 || x.spd || e.spd || x.ball || e.ball || x.test) jumpNames.add(x.n || e.n);
+    }))));
+    const jumpIds = new Set([...jumpNames].map((n) => { const m = DEMO_MATCH.find((r) => r[0].test(n)); return m && m[1][0]; }).filter(Boolean));
+    for (const id of jumpIds) { const g = DEMO_MAP[id]; if (g.s || g.e) { if (!g.e) win.push(id + ": no end"); else if (g.e - (g.s || 0) < 2 || g.e - (g.s || 0) > 15) win.push(id + ": " + (g.e - (g.s || 0)) + " s"); } }
+    const Y = window.__dunk && window.__dunk.ytSrc;
+    if (Y) {
+      for (const [id, g] of Object.entries(DEMO_MAP)) {
+        if (!g.u) continue;
+        const src = Y(id, true), cut = !!(g.s || g.e), ex = / · Explainer$/.test(id);
+        if (cut && !ex && (!/enablejsapi=1/.test(src) || /loop=1/.test(src))) win.push(id + ": windowed demo must loop via enablejsapi");
+        if (!cut && !/loop=1&playlist=/.test(src)) win.push(id + ": uncut demo must loop");
+        if (ex && /enablejsapi=1/.test(src)) win.push(id + ": explainers never loop");
+      }
+    } else win.push("__dunk.ytSrc not exposed");
+    t("jump demo loop windows are 2–15 s with an end; windowed Demos loop their window (spec 05 §7.8)", win);
     t("every drill and variant has a sprite cell on sheets 1–4 (spec 05 §6.4)", [...new Set(noArt.map((x) => x.replace(/^.*@\S+ /, "")))]);
   }
 

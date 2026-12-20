@@ -480,13 +480,46 @@
         (!f.wk || e.sessions.some((s) => s.phase === "Phase 1" && s.week === +f.wk)),
     );
   }
-  // Embed URL: the Demo autoplays muted (loops when it has no start/end), the Explainer waits for a tap; both jump to the demonstration.
+  // Embed URL: the Demo autoplays muted, the Explainer waits for a tap; both jump to the demonstration.
+  // A Demo with no start/end loops through YouTube (loop + playlist). A Demo with a loop window (s/e, spec 05 §7.8) asks for the
+  // embed's message channel (enablejsapi) instead, and loopWindow() seeks back to the start at the end; Explainers never loop.
   function ytSrc(demoId, auto) {
     const d = DEMO_MAP[demoId] || {},
       y = ytId(d.u),
-      cut = (d.s ? `&start=${d.s}` : "") + (d.e ? `&end=${d.e}` : "");
-    return `https://www.youtube-nocookie.com/embed/${y}?rel=0&playsinline=1&modestbranding=1${cut}${auto ? `&autoplay=1&mute=1${cut ? "" : `&loop=1&playlist=${y}`}` : ""}`;
+      cut = (d.s ? `&start=${d.s}` : "") + (d.e ? `&end=${d.e}` : ""),
+      win = cut && !isExpl(demoId) ? `&enablejsapi=1${/^https?:/.test(location.origin) ? `&origin=${encodeURIComponent(location.origin)}` : ""}` : "";
+    return `https://www.youtube-nocookie.com/embed/${y}?rel=0&playsinline=1&modestbranding=1${cut}${win}${auto ? `&autoplay=1&mute=1${cut ? "" : `&loop=1&playlist=${y}`}` : ""}`;
   }
+  /* Loop window (spec 05 §7.8): no YouTube script is loaded (offline-first). A windowed Demo embed reports its state after a
+     "listening" message; when it ends (at `end`, or the video's end) it is sent seekTo(start) + playVideo. If the embed never
+     answers, the window plays once. */
+  const YT_ORIGIN = /^https:\/\/(www\.)?youtube(-nocookie)?\.com$/;
+  const ytCmd = (w, func, args) => w.postMessage(JSON.stringify({ event: "command", func, args: args || [], id: 1, channel: "widget" }), "https://www.youtube-nocookie.com");
+  document.addEventListener(
+    "load",
+    (ev) => {
+      const f = ev.target;
+      if (!(f instanceof HTMLIFrameElement) || !/[?&]enablejsapi=1/.test(f.src)) return;
+      const ping = () => f.isConnected && f.contentWindow && f.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), "https://www.youtube-nocookie.com");
+      [0, 500, 1500, 3000].forEach((ms) => setTimeout(ping, ms));
+    },
+    true,
+  );
+  window.addEventListener("message", (ev) => {
+    if (!YT_ORIGIN.test(ev.origin)) return;
+    let d;
+    try {
+      d = typeof ev.data === "string" ? JSON.parse(ev.data) : ev.data;
+    } catch (e) {
+      return;
+    }
+    const st = d && (d.event === "onStateChange" ? d.info : d.event === "infoDelivery" && d.info ? d.info.playerState : null);
+    if (st !== 0) return; // 0 = ended
+    const f = [...document.querySelectorAll('iframe[src*="enablejsapi=1"]')].find((x) => x.contentWindow === ev.source);
+    if (!f) return;
+    ytCmd(ev.source, "seekTo", [+((/[?&]start=(\d+)/.exec(f.src) || [])[1] || 0), true]);
+    ytCmd(ev.source, "playVideo");
+  });
   // 11-char video id from watch?v=, youtu.be/ and shorts/ URLs
   const ytId = (url) => {
     const m =
@@ -3954,6 +3987,7 @@
   /* ---------- test hook (only with ?test in the URL) ---------- */
   if (/[?&]test\b/.test(location.search))
     window.__dunk = {
+      ytSrc,
       WU,
       exType,
       todayLabel,

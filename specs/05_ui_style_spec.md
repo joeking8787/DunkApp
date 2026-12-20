@@ -235,7 +235,7 @@ Player instead of a pill that opens a sheet.
    - When the exercise has an explainer, a segmented switch `DEMO | EXPLAINER` sits right under the video. Demo is selected on every new exercise.
    - The **Demo** starts muted and loops (`autoplay=1&mute=1&loop=1&playlist=<id>&playsinline=1`) so the movement shows without a tap;
      the athlete can unmute. The **Explainer** never autoplays (it talks).
-   - *Draft amendment (20 Dec 2026, §7.8):* a Demo with a loop window (`s`/`e`) loops **that window**, not the whole video.
+   - *Amended 20 Dec 2026 (§7.8):* a Demo with a loop window (`s`/`e`) loops **that window**, not the whole video.
    - **Offline:** the slot shows the exercise art (sprite cell or letter badge) with "Video needs internet · Guide works offline" and a Guide button.
    - **No video for this exercise** (`u` empty): the slot shows the exercise art at the same size.
    - The video is **not reloaded** by anything that happens on the same exercise (set done, hold, rest, pause, typing kg): the Player updates
@@ -288,7 +288,7 @@ contrast spot check; 390×844 Home fits without scrolling.
 | D1 | Variable Inter or static weights? | Static 400/500/600: smaller cache, no wide variable axes needed |
 | D2 | Court-line layer on every view, or Home and Map only? | Every view except the Player (keep focus) |
 | D3 | Thumb background for new art: black JPEG cells or transparent PNG? | JPEG, black ground (matches the ink background, smaller file) |
-| D4 | Demo start times | Not needed: §7.2 rule 4 picks only ≤ 60 s videos that start on the movement. **Reopened 20 Dec 2026 (draft):** jumping demos are Shorts up to 93 s with intros and replays; §7.8 sets a loop window per jump demo |
+| D4 | Demo start times | Not needed: §7.2 rule 4 picks only ≤ 60 s videos that start on the movement. **Reopened and approved 20 Dec 2026:** jumping demos are Shorts up to 93 s with intros and replays; §7.8 sets a loop window per jump demo |
 | D5 | Sheet 3 figures are drawn in a slightly different style (no hair) | Ship as is (17 Dec 2026); redraw later if wanted |
 
 All proposals accepted 17 Dec 2026.
@@ -595,7 +595,7 @@ Guides keep the §7.6 format; the reach steps now say "reach for the rim".
 demos stay; the Jump-and-Reach Test keeps its wall protocol video. Long explainers stay on the second tab.
 **Caveat:** picks come from frames and titles; nobody watched them end to end, and no Short shows a stick-and-freeze after the plant.
 
-### 7.8 Demo loop windows for jumping drills (20 Dec 2026) · **Draft, awaiting owner approval**
+### 7.8 Demo loop windows for jumping drills (20 Dec 2026) · **Approved 20 Dec 2026 · steps 1 and 3 implemented, step 2 awaits the owner's review**
 
 **Why.** The jump demos (§7.7) are Shorts of 16–93 s: title cards, talking, slow-motion replays and several angles around the rep.
 The Player autoplays the Demo muted and loops it (§3.7), so the athlete sees whatever the video happens to show, often not the jump.
@@ -646,8 +646,8 @@ plays once and stops. YouTube's own `loop=1&playlist=<id>` cannot loop a window:
 #### 7.8.4 Implementation order (each step one commit, `spec05 §7.8`)
 
 1. Review page: Loop window panel, capacity seam check, `loop` export (dev tool, no app change). *Done 20 Dec 2026 with this draft.*
-2. After the owner's review: `DEMO_MAP` windows from `video-review.json`.
-3. `ytSrc()` window loop via `postMessage` + guard test + `sw.js` bump.
+2. After the owner's review: `DEMO_MAP` windows from `video-review.json`, plus the "over 15 s needs a window" half of the guard (it needs the reviewed lengths).
+3. `ytSrc()` window loop via `postMessage` + guard test (window 2–15 s with an end; windowed Demos use `enablejsapi`, uncut ones `loop=1`, Explainers never loop) + `sw.js` bump. *Done 20 Dec 2026.*
 
 ---
 
