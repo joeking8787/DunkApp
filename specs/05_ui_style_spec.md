@@ -235,6 +235,7 @@ Player instead of a pill that opens a sheet.
    - When the exercise has an explainer, a segmented switch `DEMO | EXPLAINER` sits right under the video. Demo is selected on every new exercise.
    - The **Demo** starts muted and loops (`autoplay=1&mute=1&loop=1&playlist=<id>&playsinline=1`) so the movement shows without a tap;
      the athlete can unmute. The **Explainer** never autoplays (it talks).
+   - *Draft amendment (20 Dec 2026, §7.8):* a Demo with a loop window (`s`/`e`) loops **that window**, not the whole video.
    - **Offline:** the slot shows the exercise art (sprite cell or letter badge) with "Video needs internet · Guide works offline" and a Guide button.
    - **No video for this exercise** (`u` empty): the slot shows the exercise art at the same size.
    - The video is **not reloaded** by anything that happens on the same exercise (set done, hold, rest, pause, typing kg): the Player updates
@@ -287,7 +288,7 @@ contrast spot check; 390×844 Home fits without scrolling.
 | D1 | Variable Inter or static weights? | Static 400/500/600: smaller cache, no wide variable axes needed |
 | D2 | Court-line layer on every view, or Home and Map only? | Every view except the Player (keep focus) |
 | D3 | Thumb background for new art: black JPEG cells or transparent PNG? | JPEG, black ground (matches the ink background, smaller file) |
-| D4 | Demo start times | Not needed: §7.2 rule 4 picks only ≤ 60 s videos that start on the movement |
+| D4 | Demo start times | Not needed: §7.2 rule 4 picks only ≤ 60 s videos that start on the movement. **Reopened 20 Dec 2026 (draft):** jumping demos are Shorts up to 93 s with intros and replays; §7.8 sets a loop window per jump demo |
 | D5 | Sheet 3 figures are drawn in a slightly different style (no hair) | Ship as is (17 Dec 2026); redraw later if wanted |
 
 All proposals accepted 17 Dec 2026.
@@ -593,6 +594,60 @@ Guides keep the §7.6 format; the reach steps now say "reach for the rim".
 **Kept:** landing and reactive drills (rebound jump, drop / lateral bound / broad jump to stick, pogos, snap-down) are not take-offs, so their
 demos stay; the Jump-and-Reach Test keeps its wall protocol video. Long explainers stay on the second tab.
 **Caveat:** picks come from frames and titles; nobody watched them end to end, and no Short shows a stick-and-freeze after the plant.
+
+### 7.8 Demo loop windows for jumping drills (20 Dec 2026) · **Draft, awaiting owner approval**
+
+**Why.** The jump demos (§7.7) are Shorts of 16–93 s: title cards, talking, slow-motion replays and several angles around the rep.
+The Player autoplays the Demo muted and loops it (§3.7), so the athlete sees whatever the video happens to show, often not the jump.
+A jump demo should loop **one clean whole jump** (spec 09). Strength, hold and core demos are already short, tight clips, so they only get a seam check.
+
+**Today's gap.** `DEMO_MAP` already takes `s` / `e` (start / end second), but `ytSrc()` drops `loop=1` when a demo has a cut, so a trimmed Demo
+plays once and stops. YouTube's own `loop=1&playlist=<id>` cannot loop a window: every repeat after the first restarts at 0:00 and ignores `start`.
+
+#### 7.8.1 Loop-window rule (adds §7.2 rule 8)
+
+8. **Loop window (jump demos).** Every demo of a skill drill (`c > 0`, `spd`, `ball` or `test` on any row it serves) has a reviewed window `s`–`e` that:
+   1. **starts** about 0.5 s before the first approach step (for a drop or rebound jump, before stepping off the box; for pogos or bounds, before the first contact);
+   2. contains the **whole jump**: approach or drop → plant → take-off → flight → landing (never cut at take-off, spec 09);
+   3. **ends** about 0.5 s after the landing is stuck (or after the last contact of a hop series);
+   4. holds **1–3 whole reps** of one angle, and is **2–15 s** long;
+   5. has **no** talking head, title or end card, sponsor read or slow-motion replay inside it (on-screen text over the rep is fine);
+   6. shows **our technique**: plant ahead of the hips, sink then drive, quiet two-foot landing with knees over toes (§7.2 rule 2).
+
+   Embeds take **whole seconds** only: round the start down and the end up. If no window in the video passes 1–6, the demo is **replaced**
+   (§7.2 still applies to the replacement) rather than trimmed.
+
+   **Capacity demos** (strength, tendon, core) need no window. The review only checks that the loop restarts cleanly (no end card,
+   no long black frame); a demo that fails gets a window under the same rule.
+
+#### 7.8.2 Player change (after the windows are set)
+
+- A Demo with `s` or `e` **loops its window**: it loads with `start` / `end` and `enablejsapi=1`; when it reaches `e` (or ends) the page sends the
+  embedded player `seekTo(s)` + `playVideo` through `postMessage`. **No YouTube script is loaded** (the IFrame API file is a remote script and breaks the
+  offline-first rule), so only the embed's own message channel is used.
+- If the player does not answer, the window plays once and stops (today's behaviour). A Demo without `s` / `e` loops as today (`loop=1&playlist`).
+- Explainers are unchanged: they never autoplay, so `start` / `end` alone is right for them.
+- The Library detail (spec 08) and the Guide sheet's Demo button use the same embed, so they loop the same window.
+- `sw.js` `VERSION` is bumped. Nothing is cached from YouTube; offline behaviour (§3.7) does not change.
+
+#### 7.8.3 Review method
+
+1. **Triage** (automatic): `tests/videos.html` marks each demo **Skill** or **Capacity** from the rows it serves (its existing Intent panel).
+2. **Owner review** in `tests/videos.html` (served locally, network on). Each Skill demo card has a **Loop window** panel:
+   *Edit* loads the whole video; **Set start** / **Set end** take the current play time (rounded down / up), or type `m:ss` / seconds;
+   **Preview loop** loops the proposed window; a 6-item checklist (rule 8.1–8.6); verdict **Keep** (current window is right) · **Trim** (use the proposed window) ·
+   **Replace** (no window passes; name a candidate or link in the note). Capacity cards ask only **Loops cleanly? Yes / No**.
+3. **Export** `tests/video-review.json`. Its `loop` list holds, per demo: kind, current and proposed window, checklist, verdict, note.
+4. **Apply** (Claude Code): write each Trim window into `DEMO_MAP` (`s`, `e`); Replace verdicts come back to the owner as a short candidate list, §7.2 checks first.
+5. **Guard** (`tests/data.test.html`): every Skill demo whose video runs longer than 15 s has `s` and `e`, with `e > s` and `2 ≤ e − s ≤ 15`.
+   Video lengths are not known offline, so the test keeps a small list of reviewed ids with their length, written from the review file.
+6. **Verify on a phone:** each jump demo loops its window in the Player and the Library; offline still shows the exercise art and Guide.
+
+#### 7.8.4 Implementation order (each step one commit, `spec05 §7.8`)
+
+1. Review page: Loop window panel, capacity seam check, `loop` export (dev tool, no app change). *Done 20 Dec 2026 with this draft.*
+2. After the owner's review: `DEMO_MAP` windows from `video-review.json`.
+3. `ytSrc()` window loop via `postMessage` + guard test + `sw.js` bump.
 
 ---
 

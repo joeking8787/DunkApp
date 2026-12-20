@@ -38,6 +38,13 @@
   .it .rule { display:block; color:var(--hi); font-size:12px; margin-top:2px; }
   .g ul { margin:4px 0 0; padding-left:18px; }
   .imark { align-items:center; }
+  .loop { margin-top:12px; padding:10px; border:1px solid var(--trim); border-radius:10px; }
+  .loop > b { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--hi); }
+  .loop .row { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:8px; }
+  .loop input[type=text] { width:64px; font:inherit; color:var(--bone); background:#000; border:1px solid var(--trim); border-radius:8px; padding:5px 6px; }
+  .loop label.ck { display:flex; gap:6px; align-items:flex-start; font-size:12px; margin-top:4px; }
+  .loop .warn { color:var(--a); }
+  .loop .ok { color:var(--g); }
 </style>
 </head>
 <body>
@@ -46,7 +53,10 @@
   as <code>tests/video-review.json</code>, then ask Claude to read it. The video plays the part the app plays (start/end from <code>data.js</code>).
   <b>Intent</b> (right column) shows what the exercise is for in the current program: skill drills must be the whole jump (spec 09), capacity work loads tissue.
   Check the demo against it and answer <b>Matches the intent?</b>
-  <b>Candidate</b> tabs are possible replacements: mark a candidate <b>Match</b> if it is better than the current demo.</p>
+  <b>Candidate</b> tabs are possible replacements: mark a candidate <b>Match</b> if it is better than the current demo.<br>
+  <b>Loop window</b> (spec 05 §7.8): on jumping drills, find the part that shows one clean whole jump. <b>Edit</b> loads the whole video,
+  <b>Set start</b> / <b>Set end</b> take the play time (or type <code>m:ss</code>), <b>Preview loop</b> loops it, then tick the checklist and choose
+  <b>Keep</b> (the app's window is already right) · <b>Trim</b> (use your window) · <b>Replace</b> (no part works). Other exercises only ask <b>Loops cleanly?</b></p>
 <div class="bar">
   <span class="sum" id="sum"></span>
   <select id="filter" aria-label="Show">
@@ -58,6 +68,8 @@
     <option value="cand">Has candidates</option>
     <option value="itodo">Intent not checked</option>
     <option value="ifail">Fails intent</option>
+    <option value="ltodo">Loop window not reviewed</option>
+    <option value="ltrim">Loop: Trim or Replace</option>
   </select>
   <button id="export">Export</button>
   <button id="copy">Copy JSON</button>
@@ -94,6 +106,9 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const ytId = (u) => (/(?:youtu\.be\/|v=|shorts\/|embed\/)([A-Za-z0-9_-]{11})/.exec(u || "") || [])[1] || "";
   const mmss = (t) => Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
+  const mmssd = (t) => Math.floor(t / 60) + ":" + (t % 60).toFixed(1).padStart(4, "0");
+  // "1:05", "65", "65.4" -> seconds (null when empty or not a time)
+  const secs = (v) => { v = String(v || "").trim(); if (!v) return null; const m = /^(?:(\d+):)?(\d+(?:\.\d+)?)$/.exec(v); return m ? (+(m[1] || 0)) * 60 + +m[2] : null; };
   const steps = (r) => String(r || "").split(/\s+(?=\d\.\s)/).map((s) => s.replace(/^\d\.\s*/, "")).filter(Boolean);
 
   // Every exercise name in the program (both tracks, variants, BW swaps, monthly check) -> the demo ids it shows
@@ -187,12 +202,48 @@
   const vids = []; // every reviewable video key
   demoIds.forEach((id) => { vids.push(id); if (expl[id]) vids.push(expl[id]); (candOf[id] || []).forEach((k) => vids.push(k)); });
 
-  function embed(id) {
+  // o.full: the whole video (no start/end) so any moment can be picked; o.from: start there; o.auto: autoplay muted.
+  // enablejsapi lets this page read the play time and seek through the embed's own message channel (no YouTube script is loaded).
+  function embed(id, o = {}) {
     const d = V(id), y = ytId(d.u);
     if (!y) return `<span class="meta">No video link</span>`;
-    const cut = (d.s ? `&start=${d.s}` : "") + (d.e ? `&end=${d.e}` : "");
-    return `<iframe loading="lazy" src="https://www.youtube-nocookie.com/embed/${y}?rel=0&playsinline=1&modestbranding=1${cut}" title="${esc(id)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+    const cut = o.full ? (o.from ? `&start=${o.from}` : "") : (d.s ? `&start=${d.s}` : "") + (d.e ? `&end=${d.e}` : "");
+    const auto = o.auto ? "&autoplay=1&mute=1" : "";
+    return `<iframe ${o.auto ? "" : 'loading="lazy" '}src="https://www.youtube-nocookie.com/embed/${y}?rel=0&playsinline=1&modestbranding=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}${cut}${auto}" title="${esc(id)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
   }
+
+  // ---- Player bridge: the embed reports currentTime / playerState after a "listening" message ----
+  const YT_ORIGIN = /^https:\/\/(www\.)?youtube(-nocookie)?\.com$/;
+  const players = new Map(); // iframe contentWindow -> { iframe, sec, t, st, loop }
+  const send = (p, func, args = []) => p.iframe.contentWindow && p.iframe.contentWindow.postMessage(JSON.stringify({ event: "command", func, args, id: 1, channel: "widget" }), "*");
+  function hook(sec, loop) {
+    const f = sec.querySelector("[data-slot] iframe");
+    if (!f) return;
+    f.addEventListener("load", () => {
+      const p = { iframe: f, sec, t: null, st: null, loop: loop || null };
+      players.set(f.contentWindow, p);
+      const ping = () => f.contentWindow && f.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), "*");
+      [0, 400, 1200, 2500].forEach((ms) => setTimeout(ping, ms));
+      if (loop) setTimeout(() => { if (p.t == null) note(sec, "The player is not reporting its time, so the preview can't loop. Type the window and use the YouTube link to check it.", "warn"); }, 5000);
+    });
+  }
+  const playerOf = (sec) => { for (const p of players.values()) if (p.sec === sec && p.iframe.isConnected) return p; return null; };
+  window.addEventListener("message", (ev) => {
+    if (!YT_ORIGIN.test(ev.origin)) return;
+    const p = players.get(ev.source);
+    if (!p) return;
+    let d;
+    try { d = typeof ev.data === "string" ? JSON.parse(ev.data) : ev.data; } catch (e) { return; }
+    const info = (d && d.info) || {};
+    if (typeof info.currentTime === "number") p.t = info.currentTime;
+    if (typeof info.playerState === "number") p.st = info.playerState;
+    if (d && d.event === "onStateChange" && typeof d.info === "number") p.st = d.info;
+    const now = p.sec.querySelector("[data-now]");
+    if (now && p.t != null) now.textContent = "now " + mmssd(p.t);
+    // Preview loop: back to the start at the end of the window (or when the video ends)
+    const L = p.loop;
+    if (L && p.t != null && (p.st === 0 || (L.e && p.t >= L.e) || p.t < L.s - 1)) { p.t = L.s; send(p, "seekTo", [L.s, true]); send(p, "playVideo"); }
+  });
   function metaOf(id) {
     const d = V(id), y = ytId(d.u);
     const win = d.s || d.e ? ` · app plays ${mmss(d.s || 0)}–${d.e ? mmss(d.e) : "end"}` : "";
@@ -208,6 +259,74 @@
     const m = marks[id + " · intent"] || {};
     return `<div class="mark imark" data-vk="${esc(id)} · intent"><span class="meta">Matches the intent?</span>${[["yes", "match"], ["no", "wrong"]].map(([v, c]) => `<button class="m-${c}${m.v === v ? " on" : ""}" data-v="${v}">${v === "yes" ? "Yes" : "No"}</button>`).join("")}</div>`;
   }
+  // ---- Loop window (spec 05 §7.8) ----
+  const CHECKS = [
+    "Starts ~0.5 s before the first approach step (or the step off the box / first contact)",
+    "Shows the whole jump: approach or drop → plant → take-off → flight → landing",
+    "Ends ~0.5 s after the landing is stuck (or the last hop)",
+    "1–3 whole reps, one angle, 2–15 s long",
+    "No talking head, title / end card, sponsor or slow-motion replay inside",
+    "Our technique: plant ahead of the hips, sink then drive, quiet landing, knees over toes",
+  ];
+  const isSkill = (id) => intentOf(id).skill || jumpIds.has(id);
+  const LK = (id) => id + " · loop";
+  const winTxt = (s, e) => `${mmss(s || 0)}–${e ? mmss(e) : "end"}`;
+  function note(sec, msg, cls) { const n = sec.querySelector("[data-lnote]"); if (n) { n.textContent = msg || ""; n.className = "meta " + (cls || ""); } }
+  function lenHTML(m) {
+    if (m.s == null || m.e == null) return `<span class="meta">Set a start and an end</span>`;
+    const L = m.e - m.s;
+    return L <= 0 ? `<span class="warn">End must be after start</span>` : L < 2 || L > 15 ? `<span class="warn">${L} s (rule: 2–15 s)</span>` : `<span class="ok">${L} s</span>`;
+  }
+  function loopHTML(id) {
+    const d = DEMO_MAP[id], m = marks[LK(id)] || {};
+    if (!ytId(d.u)) return "";
+    if (!isSkill(id))
+      return `<div class="loop"><b>Loop</b> <span class="meta">capacity demo: it should restart cleanly (no end card, no long black frame)</span>
+        <div class="mark imark" data-vk="${esc(LK(id))}"><span class="meta">Loops cleanly?</span>${[["yes", "match", "Yes"], ["no", "wrong", "No"]].map(([v, c, l]) => `<button class="m-${c}${m.v === v ? " on" : ""}" data-v="${v}">${l}</button>`).join("")}</div>
+        <textarea data-vk="${esc(LK(id))}" placeholder="What breaks the loop (optional)">${esc(m.note || "")}</textarea></div>`;
+    const c = m.c || [];
+    return `<div class="loop" data-loop="${esc(id)}"><b>Loop window</b> <span class="meta">app plays ${winTxt(d.s, d.e)} · ${d.s || d.e ? "plays once (no loop yet)" : "loops the whole video"}</span>
+      <div class="row"><button data-l="edit">Edit (whole video)</button><button data-l="app">App window</button><span class="meta" data-now>now –</span></div>
+      <div class="row"><label>Start <input type="text" data-f="s" value="${m.s != null ? mmss(m.s) : ""}" placeholder="m:ss"></label><button data-l="setS">Set start = now</button>
+        <label>End <input type="text" data-f="e" value="${m.e != null ? mmss(m.e) : ""}" placeholder="m:ss"></label><button data-l="setE">Set end = now</button></div>
+      <div class="row"><button data-l="loop">Preview loop</button><span data-len>${lenHTML(m)}</span></div>
+      <div class="meta" data-lnote></div>
+      <div>${CHECKS.map((t, i) => `<label class="ck"><input type="checkbox" data-c="${i}"${c[i] ? " checked" : ""}> ${esc(t)}</label>`).join("")}</div>
+      <div class="mark imark" data-vk="${esc(LK(id))}"><span class="meta">Verdict</span>${[["keep", "match", "Keep"], ["trim", "partial", "Trim"], ["replace", "wrong", "Replace"]].map(([v, cl, l]) => `<button class="m-${cl}${m.v === v ? " on" : ""}" data-v="${v}">${l}</button>`).join("")}</div>
+      <textarea data-vk="${esc(LK(id))}" placeholder="Note: why, or which candidate / link should replace it">${esc(m.note || "")}</textarea></div>`;
+  }
+  // Put the Demo tab back on (the loop panel always works on the demo itself)
+  function demoTab(sec, id) {
+    sec.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("on", x.dataset.t === id));
+    sec.querySelector("[data-meta]").innerHTML = metaOf(id);
+    sec.querySelector("[data-marks]").innerHTML = markHTML(id);
+  }
+  function loopAction(sec, id, a) {
+    const m = (marks[LK(id)] = marks[LK(id)] || {}), slot = sec.querySelector("[data-slot]");
+    if (a === "edit" || a === "app") {
+      demoTab(sec, id);
+      slot.innerHTML = a === "edit" ? embed(id, { full: true }) : embed(id);
+      hook(sec);
+      note(sec, a === "edit" ? "Whole video: play or scrub, then Set start / Set end." : "Playing what the app plays now.");
+      return;
+    }
+    if (a === "setS" || a === "setE") {
+      const p = playerOf(sec);
+      if (!p || p.t == null) return note(sec, "No play time from the player yet: press play, or type the time.", "warn");
+      if (a === "setS") m.s = Math.floor(p.t); else m.e = Math.ceil(p.t);
+      sec.querySelector(`[data-f="${a === "setS" ? "s" : "e"}"]`).value = mmss(a === "setS" ? m.s : m.e);
+      sec.querySelector("[data-len]").innerHTML = lenHTML(m);
+      return save();
+    }
+    if (a === "loop") {
+      if (m.s == null || m.e == null || m.e <= m.s) return note(sec, "Set a start and an end first (end after start).", "warn");
+      demoTab(sec, id);
+      slot.innerHTML = embed(id, { full: true, from: m.s, auto: true });
+      hook(sec, { s: m.s, e: m.e });
+      note(sec, `Looping ${winTxt(m.s, m.e)}. Press Edit to stop.`);
+    }
+  }
+
   function card(id) {
     const d = DEMO_MAP[id], ex = expl[id];
     const cs = candOf[id] || [];
@@ -219,20 +338,23 @@
     return `<section class="card" id="c-${esc(id)}" data-id="${esc(id)}">
       <div><h2>${esc(id)}</h2><div class="ex">Used by: ${esc((usedBy[id] || ["no program row (Library extra)"]).join(" · "))}</div><div class="ex">${tagsOf(id)}</div>
         <div class="vid" data-slot>${embed(id)}</div>${tabs}<div class="meta" data-meta>${metaOf(id)}</div>
-        <div data-marks>${markHTML(id)}</div>${intentMarkHTML(id)}</div>
+        <div data-marks>${markHTML(id)}</div>${intentMarkHTML(id)}${loopHTML(id)}</div>
       <div>${intentHTML(id)}${g}</div></section>`;
   }
   const list = document.getElementById("list");
-  list.innerHTML = demoIds.map(card).join("");
+  const render = () => { list.innerHTML = demoIds.map(card).join(""); list.querySelectorAll(".card").forEach((sec) => hook(sec)); };
+  render();
 
   // Demo / Explainer switch per card: swaps the video, its link and its marks
   list.addEventListener("click", (ev) => {
     const b = ev.target.closest("button");
     if (!b) return;
     const sec = b.closest(".card");
+    if (b.dataset.l) return loopAction(sec, sec.dataset.id, b.dataset.l);
     if (b.dataset.t) {
       b.parentNode.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
       sec.querySelector("[data-slot]").innerHTML = embed(b.dataset.t);
+      hook(sec);
       sec.querySelector("[data-meta]").innerHTML = metaOf(b.dataset.t);
       sec.querySelector("[data-marks]").innerHTML = markHTML(b.dataset.t);
       return;
@@ -245,6 +367,20 @@
       save();
     }
   });
+  // Loop window: typed start / end and the checklist
+  list.addEventListener("change", (ev) => {
+    const t = ev.target, sec = t.closest(".card");
+    if (!sec || !(t.dataset.f || t.dataset.c)) return;
+    const m = (marks[LK(sec.dataset.id)] = marks[LK(sec.dataset.id)] || {});
+    if (t.dataset.c) { m.c = m.c || []; m.c[+t.dataset.c] = t.checked; return save(); }
+    const v = secs(t.value);
+    if (t.value.trim() && v == null) return note(sec, "Use m:ss or seconds, e.g. 0:07 or 7.", "warn");
+    m[t.dataset.f] = v == null ? null : t.dataset.f === "s" ? Math.floor(v) : Math.ceil(v);
+    t.value = m[t.dataset.f] == null ? "" : mmss(m[t.dataset.f]);
+    sec.querySelector("[data-len]").innerHTML = lenHTML(m);
+    note(sec, "");
+    save();
+  });
   list.addEventListener("input", (ev) => {
     const t = ev.target;
     if (t.tagName !== "TEXTAREA") return;
@@ -256,10 +392,14 @@
     const n = vids.filter((k) => marks[k] && marks[k].v).length;
     const c = (v) => vids.filter((k) => marks[k] && marks[k].v === v).length;
     const iv = (v) => demoIds.filter((id) => marks[id + " · intent"] && marks[id + " · intent"].v === v).length;
-    document.getElementById("sum").textContent = `${n} of ${vids.length} videos marked · ${c("match")} match · ${c("partial")} partial · ${c("wrong")} wrong · intent ${iv("yes") + iv("no")} of ${demoIds.length} checked, ${iv("no")} fail`;
+    const loopIds = demoIds.filter((id) => ytId(DEMO_MAP[id].u)), lv = (id) => marks[LK(id)] && marks[LK(id)].v;
+    const skillN = loopIds.filter(isSkill), skillDone = skillN.filter(lv).length;
+    document.getElementById("sum").textContent = `${n} of ${vids.length} videos marked · ${c("match")} match · ${c("partial")} partial · ${c("wrong")} wrong · intent ${iv("yes") + iv("no")} of ${demoIds.length} checked, ${iv("no")} fail`
+      + ` · loop windows ${skillDone} of ${skillN.length} jump demos, seams ${loopIds.filter((id) => !isSkill(id) && lv(id)).length} of ${loopIds.length - skillN.length}`;
     demoIds.forEach((id) => {
       const keys = [id, expl[id], ...(candOf[id] || [])].filter(Boolean);
-      document.getElementById("c-" + id).classList.toggle("done", keys.every((k) => marks[k] && marks[k].v) && !!(marks[id + " · intent"] && marks[id + " · intent"].v));
+      const loopDone = !ytId(DEMO_MAP[id].u) || !!(marks[LK(id)] && marks[LK(id)].v);
+      document.getElementById("c-" + id).classList.toggle("done", keys.every((k) => marks[k] && marks[k].v) && !!(marks[id + " · intent"] && marks[id + " · intent"].v) && loopDone);
     });
     filter();
   }
@@ -268,7 +408,9 @@
     demoIds.forEach((id) => {
       const keys = [id, expl[id], ...(candOf[id] || [])].filter(Boolean), vs = keys.map((k) => marks[k] && marks[k].v);
       const show = f === "all" || (f === "todo" && vs.some((v) => !v)) || ((f === "partial" || f === "wrong") && vs.includes(f)) || (f === "jump" && jumpIds.has(id)) || (f === "cand" && !!candOf[id])
-        || (f === "itodo" && !(marks[id + " · intent"] && marks[id + " · intent"].v)) || (f === "ifail" && marks[id + " · intent"] && marks[id + " · intent"].v === "no");
+        || (f === "itodo" && !(marks[id + " · intent"] && marks[id + " · intent"].v)) || (f === "ifail" && marks[id + " · intent"] && marks[id + " · intent"].v === "no")
+        || (f === "ltodo" && !!ytId(DEMO_MAP[id].u) && !(marks[LK(id)] && marks[LK(id)].v))
+        || (f === "ltrim" && marks[LK(id)] && ["trim", "replace", "no"].includes(marks[LK(id)].v));
       document.getElementById("c-" + id).classList.toggle("hide", !show);
     });
   }
@@ -278,6 +420,13 @@
     return JSON.stringify({
       reviewed: new Date().toISOString().slice(0, 10),
       intent: demoIds.map((id) => ({ id, kind: intentOf(id).skill ? "skill" : "capacity", usedBy: usedBy[id] || [], matches: (marks[id + " · intent"] && marks[id + " · intent"].v) || null })),
+      loop: demoIds.filter((id) => ytId(DEMO_MAP[id].u)).map((id) => {
+        const m = marks[LK(id)] || {}, d = DEMO_MAP[id], skill = isSkill(id);
+        return skill
+          ? { id, kind: "skill", url: d.u, current: { s: d.s || 0, e: d.e || 0 }, proposed: m.s != null && m.e != null ? { s: m.s, e: m.e } : null,
+              checks: Object.fromEntries(CHECKS.map((t, i) => [t, !!(m.c && m.c[i])])), verdict: m.v || null, note: m.note || "" }
+          : { id, kind: "capacity", url: d.u, loopsCleanly: m.v || null, note: m.note || "" };
+      }),
       videos: vids.map((k) => ({ id: k, candidateFor: (CAND[k] && CAND[k].for) || undefined, url: V(k).u, s: V(k).s || 0, e: V(k).e || 0, mark: (marks[k] && marks[k].v) || null, note: (marks[k] && marks[k].note) || "" })),
     }, null, 2);
   }
@@ -296,7 +445,7 @@
     if (!confirm("Clear all marks and notes?")) return;
     Object.keys(marks).forEach((k) => delete marks[k]);
     save();
-    list.innerHTML = demoIds.map(card).join("");
+    render();
     summary();
   });
   summary();
