@@ -591,6 +591,10 @@ Guides keep the §7.6 format; the reach steps now say "reach for the rim".
 | 1-Foot Gather Layup Jump | https://youtube.com/shorts/Lwp8lniv9Ww | 20 s | Drive the knee, finish a 1-foot layup with the ball |
 | Max Rim/Target Touch · 3-Step Max Jump | https://youtube.com/shorts/ow4yYVAUv80 | 39 s (to 0:29) | Approach jumps touching the rim (end card cut) |
 
+**Owner change (20 Dec 2026):** `Approach Jump` and `Approach Jump with Ball` both show only https://youtube.com/shorts/DEUmkK8JXng
+(26 s, penultimate step: slow-motion plant, absorb force, then explode). Their Explainers (`payi-29Q7nE`, `4B_mVfbX1Bo`) and review-page
+candidates are removed. The Short has no ball, so the ball parts of `Approach Jump with Ball` come from its guide.
+
 **Kept:** landing and reactive drills (rebound jump, drop / lateral bound / broad jump to stick, pogos, snap-down) are not take-offs, so their
 demos stay; the Jump-and-Reach Test keeps its wall protocol video. Long explainers stay on the second tab.
 **Caveat:** picks come from frames and titles; nobody watched them end to end, and no Short shows a stick-and-freeze after the plant.

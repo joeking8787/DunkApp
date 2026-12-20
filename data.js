@@ -1370,7 +1370,7 @@ const DEMO_MAP = {
      s / e = start / end second of the demonstration inside the video (0 = from the start / to the end).
      One exercise per movement (spec 07): one demo id per exercise; youth / week / light-day differences are Modify lines (md) on the rows. */
   "Approach Jump": {
-    u: "https://youtu.be/zoV-kYEF3DY",
+    u: "https://youtube.com/shorts/DEUmkK8JXng",
     set: "Mark a take-off spot. Start at your stage distance.",
     r: "1. Run in at today's stage speed; make the last step long and low. 2. Plant your first foot ahead of your hips, second foot beside it. 3. Sink, then drive up hard through both legs and reach high. 4. Land quiet on two feet, knees over toes.",
     k: "Sink, then drive hard.",
@@ -1378,7 +1378,7 @@ const DEMO_MAP = {
     nx: "A clean session unlocks the next speed stage.",
   },
   "Approach Jump with Ball": {
-    u: "https://youtu.be/6VMbfA3XF1o",
+    u: "https://youtube.com/shorts/DEUmkK8JXng",
     set: "Start 3–4 dribbles from the rim or a reach target, ball in hand.",
     r: "1. Dribble in at today's stage speed. 2. Gather to your hip as your first foot plants ahead. 3. Second foot lands; sink low, ball tight. 4. Rise off both feet with the ball and reach high, or finish a 2-foot layup.",
     k: "Gather low, rise strong.",
@@ -1577,8 +1577,6 @@ const DEMO_MAP = {
     k: "Ribs down, hips tall.",
     x: "Don't lean back or arch your low back.",
   },
-  "Approach Jump · Explainer": { u: "https://youtu.be/payi-29Q7nE", s: 45, e: 276 },
-  "Approach Jump with Ball · Explainer": { u: "https://youtu.be/4B_mVfbX1Bo", s: 0, e: 33 },
   "1-Foot Approach Jump · Explainer": { u: "https://youtu.be/o4BZJSmzyjc", s: 36, e: 192 },
   "1-Foot Gather Layup Jump · Explainer": { u: "https://youtu.be/N0yqOFD1ELQ", s: 65, e: 200 },
   "Jump-and-Reach Test · Explainer": { u: "https://youtu.be/5mI2ztFC4RA", s: 18, e: 228 },
@@ -1592,9 +1590,9 @@ const DEMO_MATCH = [
   [/rebound jump/i, ["Rebound Jump"]],
   [/gather layup/i, ["1-Foot Gather Layup Jump", "1-Foot Gather Layup Jump · Explainer"]],
   [/1-foot approach/i, ["1-Foot Approach Jump", "1-Foot Approach Jump · Explainer"]],
-  [/approach jump with ball/i, ["Approach Jump with Ball", "Approach Jump with Ball · Explainer"]],
+  [/approach jump with ball/i, ["Approach Jump with Ball"]],
   [/jump-and-reach/i, ["Jump-and-Reach Test", "Jump-and-Reach Test · Explainer"]],
-  [/approach jump/i, ["Approach Jump", "Approach Jump · Explainer"]],
+  [/approach jump/i, ["Approach Jump"]],
   [/step-down/i, ["Slow Eccentric Step-Down"]],
   [/calf raise/i, ["Heavy Slow Calf Raise"]],
   [/wall sit/i, ["Wall Sit"]],

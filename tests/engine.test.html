@@ -593,11 +593,16 @@
   t("Player: video slot always on top, no Demo pill (spec 05 §3.7)", /id="pv"/.test(pv2) && /youtube-nocookie\.com\/embed\//.test(pv2) && !/data-act="demo"/.test(pv2) && pv2.indexOf('id="pv"') < pv2.indexOf('id="plBody"'));
   D.ui.pl = { sid: M, idx: ix("AJ"), fin: false };
   pv2 = html(V.viewPlayer);
-  t("Demo autoplays muted + loops (whole video, or its window via enablejsapi, spec 05 §7.8); Demo | Explainer switch", /autoplay=1&mute=1/.test(pv2) && (/&loop=1/.test(pv2) || /enablejsapi=1/.test(pv2)) && /data-act="plvid"/.test(pv2) && />Explainer</.test(pv2));
+  t("Demo autoplays muted + loops (whole video, or its window via enablejsapi, spec 05 §7.8)", /autoplay=1&mute=1/.test(pv2) && (/&loop=1/.test(pv2) || /enablejsapi=1/.test(pv2)));
+  // Explainer tab: the Jump-and-Reach Test (Wk 1 Fri) keeps one; Approach Jump has a single demo (owner, 20 Dec 2026)
+  const F = "P1-W1-Fri", fdef = D.runDef(F);
+  D.ui.pl = { sid: F, idx: fdef.ex.findIndex((e) => e.o === "T1"), fin: false };
+  pv2 = html(V.viewPlayer);
+  t("Demo | Explainer switch", /autoplay=1&mute=1/.test(pv2) && /data-act="plvid"/.test(pv2) && />Explainer</.test(pv2));
   D.ui.pl.vk = 1;
   pv2 = html(V.viewPlayer);
   t("Explainer selected → no autoplay", /youtube-nocookie/.test(pv2) && !/autoplay=1/.test(pv2) && /pv-tab pv-tab-on">Explainer/.test(pv2));
-  D.ui.pl.idx = ix("2A");
+  D.ui.pl = { sid: M, idx: ix("2A"), fin: false, vk: 1 };
   pv2 = html(V.viewPlayer);
   t("new exercise → Demo selected again", /autoplay=1/.test(pv2) && !/pv-tab-on">Explainer/.test(pv2));
   D.ui.pl.idx = ix("AJ");
@@ -623,7 +628,9 @@
     t("named swap knows what it replaces", get(ly, "Glute Bridge March").swapFor.includes("Deadlift") && get(ly, "Glute Bridge March").where.includes("No-equipment swap"));
     t("extras are marked Extra and not in the program", ["KB / DB RDL", "Single-Leg RDL", "Hanging Knee Raise", "Single-Leg Bodyweight Good Morning"].every((n) => get(ly, n).where.includes("Extra") && !get(ly, n).mine));
     t("Deadlift on Basic selects the Dumbbell clip first; Advanced the Trap bar", get(lby, "Deadlift").ids[0].lab === "Dumbbell" && get(la, "Deadlift").ids[0].lab === "Trap bar");
-    t("Explainer is the last clip", ajY.ids[ajY.ids.length - 1].lab === "Explainer");
+    const jrY = get(ly, "Jump-and-Reach Test");
+    t("Explainer is the last clip", jrY.ids[jrY.ids.length - 1].lab === "Explainer");
+    t("Approach Jump and with Ball show one clip, no Explainer (owner, 20 Dec 2026)", ajY.ids.length === 1 && get(ly, "Approach Jump with Ball").ids.length === 1);
     t("Swing no longer shows the RDL clip (D3)", !get(la, "Swing").ids.some((x) => /RDL/.test(x.id)));
     const names = (l) => l.map((e) => e.name);
     t("search 'plant' finds Approach Jump (alias)", names(D.libSearch("plant", ly)).includes("Approach Jump"));
