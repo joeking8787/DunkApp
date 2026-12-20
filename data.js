@@ -1417,14 +1417,14 @@ const DEMO_MAP = {
     x: "Don't land stiff-legged or slam your heels.",
   },
   "1-Foot Approach Jump": {
-    u: "https://youtu.be/CoXqIZ8yyeU",
+    u: "https://youtube.com/shorts/LqGxWHQ_Mzs",
     set: "Start 3–5 steps back, like a layup approach, no ball.",
     r: "1. Run in at a smooth, easy pace. 2. Take a quick last step onto your jump foot. 3. Drive the other knee up hard and reach for the rim. 4. Land on 2 feet; next rep, jump off the other foot.",
     k: "Knee up, reach high.",
     x: "Don't lean back or let your jump knee cave in.",
   },
   "1-Foot Gather Layup Jump": {
-    u: "https://youtu.be/Lwp8lniv9Ww",
+    u: "https://youtube.com/shorts/LqGxWHQ_Mzs",
     set: "Start on the wing, 3–4 dribbles from the rim.",
     r: "1. Dribble in at a controlled pace. 2. Gather the ball to your hip on the last two steps. 3. Jump off one foot, other knee up, ball high. 4. Land soft on 2 feet; switch sides next rep.",
     k: "Rip it up, knee up.",
@@ -1453,6 +1453,8 @@ const DEMO_MAP = {
   },
   "Lateral Bound to Stick": {
     u: "https://youtu.be/IGN4jftmx3Q",
+    s: 7,
+    e: 10,
     set: "Stand on one foot, knee slightly bent, room to your side.",
     r: "1. Sink a little on your standing leg. 2. Push off and leap sideways. 3. Land on the other foot in a quarter squat. 4. Freeze 2s without wobbling, then bound back.",
     k: "Stick it, no wobble.",
@@ -1550,7 +1552,7 @@ const DEMO_MAP = {
     x: "Don't let the band turn your chest.",
   },
   "SL Good Morning": {
-    u: "https://youtu.be/MMvgOrX7At4",
+    u: "https://youtube.com/shorts/7yw5Yn-hOPY",
     set: "Stand on one leg, hands on hips, knee soft.",
     r: "1. Push your hips back and tip forward. 2. Let your back leg stay straight behind you. 3. Keep a flat back. 4. Stand tall; switch legs after the set.",
     k: "Hips back, flat back.",
@@ -1571,7 +1573,7 @@ const DEMO_MAP = {
     x: "Don't fall forward or step out of the landing.",
   },
   "Tall-Kneeling Press": {
-    u: "https://youtu.be/6xwSx5CmACk",
+    u: "https://youtube.com/shorts/NDD_Q9DFp-k",
     set: "Kneel tall, glutes tight, holding a ball or weight at your chest.",
     r: "1. Squeeze your glutes and keep your ribs down. 2. Press it straight out from your chest. 3. Hold 1–2 seconds without leaning. 4. Bring it back.",
     k: "Ribs down, hips tall.",

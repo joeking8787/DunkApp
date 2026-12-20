@@ -595,6 +595,10 @@ Guides keep the §7.6 format; the reach steps now say "reach for the rim".
 (26 s, penultimate step: slow-motion plant, absorb force, then explode). Their Explainers (`payi-29Q7nE`, `4B_mVfbX1Bo`) and review-page
 candidates are removed. The Short has no ball, so the ball parts of `Approach Jump with Ball` come from its guide.
 
+**Owner change (20 Dec 2026, second):** `1-Foot Approach Jump` and `1-Foot Gather Layup Jump` both show https://youtube.com/shorts/LqGxWHQ_Mzs
+(their Explainers stay); `Lateral Bound to Stick` loops 0:07–0:10 only (§7.8 window); `SL Good Morning` shows only https://youtube.com/shorts/7yw5Yn-hOPY;
+`Tall-Kneeling Press` shows only https://youtube.com/shorts/NDD_Q9DFp-k.
+
 **Kept:** landing and reactive drills (rebound jump, drop / lateral bound / broad jump to stick, pogos, snap-down) are not take-offs, so their
 demos stay; the Jump-and-Reach Test keeps its wall protocol video. Long explainers stay on the second tab.
 **Caveat:** picks come from frames and titles; nobody watched them end to end, and no Short shows a stick-and-freeze after the plant.
