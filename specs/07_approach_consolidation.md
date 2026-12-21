@@ -1,6 +1,6 @@
 # 07 · One Exercise per Movement: Consolidation and Modify Lines
 
-> **Amended by spec 12 (21 Dec 2026, approved, not built): core movements.** Exercises are grouped as 10 movements + the Jump Test with variants under one record; §3's catalogue is grouped one level up: exercises of the same movement become variants (`mv`/`vr`) of 10 movements + the Jump Test; Swing and Dead Bug are retired. See `12_core_movements.md`.
+> **Amended by spec 13 (21 Dec 2026, implemented): core movements.** Exercises are grouped as 11 movements + the Jump Test with variants under one record; §3's catalogue is grouped one level up: exercises of the same movement become variants (`mv`/`vr`) of 10 movements + the Jump Test; Swing and Dead Bug are retired. See `13_core_movements.md`.
 
 > **Amended by spec 09 (18 Dec 2026): no form-only drills.** Plant-Position Iso, Drop to Stick and In-Place Snap-Down to Stick are retired; every skill rep is the whole jump (see `09_no_form_only_drills.md`).
 

@@ -4,7 +4,7 @@
 **Status:** Proposal, decisions applied 17 Dec 2026 (see §7). No app code changed.
 **Date:** 17 Dec 2026
 
-> **Amended by spec 12 (21 Dec 2026, approved, not built): core movements.** Exercises are grouped as 10 movements + the Jump Test with variants under one record; Swing and Dead Bug are retired; strength sets rise (B1 Mon Squat 3 sets from Wk 3, B1 Wed Hinge 3 sets from Wk 2). See `12_core_movements.md`.
+> **Amended by spec 13 (21 Dec 2026, implemented): core movements.** Exercises are grouped as 11 movements + the Jump Test with variants under one record; Swing and Dead Bug are retired; strength sets rise (B1 Mon Squat 3 sets from Wk 3, B1 Wed Hinge 3 sets from Wk 2). See `13_core_movements.md`.
 
 > **Amended by spec 09 (18 Dec 2026): no form-only drills.** Plant-Position Iso, Drop to Stick and In-Place Snap-Down to Stick are retired; every skill rep is the whole jump (see `09_no_form_only_drills.md`).
 

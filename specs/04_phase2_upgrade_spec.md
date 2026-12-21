@@ -4,7 +4,7 @@
 **Status:** Approved 17 Dec 2026 (see §7). Implemented 17 Dec 2026 (§6.5 steps 1–6; build decisions in §7.4).
 **Date:** 17 Dec 2026
 
-> **Amended by spec 12 (21 Dec 2026, approved, not built): core movements.** Exercises are grouped as 10 movements + the Jump Test with variants under one record; Swing is retired from Micro B; Micro A Hinge / Single-Leg Squat goes to 3 sets. See `12_core_movements.md`.
+> **Amended by spec 13 (21 Dec 2026, implemented): core movements.** Exercises are grouped as 11 movements + the Jump Test with variants under one record; Swing is retired from Micro B; Micro A Hinge / Single-Leg Squat goes to 3 sets. See `13_core_movements.md`.
 
 > **Amended by spec 09 (18 Dec 2026): no form-only drills.** Plant-Position Iso, Drop to Stick and In-Place Snap-Down to Stick are retired; every skill rep is the whole jump (see `09_no_form_only_drills.md`).
 

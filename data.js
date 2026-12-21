@@ -1535,7 +1535,7 @@ const DEMO_MAP = {
   "1-Foot Gather Layup Jump · Explainer": { u: "https://youtu.be/N0yqOFD1ELQ", s: 65, e: 200 },
   "Jump-and-Reach Test · Explainer": { u: "https://youtu.be/5mI2ztFC4RA", s: 18, e: 228 },
 };
-/* Bodyweight swaps (spec 12 §5.1): BW_MATCH picks an entry by the row's "mv:vr"; the entry overrides
+/* Bodyweight swaps (spec 13 §5.1): BW_MATCH picks an entry by the row's "mv:vr"; the entry overrides
    vr (a different variant of the same movement: own demo) / t / u / c / tp / q / per / cat (load becomes BW,
    sets and rest are kept). tl = tempo label, r = 1-rep guide. c > 0 keeps the move a jump, so the pain gates still apply. */
 const BW_MAP = {
@@ -1637,7 +1637,7 @@ const BW_MATCH = [
   ["trunk:pallof", "press"],
 ];
 /* ============================================================
-   Core movements (spec 12 §3, §5.2). A movement is the record athletes train, log and track; each row
+   Core movements (spec 13 §3, §5.2). A movement is the record athletes train, log and track; each row
    names one with mv + vr (variant). Display names are derived from here (deriveNames, end of file):
    never put n on a program row. Per movement: n name · s short Today label (≤ 16 chars) · ql quality ·
    mg 1–3 MG keys (main first) · why one line ≤ 90 chars (spec 06 purpose) · al search aliases (lowercase) ·
@@ -1784,7 +1784,7 @@ const MP = {
   8: { n: "Max height", t: "Regular all-out jumps so your body learns its max" },
 };
 
-/* Display names (spec 12 §5.1): every program row, override and scaled variant takes its name from MOVES. */
+/* Display names (spec 13 §5.1): every program row, override and scaled variant takes its name from MOVES. */
 (function deriveNames() {
   const fill = (x) => {
     if (x && x.mv && MOVES[x.mv]) x.n = MOVES[x.mv].n;

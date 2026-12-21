@@ -1,4 +1,4 @@
-# 12 · Core Movements: 10 + 1, Variants Under One Record
+# 13 · Core Movements: 11 + 1, Variants Under One Record
 
 **Status:** Approved by owner 21 Dec 2026 ("Approve and update specs") · **implemented 21 Dec 2026** (build record §10).
 **Source:** `docs/program-review.md` (evidence review, 21 Dec 2026): inventory, determinant mapping, evidence table, verdicts and volume tables. This spec keeps only what the build needs; the review holds the reasoning and citations.
@@ -140,7 +140,7 @@ Backups gain `logMeta`; older backups go through the same backfill.
 3. `sw.js` `VERSION` bump; `ARCHITECTURE.md`; `CLAUDE.md` §5–§6.
 4. Spec tables in 02–04 and 06–08 rewritten in the same commits as the data (their amendment notes point here now).
 
-Commits name this spec (e.g. `spec12 §5.3: logMeta`).
+Commits name this spec (e.g. `spec13 §5.3: logMeta`).
 
 ## 8. Tests
 
@@ -163,7 +163,9 @@ Commits name this spec (e.g. `spec12 §5.3: logMeta`).
 
 Built as specified, with these as-built notes:
 
-- **Count:** the §3 catalogue has **11 movements + Jump Test** (the title's "10 + 1" counted Single-Leg Squat under Squat). `MOVES` follows the table.
+- **Number:** drafted as spec 12; renumbered **13** when merging `main`, which had landed `12_workout_mode.md` first. Commits before the merge say `spec12`.
+- **Count:** the §3 catalogue has **11 movements + Jump Test** (the draft title said "10 + 1"; the table always had 11). `MOVES` follows the table.
+- **Player:** with spec 12 workout mode the variant label sits in the header's "Exercise n of N" line, and the current set row's kg placeholder reads `lastKg["mv:vr"]`.
 - **Same movement twice in a session:** Block 1 Wed Wk 1–4 runs Approach Jump `std` and `ball` in one session, so the §8 rule is applied as "no two rows with the same `mv` **and** `vr`" (per profile and odd/even week).
 - **Extra Library-only variant:** `hinge.slrdl` (Single-Leg RDL) keeps its existing clip under Hinge next to `rdl`.
 - **Max Touch:** `approach.max` has no clip of its own and shows the `std` demo; ball max rows keep `vr: "ball"`.

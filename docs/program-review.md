@@ -1,6 +1,6 @@
 # DunkApp program review: evidence-based streamlining
 
-**Date:** 21 Dec 2026 · **Status:** Approved by owner 21 Dec 2026 (movement list, verdicts, session changes). Specified in `specs/12_core_movements.md`; implemented 21 Dec 2026 (spec 12 §10). Open questions Q3–Q8 remain open (spec 12 §9).
+**Date:** 21 Dec 2026 · **Status:** Approved by owner 21 Dec 2026 (movement list, verdicts, session changes). Specified in `specs/13_core_movements.md`; implemented 21 Dec 2026 (spec 13 §10). Open questions Q3–Q8 remain open (spec 13 §9).
 **Scope:** every exercise defined in `data.js` (`DATA` Advanced track, `DATA_BASIC` Basic track, `PRE_MAP`, `BW_MAP`, `HOLDS`, `MONTHLY_EX`, `LIB`), checked against specs 02–09.
 **Not medical advice.** This is general training guidance. Pain, injury, and growing athletes need a qualified coach (e.g. CSCS / UKSCA-accredited) or a sports physiotherapist. See §8.
 

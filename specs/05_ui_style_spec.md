@@ -1,6 +1,6 @@
 # Spec 05: UI Style (Black & Gold), Exercise Art, Demo Video Register
 
-> **Amended by spec 12 (21 Dec 2026, approved, not built): core movements.** Exercises are grouped as 10 movements + the Jump Test with variants under one record; art and demo rows for Swing, Dead Bug, Single-Leg Good Morning and Hanging Knee Raise retire; Player shows movement + variant. See `12_core_movements.md`.
+> **Amended by spec 13 (21 Dec 2026, implemented): core movements.** Exercises are grouped as 11 movements + the Jump Test with variants under one record; art and demo rows for Swing, Dead Bug, Single-Leg Good Morning and Hanging Knee Raise retire; Player shows movement + variant. See `13_core_movements.md`.
 
 > **Amended by spec 09 (18 Dec 2026): no form-only drills.** Plant-Position Iso, Drop to Stick and In-Place Snap-Down to Stick are retired; every skill rep is the whole jump (see `09_no_form_only_drills.md`).
 
@@ -226,6 +226,8 @@ the best-touch input, superset logic, prescribed rests, saved sets and session I
    (engine: a set done starts the prescribed rest; supersets skip rest; Red/gate/test locks keep their primary labels).
 
 ### 3.7 Video-first Player (18 Dec 2026) · **Requested by the owner, implemented 18 Dec 2026**
+
+> **Amended by spec 12 (21 Dec 2026):** workout mode replaces the layout below (9:16 slot for Shorts, set rows, timer strip, How to do it collapsed, `Complete Set n`).
 
 **Why.** Teenagers do not learn a movement from a name and a 1-rep guide; they copy what they see. The demo video becomes part of the
 Player instead of a pill that opens a sheet.

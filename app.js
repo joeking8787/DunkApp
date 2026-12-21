@@ -96,12 +96,12 @@
     ["sets", "kg", "pain", "overrides", "done", "lastKg", "bw", "clean", "ran", "force", "logMeta"].forEach((k) => {
       if (!o[k] || typeof o[k] !== "object" || Array.isArray(o[k])) o[k] = {};
     });
-    // logMeta (spec 12 §5.3): { "<sid>:<o>": {mv, vr, d} }, the movement + variant actually done
+    // logMeta (spec 13 §5.3): { "<sid>:<o>": {mv, vr, d} }, the movement + variant actually done
     Object.keys(o.logMeta).forEach((k) => {
       const m = o.logMeta[k];
       if (!m || typeof m.mv !== "string" || typeof m.vr !== "string") delete o.logMeta[k];
     });
-    // lastKg moves from exercise names to "mv:vr" (spec 12 §5.5); retired or unknown names are dropped
+    // lastKg moves from exercise names to "mv:vr" (spec 13 §5.5); retired or unknown names are dropped
     const KG_OLD = {
       "Goblet Squat": "squat:goblet",
       Deadlift: P.track === "basic" ? "hinge:suitcase" : "hinge:trapbar",
@@ -301,7 +301,7 @@
 
   /* ---------- demo videos + 1-rep guides ---------- */
   const wl = (l) => (/^\d/.test(String(l)) ? l + " kg" : String(l).replace(/(\d[\d-]*)$/, "$1 kg"));
-  // Demo + explainer of the variant being done (spec 12 §5.2); a variant without its own clip shows the default's.
+  // Demo + explainer of the variant being done (spec 13 §5.2); a variant without its own clip shows the default's.
   function demoIds(i) {
     const v = moveVr(i.e.mv, i.e.vr);
     return v ? v.dm.slice() : [];
@@ -319,13 +319,13 @@
     return ids.map((id) => one(DEMO_MAP[id], id));
   }
   /* ---------- Video Library index (spec 08 §4.3) ----------
-     One entry per movement (spec 12). Hand tags (mg, why, al; eq and clips per variant) come from MOVES; type, P1–P8,
+     One entry per movement (spec 13). Hand tags (mg, why, al; eq and clips per variant) come from MOVES; type, P1–P8,
      where it appears, sessions and Modify lines are derived from the program data, for one gear track + profile. */
   const LIB_WHERE = ["Block 1", "Block 2", "In-season", "Holds", "No-equipment swap"];
   const LIB_TYPES = ["Jump", "Strength", "Hold", "Test"];
   const MAX_GATE = "Unlocks with Stage 5, Green pain, no growth deload, on a full day.";
   const libCache = {};
-  // Movement name → id (spec 12: the Library and the Player name movements, not variants).
+  // Movement name → id (spec 13: the Library and the Player name movements, not variants).
   const MV_BY_N = {};
   Object.keys(MOVES).forEach((k) => (MV_BY_N[MOVES[k].n] = k));
   const eqOf = (eq, track) => (Array.isArray(eq) ? eq : (eq && eq[track]) || []);
@@ -403,7 +403,7 @@
         seen.add(o.s.key);
         sessions.push({ sid: o.s.key, phase: o.s.phase, week: o.s.week, day: o.s.day, title: o.s.title });
       });
-      // variant clips (spec 12 §6): this athlete's first variant, then this track's, then the rest; explainers last
+      // variant clips (spec 13 §6): this athlete's first variant, then this track's, then the rest; explainers last
       const vUsed = new Set(os.filter((o) => o.track === track).map((o) => o.row.vr));
       (bwUse[mv] || []).forEach((v) => vUsed.add(v));
       const first = here[0] ? here[0].row.vr : M.def,
@@ -495,12 +495,13 @@
   // Embed URL: the Demo autoplays muted, the Explainer waits for a tap; both jump to the demonstration.
   // A Demo with no start/end loops through YouTube (loop + playlist). A Demo with a loop window (s/e, spec 05 §7.8) asks for the
   // embed's message channel (enablejsapi) instead, and loopWindow() seeks back to the start at the end; Explainers never loop.
-  function ytSrc(demoId, auto) {
+  // bare (Player Demo, spec 12 §5): no control bar, keyboard, YouTube fullscreen button or annotations.
+  function ytSrc(demoId, auto, bare) {
     const d = DEMO_MAP[demoId] || {},
       y = ytId(d.u),
       cut = (d.s ? `&start=${d.s}` : "") + (d.e ? `&end=${d.e}` : ""),
       win = cut && !isExpl(demoId) ? `&enablejsapi=1${/^https?:/.test(location.origin) ? `&origin=${encodeURIComponent(location.origin)}` : ""}` : "";
-    return `https://www.youtube-nocookie.com/embed/${y}?rel=0&playsinline=1&modestbranding=1${cut}${win}${auto ? `&autoplay=1&mute=1${cut ? "" : `&loop=1&playlist=${y}`}` : ""}`;
+    return `https://www.youtube-nocookie.com/embed/${y}?rel=0&playsinline=1&modestbranding=1${bare ? "&controls=0&disablekb=1&fs=0&iv_load_policy=3" : ""}${cut}${win}${auto ? `&autoplay=1&mute=1${cut ? "" : `&loop=1&playlist=${y}`}` : ""}`;
   }
   /* Loop window (spec 05 §7.8): no YouTube script is loaded (offline-first). A windowed Demo embed reports its state after a
      "listening" message; when it ends (at `end`, or the video's end) it is sent seekTo(start) + playVideo. If the embed never
@@ -1102,7 +1103,7 @@
     }
     stampMeta(sid);
   }
-  /* ---------- movement history (spec 12 §5.3–5.4) ---------- */
+  /* ---------- movement history (spec 13 §5.3–5.4) ---------- */
   // Freeze the movement + variant actually done at a row's first logged set; forget it if every set is undone.
   // Every row a session can log under: its own, plus a monthly check or carried test that ran in it.
   function rowsOf(sid) {
@@ -1127,7 +1128,7 @@
     });
   }
   // Rows logged before logMeta existed (dev devices, old backups) are resolved once with the saved
-  // profile, track, BW flags and season week, then frozen like any other (spec 12 §5.5).
+  // profile, track, BW flags and season week, then frozen like any other (spec 13 §5.5).
   function backfillMeta() {
     Object.keys(S.sets).forEach((sid) => {
       if (Object.values(S.sets[sid] || {}).some((a) => (a || []).some(Boolean))) stampMeta(sid);
@@ -1600,7 +1601,7 @@
     if (ex.u === "sec") return "Hold";
     return "Strength";
   }
-  // Today label (≤ 16 chars): the variant's short label, else the movement's, else the name (spec 12 §6).
+  // Today label (≤ 16 chars): the variant's short label, else the movement's, else the name (spec 13 §6).
   const todayLabel = (e) => {
     const M = MOVES[e.mv],
       v = M && M.vr[e.vr];
@@ -1844,16 +1845,17 @@
     }
     drawTimer();
   }
+  // Timer strip of the Player (spec 12 §2.7): label, digits, a thin progress line.
   function drawTimer() {
-    const ring = $("#ring");
-    if (!ring || !T.end) return;
+    const el = $("#tmr");
+    if (!el || !T.end) return;
     const ms = Math.max(0, T.end - Date.now()),
       left = Math.ceil(ms / 1000);
-    $("#ringArc").setAttribute("stroke-dashoffset", (RC * (1 - Math.min(1, ms / (T.total * 1000)))).toFixed(1));
-    ring.classList.toggle("ring-hold", T.mode !== "rest");
-    $("#ringTxt").textContent = Math.floor(left / 60) + ":" + pad(left % 60);
-    $("#ringSub").textContent =
-      T.mode === "switch" ? "SWITCH SIDES" : T.mode === "hold" ? (T.side ? "HOLD · SIDE " + T.side : "HOLD") : "REST";
+    $("#tmrBar").style.width = (100 * Math.min(1, ms / (T.total * 1000))).toFixed(1) + "%";
+    el.classList.toggle("tmr-hold", T.mode !== "rest");
+    $("#tmrTxt").textContent = Math.floor(left / 60) + ":" + pad(left % 60);
+    $("#tmrSub").textContent =
+      T.mode === "switch" ? "Switch sides" : T.mode === "hold" ? (T.side ? "Hold · side " + T.side : "Hold") : "Rest";
   }
 
   /* ---------- workout clock + screen wake lock (spec 05 §3.6.3–4) ----------
@@ -1922,12 +1924,21 @@
   });
 
   /* ---------- small UI helpers ---------- */
-  function toast(m) {
+  function toast(m, undo) {
     const t = $("#toast");
     t.textContent = m;
+    t.classList.toggle("toast-undo", !!undo);
+    if (undo) t.insertAdjacentHTML("beforeend", ` <button data-act="plundo" class="toast-btn">Undo</button>`);
+    // In the Player the toast sits on the video's lower edge, clear of the set rows and the timer strip (spec 12 §4).
+    const pv = ui.view === "player" && !(ui.pl && ui.pl.full) && $("#pv");
+    t.style.top = pv ? Math.max(8, pv.getBoundingClientRect().bottom - 56) + "px" : "";
+    t.style.bottom = pv ? "auto" : "calc(110px + env(safe-area-inset-bottom))";
     t.classList.remove("opacity-0");
     clearTimeout(toast.t);
-    toast.t = setTimeout(() => t.classList.add("opacity-0"), 2200);
+    toast.t = setTimeout(() => {
+      t.classList.add("opacity-0");
+      t.classList.remove("toast-undo");
+    }, undo ? 5000 : 2200);
   }
   const chip = (t, c) =>
     `<span class="inline-block rounded-full px-2.5 py-1 text-xs font-semibold ${c || "bg-glass2 text-bone2"}">${t}</span>`;
@@ -1970,6 +1981,8 @@
     today: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
     me: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+    expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+    down: '<path d="M6 9l6 6 6-6"/>',
   };
   const ic = (k, sz, cls) =>
     `<svg class="ic${cls ? " " + cls : ""}" width="${sz || 18}" height="${sz || 18}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k] || ""}</svg>`;
@@ -2368,16 +2381,16 @@
     return `<div class="tst"><b>${prof() === "youth" ? "This is a check, not a contest." : "Best of 3, rest fully between."}</b>${f("tReach", "Standing reach", prev ? prev.reach : null, "flat feet, arm up")}${f("tStand", "Standing touch", null, "best of 3")}${f("tApp", "Approach touch", null, "best of 3, your stage")}${ex.monthly && heightDue() ? `<label class="tst-f"><span>Height<i>optional · shoes off</i></span><input id="tHeight" type="number" inputmode="decimal" step="0.1" min="100" max="230" placeholder="cm" class="kgin"></label>` : ""}</div>`;
   }
   const gapTxt = (touch) => (DUNK_CM - touch <= 0 ? "reached!" : Math.round((DUNK_CM - touch) * 10) / 10 + " cm");
-  // The one primary action of the Player (spec 05 §3.6.1). run = timerRun(): "hold" | "switch" | "rest" | null.
-  // Locks keep their own labels; no label ever gets past a lock.
+  // The one primary action of the Player (spec 05 §3.6.1, labels spec 12 §3). run = timerRun(): "hold" | "switch" | "rest" | null.
+  // Locks keep their own labels; no label ever gets past a lock. Rest never blocks: it shows the next action.
   function plAction(sid, def, idx, run) {
     const i = exInfo(sid, def.ex[idx]),
       ex = i.e,
       rec = setsOf(sid, ex),
+      k = firstOpenSet(rec, i.n),
       left = i.n - rec.slice(0, i.n).filter(Boolean).length,
       others = def.ex.some((_, j) => j !== idx && isOpen(sid, def, j));
     if (run === "hold" || run === "switch") return { act: "plstop", t: "Stop" };
-    if (run === "rest") return { act: "plskiprest", t: "Skip rest" };
     if (i.lock === "red") return { act: "plskip", t: others ? "Skip · no jumping today" : "Finish workout" };
     if (i.lock === "test") return { act: "plskip", t: others ? "Skip · test moves" : "Finish workout" };
     if (i.lock === "gate") return { act: "plset", t: "Log pain check" };
@@ -2386,29 +2399,34 @@
       if (tapOpen(sid, i) && S.clean[bwKey(sid, ex.o)] === undefined) return { act: "plnext", t: "Next exercise", off: true };
       return others ? { act: "plnext", t: "Next exercise" } : { act: "plend", t: "Finish workout" };
     }
-    if (ex.u === "sec") return { act: "plhold", t: "Start hold" };
-    return { act: "plset", t: !others && left === 1 ? "Finish workout" : "Set done" };
+    if (ex.u === "sec") return { act: "plhold", t: "Start hold · Set " + (k + 1) };
+    return { act: "plset", t: !others && left === 1 ? "Finish workout" : "Complete Set " + (k + 1) };
   }
   /* Video slot (spec 05 §3.7, shared with the Video Library, spec 08 §7.3): 16:9 embed, the Demo autoplays muted
      and loops, the Explainer waits for a tap; offline or no link → the exercise art (+ a message when offline).
      clips = [{ id, lab }] · k = selected clip · e = exercise (for the art) · act = tab action · offBtn = button under the offline message. */
-  function videoSlot(clips, k, e, name, act, offBtn) {
+  // pl (Player only, spec 12 §2.3): a vertical clip (a Short, or ar "9:16") gets a 9:16 box; the Demo embeds bare.
+  const isVert = (id) => !!(DEMO_MAP[id] && (DEMO_MAP[id].ar === "9:16" || /\/shorts\//.test(DEMO_MAP[id].u || "")));
+  function videoSlot(clips, k, e, name, act, offBtn, pl) {
     const vids = clips.filter((c) => DEMO_MAP[c.id] && DEMO_MAP[c.id].u),
       vk = Math.max(0, Math.min(k | 0, vids.length - 1)),
       vidId = vids[vk] ? vids[vk].id : "",
       yid = vidId ? ytId(DEMO_MAP[vidId].u) : null,
-      online = navigator.onLine !== false;
+      online = navigator.onLine !== false,
+      vert = !!pl && !!vidId && isVert(vidId);
     let slot;
     if (yid && online)
-      slot = `<div class="yt-wrap"><iframe src="${ytSrc(vidId, !isExpl(vidId))}" title="${esc(name)} ${isExpl(vidId) ? "explainer" : "demo"}" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe></div>`;
+      slot = `<div class="yt-wrap${vert ? " yt-vert" : ""}"><iframe src="${ytSrc(vidId, !isExpl(vidId), pl && !isExpl(vidId))}" title="${esc(name)} ${isExpl(vidId) ? "explainer" : "demo"}" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe></div>`;
     else
-      slot = `<div class="pv-art">${thumb(e, 1)}${yid ? `<div class="pv-msg"><b>Video needs internet</b><span>The Guide works offline.</span>${offBtn || ""}</div>` : ""}</div>`;
+      slot = `<div class="pv-art${vert ? " yt-vert" : ""}">${thumb(e, 1)}${yid ? `<div class="pv-msg"><b>Video needs internet</b><span>The Guide works offline.</span>${offBtn || ""}</div>` : ""}</div>`;
     const tabs =
       vids.length > 1
         ? `<div class="pv-tabs" role="tablist">${vids.map((x, j) => `<button data-act="${act}" data-k="${j}" role="tab" aria-selected="${j === vk}" class="pv-tab${j === vk ? " pv-tab-on" : ""}">${esc(x.lab)}</button>`).join("")}</div>`
         : "";
-    return { slot, tabs, vk, id: vidId, key: [vidId, online ? 1 : 0].join("|") };
+    return { slot, tabs, vk, id: vidId, vert, key: [vidId, online ? 1 : 0].join("|") };
   }
+  /* Workout mode (spec 12): header · progress · video (9:16 for Shorts) · cue + expand · How to do it · set rows ·
+     timer strip · one fixed button. The Player fills one screen; only the set area scrolls. */
   function viewPlayer() {
     const pl = ui.pl,
       def = pl && runDef(pl.sid);
@@ -2440,54 +2458,57 @@
     if (i.max) chips.push(chip("MAX INTENT", "bg-gold text-ink"));
     if (i.stage) chips.push(chip(esc(stageTxt(i.stage)), "bg-gold/20 text-gold-hi"));
     if (ex.bwd) chips.push(chip("Bodyweight mode", "bg-pgreen/20 text-pgreen"));
-    const qk = QUAL[ex.ql] ? ex.ql : QUAL[ex0.ql] ? ex0.ql : "",
-      d0 = defOf(sid),
-      title = d0 ? d0.title || (d0.phase === "Phase 1" ? "Week " + d0.week : "Session") : "";
-    // Hero: the target while ready, a countdown ring while holding or resting.
-    let hero;
+    // Locks and the test form take the place of the set rows. head = the row that carries "How to do it".
+    let main = "",
+      head = "";
     if (i.lock === "red")
-      hero = `<div class="stop"><b>${ic("stop", 18)} Stop: no jumping today</b><span>${esc((activeData().guardrails.find((g) => g.l === "Red") || {}).a || "")}</span><span>Tell your parent or coach now.</span></div>`;
-    else if (i.lock === "gate")
-      hero = `<div class="gate">${ic("lock", 16)} Log your pain check to unlock jumps.</div>`;
+      main = `<div class="stop"><b>${ic("stop", 18)} Stop: no jumping today</b><span>${esc((activeData().guardrails.find((g) => g.l === "Red") || {}).a || "")}</span><span>Tell your parent or coach now.</span></div>`;
+    else if (i.lock === "gate") main = `<div class="gate">${ic("lock", 16)} Log your pain check to unlock jumps.</div>`;
     else if (i.lock === "test")
-      hero = `<div class="gate">${ic("lock", 16)} ${deload().active ? "Growth deload on" : "Pain must be Green"}: no test today. It moves to your next full day.</div>`;
-    else if (ex.test && !run) hero = testForm(sid, ex);
-    else if (run) {
-      const nx = all ? def.ex.slice(pl.idx + 1).map((e) => exInfo(sid, e))[0] : null,
-        up = !all
-          ? `${esc(shortN(i.name))} · set ${k + 1} of ${i.n}`
-          : nx
-            ? `${esc(shortN(nx.name))} · ${esc(brief(nx.e, nx))}`
-            : "Finish";
-      hero = `<div class="hero"><div id="ring" class="ring-btn" role="timer" aria-live="off"><svg viewBox="0 0 176 176" width="176" height="176"><circle cx="88" cy="88" r="70" class="ring-track"/><circle id="ringArc" cx="88" cy="88" r="70" class="ring-arc" stroke-dasharray="${RC.toFixed(1)}" stroke-dashoffset="0" transform="rotate(-90 88 88)"/></svg><span id="ringTxt" class="ring-txt tnum"></span><span id="ringSub" class="ring-sub"></span></div>${run === "rest" ? `<div class="hero-next"><span class="eyebrow">Up next</span><b>${up}</b></div><button data-act="plplus" class="lnk hero-plus">+15s</button>` : ""}</div>`;
-    } else {
-      const sub = [all ? "All sets done" : `Set ${k + 1} of ${i.n}`];
+      main = `<div class="gate">${ic("lock", 16)} ${deload().active ? "Growth deload on" : "Pain must be Green"}: no test today. It moves to your next full day.</div>`;
+    else if (ex.test) main = testForm(sid, ex);
+    else {
+      // Set rows (spec 12 §2.6): done (tap to undo) · current (gold, kg input) · upcoming.
+      const tgt = `${i.f < 1 ? `<s class="pbox-old">${esc(ex.t)}</s> ` : ""}${esc(i.tgt)}${sec ? "s hold" : " reps"}${ex.per ? " / " + esc(ex.per) : ""}`,
+        sub = [];
       if (tempoOf(i)) sub.push(esc(tempoOf(i)));
       if (loaded) sub.push("Target " + esc(wl(ex.l)));
       if (isPlyo(ex)) sub.push(i.cps + " contacts");
-      hero = `<div class="hero"><div class="hero-v tnum">${i.f < 1 ? `<s class="pbox-old">${esc(ex.t)}</s>` : ""}${esc(i.tgt)}${sec ? "s" : ""}</div><div class="hero-u">${sec ? "hold" : "reps"}${ex.per ? " / " + esc(ex.per) : ""}</div><div class="hero-s">${sub.join(" · ")}</div></div>`;
-    }
-    let low = "";
-    if (!i.lock && !ex.test) {
-      low = `<div class="dots">${Array.from(
-        { length: i.n },
-        (_, j) =>
-          `<button data-act="dot" data-k="${j}" class="sdot${rec[j] ? " sdot-on" : ""}${j === k && !all ? " sdot-cur" : ""}" aria-label="Set ${j + 1}${rec[j] ? " done, tap to undo" : ""}"><span></span></button>`,
-      ).join("")}</div>`;
-      if (!run && i.mods.length) low = modsHTML(i, "pl-mod") + low;
+      const rows = Array.from({ length: i.n }, (_, j) => {
+        const done = !!rec[j],
+          cur = j === k && !all && !done,
+          st = done ? "srow-on" : cur ? "srow-cur" : "srow-up",
+          mark = done ? ic("check", 18) : "<span></span>",
+          body = `<span class="srow-m">${mark}</span><span class="srow-n tnum">${j + 1}</span><span class="srow-t"><b class="tnum">${tgt}</b>${cur && sub.length ? `<i>${sub.join(" · ")}</i>` : ""}</span>`,
+          kg =
+            cur && loaded && !run
+              ? `<input data-act="kg" data-sid="${sid}" data-o="${esc(ex.o)}" data-k="${k}" type="text" inputmode="decimal" autocomplete="off" placeholder="${esc(S.lastKg[kgKey(ex)] || ex.l)}" value="${esc(kgs[k] || "")}" class="kgin srow-kg" aria-label="kg lifted, set ${k + 1}">`
+              : "";
+        return done
+          ? `<button data-act="dot" data-k="${j}" class="srow ${st}" aria-label="Set ${j + 1} done, tap to undo">${body}</button>`
+          : `<div class="srow ${st}"${cur ? ' aria-current="step"' : ""}>${body}${kg}</div>`;
+      }).join("");
+      head = `${chips.slice(0, 2).join("")}${canBw ? `<button data-act="bw" class="pbtn pbtn-sm${ex.bwd ? " pbtn-on" : ""}">BW</button>` : ""}`;
+      main = `<div class="srows">${rows}</div>`;
       if (!run) {
-        if (tapOpen(sid, i)) low += cleanCard(sid, i);
-        if (i.max) low += `<div class="aim">${esc(aimTxt())}</div>`;
-        else if (i.maxWhy && i.maxWhy !== "Max from Week 7") low += `<div class="aim aim-off">Sub-max today · ${esc(i.maxWhy)}</div>`;
-        if (i.max && i.e.touch && all) low += touchForm(sid, i.e);
-        if (loaded && !all)
-          low += `<label class="kgrow"><input data-act="kg" data-sid="${sid}" data-o="${esc(ex.o)}" data-k="${k}" type="text" inputmode="decimal" autocomplete="off" placeholder="${esc(S.lastKg[kgKey(ex)] || ex.l)}" value="${esc(kgs[k] || "")}" class="kgin"><span class="text-sm text-ash">kg lifted</span></label>`;
+        if (tapOpen(sid, i)) main += cleanCard(sid, i);
+        if (i.max) main += `<div class="aim">${esc(aimTxt())}</div>`;
+        else if (i.maxWhy && i.maxWhy !== "Max from Week 7") main += `<div class="aim aim-off">Sub-max today · ${esc(i.maxWhy)}</div>`;
+        if (i.max && i.e.touch && all) main += touchForm(sid, i.e);
       }
     }
-    // Video slot (spec 05 §3.7): always on screen under the header. Demo autoplays muted + loops; the Explainer never autoplays.
+    // How to do it (spec 12 §2.5): collapsed by default; Modify lines, the guide, On court and Skip exercise.
+    const qk = QUAL[ex.ql] ? ex.ql : QUAL[ex0.ql] ? ex0.ql : "",
+      howBody = pl.how
+        ? `<div class="how-b">${guideBody(i, false) || '<p class="text-sm text-ash">Move smoothly and stop with 2-3 reps left.</p>'}${qk ? `<p class="g-row"><b>On court</b>${esc(QUAL[qk].court)}</p>` : ""}${ex.ss ? `<p class="text-xs text-ash">Superset ${esc(ex.g)}: no rest between partners, rest after the round.</p>` : ""}<button data-act="plskip" class="lnk mt-2">Skip exercise ${ic("next", 14)}</button></div>`
+        : "",
+      how = `<button data-act="plhow" class="how-t" aria-expanded="${!!pl.how}">How to do it ${ic("down", 16, pl.how ? "how-up" : "")}</button>`;
+    // Video slot: always on screen. Demo autoplays muted + loops; the Explainer never autoplays. Expand is our own overlay.
     if (pl.vkAt !== pl.idx) {
       pl.vk = 0;
       pl.vkAt = pl.idx;
+      pl.full = false;
+      pl.how = false;
     }
     const vs = videoSlot(
       ids.map((id) => ({ id, lab: isExpl(id) ? "Explainer" : "Demo" })),
@@ -2495,12 +2516,11 @@
       ex,
       shortN(i.name),
       "plvid",
-      `<button data-act="guide" class="pbtn">${ic("info", 14)} Guide</button>`,
+      `<button data-act="plhow" class="pbtn">${ic("info", 14)} How to do it</button>`,
+      true,
     );
-    const slot = vs.slot,
-      tabs = vs.tabs,
+    const live = !!vs.id && navigator.onLine !== false,
       vkey = [sid, pl.idx, vs.key].join("|");
-    const pills = `${canBw ? `<button data-act="bw" class="pbtn${ex.bwd ? " pbtn-on" : ""}">BW</button>` : ""}<button data-act="guide" class="pbtn">${ic("info", 14)} Guide</button>`;
     const prog = def.ex
       .map((e, j) => {
         const ij = exInfo(sid, e),
@@ -2508,10 +2528,14 @@
         return `<button data-act="plgo" data-k="${j}" class="pseg${done ? " pseg-on" : ""}${j === pl.idx ? " pseg-cur" : ""}" aria-label="Exercise ${j + 1} of ${N}: ${esc(shortN(ij.name))}"><span></span></button>`;
       })
       .join("");
+    // Timer strip (spec 12 §2.7): drawTimer() fills it; rest has −15 · +15 · Skip.
+    const tmr = run
+      ? `<div id="tmr" class="tmr${run === "rest" ? "" : " tmr-hold"}" role="timer" aria-live="off"><div class="tmr-r"><span id="tmrSub" class="tmr-l"></span><span id="tmrTxt" class="tmr-v tnum"></span>${run === "rest" ? `<span class="tmr-b"><button data-act="plminus" class="tmr-btn" aria-label="Rest 15 seconds less">−15</button><button data-act="plplus" class="tmr-btn" aria-label="Rest 15 seconds more">+15</button><button data-act="plskiprest" class="tmr-btn tmr-skip">Skip</button></span>` : ""}</div><div class="tmr-track"><span id="tmrBar"></span></div></div>`
+      : "";
     const pause = pl.paused
       ? `<div class="pl-pause" role="dialog" aria-label="Paused"><div class="eyebrow">Paused</div><div class="pl-pause-t tnum">${fmtDur(clockMs(sid))}</div><p class="text-sm text-ash">Timers are stopped. Your sets are saved.</p><button data-act="plresume" class="cta">Resume</button><button data-act="plback" class="lnk">End workout</button></div>`
       : "";
-    return `<div class="pl pl2"><div id="plTop"><div class="pl-top"><button data-act="plback" class="pl-back" aria-label="Exit workout">${ic("back", 24)}</button><div class="pl-ctx eyebrow">${esc(title)} · ${pl.idx + 1}/${N}</div><button data-act="plpause" class="pl-clock tnum" aria-label="Pause workout">${ic("pause", 14)}<span id="plClock">${fmtDur(clockMs(sid))}</span></button></div><div class="pl-prog">${prog}</div></div><div id="pv" class="pv" data-k="${esc(vkey)}">${slot}${tabs}</div><div id="plBody" class="pl-body"><div class="pl-ex" id="plEx"><div class="pl-exb">${qk ? `<div class="pl-q">${ic(qk, 14)}<span>${esc(QUAL[qk].n)}</span></div>` : ""}<h1 class="pl-title">${esc(shortN(i.name))}</h1>${i.vl ? `<p class="pl-vr">${esc(i.vl)}</p>` : ""}${chips.length ? `<div class="pl-chips">${chips.slice(0, 2).join("")}</div>` : ""}</div></div>${hero}${low}<p class="pl-cue">${esc(i.cue)}</p><div class="pl-pills">${pills}</div></div></div><div id="plBar" class="pl-bar pl-bar1 dock-b"><button data-act="${act.act}" class="bar-p${act.off ? " bar-off" : ""}"${act.off ? " disabled" : ""}>${esc(act.t)}</button></div><div id="plPause">${pause}</div>`;
+    return `<div class="pl pl3"><div id="plTop"><div class="pl-top"><button data-act="plback" class="pl-back" aria-label="Exit workout">${ic("close", 22)}</button><h1 class="pl-name">${esc(shortN(i.name))}</h1><button data-act="plpause" class="pl-clock tnum" aria-label="Pause workout">${ic("pause", 14)}<span id="plClock">${fmtDur(clockMs(sid))}</span></button></div><div class="pl-pos"><span class="pl-of">Exercise ${pl.idx + 1} of ${N}${i.vl ? ` · <b class="pl-vr">${esc(i.vl)}</b>` : ""}</span><div class="pl-prog">${prog}</div></div></div><div id="pv" class="pv pv-pl${vs.vert ? " pv-vert" : ""}${pl.full && live ? " pv-full" : ""}" data-k="${esc(vkey)}">${vs.slot}${vs.tabs}<button data-act="plfull" class="pv-x" aria-label="Close full screen">${ic("close", 22)}</button></div><div id="plBody" class="pl-body3"><div class="pl-cue1"><p>${esc(i.cue)}</p>${live ? `<button data-act="plfull" class="pl-exp" aria-label="Expand video">${ic("expand", 20)}</button>` : ""}</div><div class="pl-scroll"><div class="sets-h">${how}${head}</div>${howBody}${main}</div>${tmr}</div></div><div id="plBar" class="pl-bar pl-bar1 dock-b"><button data-act="${act.act}" class="bar-p${act.off ? " bar-off" : ""}"${act.off ? " disabled" : ""}>${esc(act.t)}</button></div><div id="plPause">${pause}</div>`;
   }
 
 
@@ -2825,7 +2849,7 @@
     const d = defOf(sid);
     return d ? (d.phase === "Phase 1" ? d.block + " Wk " + d.week + " " + d.day : d.title + " · Wk " + seasonWk(sid)) : sid;
   };
-  // Me → History by movement (spec 12 §6): last done, bests per variant, then the sessions with the variant done.
+  // Me → History by movement (spec 13 §6): last done, bests per variant, then the sessions with the variant done.
   function moveHistCard() {
     const rows = Object.keys(MOVES)
       .map((mv) => ({ mv, b: bestOf(mv) }))
@@ -3168,20 +3192,25 @@
       msg += `<p class="text-sm text-bone2 mt-3">Where is it?</p><div class="flex flex-wrap gap-2 mt-1">${LOCS.map((l) => `<button data-act="painloc" data-sid="${sid}" data-v="${l[0]}" class="pbtn${p.loc === l[0] ? " pbtn-on" : ""}">${l[1]}</button>`).join("")}</div>${prof() === "youth" ? `<p class="text-xs text-ash mt-1">Heel or knee-bump pain: Amber, no single-leg pogos, bodyweight heel drops for a week.</p>` : `<p class="text-xs text-ash mt-1">Achilles stiff (3+) this morning: no max jumps today.</p>`}`;
     return `<div class="flex items-center justify-between mb-2"><h2 class="text-lg font-extrabold">Pain check <span class="text-ash font-normal text-sm">0–10</span></h2><button data-act="close" class="sh-x" aria-label="Close">${ic("close", 20)}</button></div><div class="grid grid-cols-6 gap-2" style="grid-auto-rows:44px">${chips}</div>${msg}<button data-act="close" class="mt-3 w-full rounded-xl font-extrabold text-lg ${lv ? "bg-gold text-ink" : "bg-glass2 text-bone2"}">${lv ? "Done" : "Skip for now"}</button>`;
   }
+  // The guide's body (Modify · Setup · steps · Key cue · Avoid · Next), shared by the Guide sheet and the Player's
+  // "How to do it" panel (spec 12 §2.5, which has no Demo buttons: the video is already on screen).
+  function guideBody(i, demoBtns) {
+    const gs = guideOf(i),
+      multi = gs.length > 1,
+      how = i.stage && STAGE_HOW[i.stage] ? `<p class="g-row"><b>Today’s approach</b>${esc(stageTxt(i.stage))}: ${esc(STAGE_HOW[i.stage])}</p>` : "";
+    return modsHTML(i, "g-row g-mod") + gs
+      .map(
+        (g) =>
+          `${multi ? `<div class="font-bold text-sm mt-2">${esc(g.id)}</div>` : ""}${g.set ? `<p class="g-row"><b>Setup</b>${esc(g.set)}</p>` : ""}${how}<ol class="gsteps">${g.steps.map((s, n) => `<li><span>${n + 1}</span>${esc(s)}</li>`).join("")}</ol>${g.k ? `<p class="g-row g-key"><b>Key cue</b>${esc(g.k)}</p>` : ""}${g.x ? `<p class="g-row g-not"><b>Avoid</b>${esc(g.x)}</p>` : ""}${g.nx ? `<p class="g-row g-nx"><b>Next</b>${esc(g.nx)}</p>` : ""}${demoBtns && g.url ? `<button data-act="demo" data-k="${gs.indexOf(g)}" class="pbtn mt-2">${ic("play", 14)} Demo${multi ? ": " + esc(g.id) : ""}</button>` : ""}`,
+      )
+      .join("");
+  }
   function guideSheet(sid, o) {
     const def = defOf(sid),
       ex0 = def && def.ex.find((x) => String(x.o) === String(o));
     if (!ex0) return "";
     const i = exInfo(sid, ex0),
-      gs = guideOf(i),
-      multi = gs.length > 1,
-      how = i.stage && STAGE_HOW[i.stage] ? `<p class="g-row"><b>Today’s approach</b>${esc(stageTxt(i.stage))}: ${esc(STAGE_HOW[i.stage])}</p>` : "";
-    const body = modsHTML(i, "g-row g-mod") + gs
-      .map(
-        (g) =>
-          `${multi ? `<div class="font-bold text-sm mt-2">${esc(g.id)}</div>` : ""}${g.set ? `<p class="g-row"><b>Setup</b>${esc(g.set)}</p>` : ""}${how}<ol class="gsteps">${g.steps.map((s, n) => `<li><span>${n + 1}</span>${esc(s)}</li>`).join("")}</ol>${g.k ? `<p class="g-row g-key"><b>Key cue</b>${esc(g.k)}</p>` : ""}${g.x ? `<p class="g-row g-not"><b>Avoid</b>${esc(g.x)}</p>` : ""}${g.nx ? `<p class="g-row g-nx"><b>Next</b>${esc(g.nx)}</p>` : ""}${g.url ? `<button data-act="demo" data-k="${gs.indexOf(g)}" class="pbtn mt-2">${ic("play", 14)} Demo${multi ? ": " + esc(g.id) : ""}</button>` : ""}`,
-      )
-      .join("");
+      body = guideBody(i, true);
     // "On court" and superset info live here, off the Player (spec 05 §3.6.2); Skip exercise only inside a workout.
     const qk = QUAL[i.e.ql] ? i.e.ql : QUAL[ex0.ql] ? ex0.ql : "",
       court = qk ? `<p class="text-sm text-ash mb-2"><b class="text-bone">On court:</b> ${esc(QUAL[qk].court)}</p>` : "",
@@ -3234,7 +3263,8 @@
 
   /* ---------- render ---------- */
   function render(keepScroll) {
-    const y = window.scrollY;
+    const y = window.scrollY,
+      sy = keepScroll && $(".pl-scroll") ? $(".pl-scroll").scrollTop : 0;
     updateMeta();
     const v = ui.view;
     document.body.classList.toggle("is-player", v === "player");
@@ -3271,6 +3301,11 @@
       }
     }
     if (!kept) $("#main").innerHTML = html;
+    if (sy && $(".pl-scroll")) $(".pl-scroll").scrollTop = sy;
+    // The set to do next is always in view (spec 12 §2.6), unless the How to do it panel is open.
+    const cur = v === "player" && ui.pl && !ui.pl.how && $(".srow-cur");
+    if (cur) cur.scrollIntoView({ block: "nearest" });
+    document.body.classList.toggle("pv-open", v === "player" && !!$("#pv.pv-full"));
     drawNav();
     drawTimer();
     if (ui.sheet && ui.sheet.type !== "demo" && !$("#sheet").classList.contains("hidden"))
@@ -3287,7 +3322,17 @@
       drawSheet();
     }
   }
+  const tapGuard = { at: 0 };
+  // Esc (or a keyboard back) closes the full-screen video.
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || ui.view !== "player" || !ui.pl || !ui.pl.full) return;
+    ui.pl.full = false;
+    const pv = $("#pv");
+    if (pv) pv.classList.remove("pv-full");
+    document.body.classList.remove("pv-open");
+  });
   function leavePlayer(view) {
+    document.body.classList.remove("pv-open");
     stopTimer();
     clockStop();
     wakeOff();
@@ -3368,16 +3413,19 @@
     autoDone(sid);
     save();
     if (S.done[sid]) return toFinish();
+    // Undo of this set for 5 s (spec 12 §4): clears it, returns here, stops the rest it started.
+    pl.undo = { sid, o: ex.o, k, idx: pl.idx };
     // Rest is automatic and prescribed (spec 05 §3.6): it starts on every set done, except between superset members.
     if (tapOpen(sid, i) && S.clean[bwKey(sid, ex.o)] === undefined) {
       if (i.rest) startTimer(i.rest, "rest");
-      render();
-      return toast("Last set done: were all reps stuck clean?");
+      render(true);
+      return toast("Last set done: all reps stuck clean?", true);
     }
     const nx = afterSet(sid, def, pl.idx);
     pl.idx = nx.idx;
     if (nx.rest) startTimer(nx.rest, "rest");
-    render();
+    render(true);
+    toast("Set " + (k + 1) + " done", true);
     enterStep();
   }
 
@@ -3473,7 +3521,7 @@
     (e) => {
       const t = e.touches[0];
       swipe =
-        playing() && e.touches.length === 1 && e.target.closest(".pl") && !e.target.closest("input,select,textarea")
+        playing() && e.touches.length === 1 && e.target.closest(".pl") && !e.target.closest("input,select,textarea,.pv-full")
           ? { x: t.clientX, y: t.clientY }
           : null;
     },
@@ -3522,6 +3570,12 @@
     if (!b || b.tagName === "INPUT") return;
     const a = b.dataset.act,
       d = b.dataset;
+    // No accidental double-taps (spec 12 §4): the primary button and set rows ignore a tap within 600 ms of the last one.
+    if (ui.view === "player" && (b.classList.contains("bar-p") || a === "dot")) {
+      const now = Date.now();
+      if (now - (tapGuard.at || 0) < 600) return;
+      tapGuard.at = now;
+    }
     switch (a) {
       case "tab":
         if (ui.view === "player") leavePlayer(d.v);
@@ -3571,6 +3625,34 @@
       case "plset":
         completeSet();
         break;
+      case "plundo": {
+        const pl = ui.pl,
+          u = pl && !pl.fin && pl.undo;
+        $("#toast").classList.add("opacity-0");
+        if (!u || u.sid !== pl.sid) break;
+        const arr = (S.sets[u.sid] || {})[u.o];
+        if (arr) arr[u.k] = 0;
+        pl.undo = null;
+        autoDone(u.sid);
+        save();
+        stopTimer();
+        pl.idx = u.idx;
+        render(true);
+        toast("Set " + (u.k + 1) + " undone");
+        break;
+      }
+      case "plhow":
+        ui.pl.how = !ui.pl.how;
+        render(true);
+        break;
+      case "plfull": {
+        // Our own full-screen view (spec 12 §2.4): the same element, so the video keeps playing.
+        const pv = $("#pv");
+        ui.pl.full = !ui.pl.full;
+        if (pv) pv.classList.toggle("pv-full", ui.pl.full);
+        document.body.classList.toggle("pv-open", ui.pl.full);
+        break;
+      }
       case "plhold": {
         const pl = ui.pl,
           i = exInfo(pl.sid, runDef(pl.sid).ex[pl.idx]);
@@ -3592,6 +3674,14 @@
         if (T.end && T.mode === "rest") {
           T.end += 15000;
           T.total += 15;
+          T.tick = 0;
+          drawTimer();
+        }
+        break;
+      case "plminus": // never below 1 s left: the rest then ends by itself with its beep
+        if (T.end && T.mode === "rest") {
+          T.end = Math.max(Date.now() + 1000, T.end - 15000);
+          T.total = Math.max(1, T.total - 15);
           T.tick = 0;
           drawTimer();
         }
@@ -4037,7 +4127,7 @@
       const def = defOf(sid),
         ex = def && def.ex.find((x) => String(x.o) === o),
         e1 = ex && effEx(sid, ex);
-      if (e1 && v) S.lastKg[kgKey(e1)] = v; // per variant: a trap-bar load never prefills a suitcase deadlift (spec 12 §5.3)
+      if (e1 && v) S.lastKg[kgKey(e1)] = v; // per variant: a trap-bar load never prefills a suitcase deadlift (spec 13 §5.3)
       save();
     }
   });

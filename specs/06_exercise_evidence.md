@@ -1,6 +1,6 @@
 # Spec 06: Exercise Evidence Table
 
-> **Amended by spec 12 (21 Dec 2026, approved, not built): core movements.** Exercises are grouped as 10 movements + the Jump Test with variants under one record; §2 rows collapse into the 10 + 1 movements of spec 12 §3; Swing and Dead Bug are cut; the Reed citation is corrected below. See `12_core_movements.md`.
+> **Amended by spec 13 (21 Dec 2026, implemented): core movements.** Exercises are grouped as 11 movements + the Jump Test with variants under one record; §2 rows collapse into the 10 + 1 movements of spec 13 §3; Swing and Dead Bug are cut; the Reed citation is corrected below. See `13_core_movements.md`.
 
 > **Amended by spec 09 (18 Dec 2026): no form-only drills.** Plant-Position Iso, Drop to Stick and In-Place Snap-Down to Stick are retired; every skill rep is the whole jump (see `09_no_form_only_drills.md`).
 
@@ -62,8 +62,8 @@ Source keys refer to §4.
 | KB / DB Goblet Squat (2 s pause), Tempo Squat (BW) | Strength at the bottom position, paused so it can't bounce | 4, 5 | R-direct (strength → jump) | Suchomel, Lesinski, Lloyd |
 | Trap-Bar Deadlift, Elevated KB / DB Suitcase Deadlift | Hip and leg strength with a safe back position | 5 | R-direct (strength → jump) | Suchomel, Lesinski |
 | Rear-Foot Elevated / Bulgarian Split Squat, Split Squat / Reverse Lunge (BW) | Single-leg strength in a split stance like the plant | 3, 4, 6 | R-direct (strength) + J (single-leg choice) | Suchomel, Lesinski |
-| Russian KB Swing, DB Swing, Banded Pull-Through **(retired, spec 12)** | Fast hip extension | 5 | J (power exercise; little jump-specific evidence; Lake 2012 small RCT, later work mixed) | Lake |
-| KB / DB RDL, Single-Leg RDL (Library variants of Hinge, spec 12) · Single-Leg Good Morning (BW) **(retired, spec 12)** | Hamstring and hip-hinge strength | 5 | J | — |
+| Russian KB Swing, DB Swing, Banded Pull-Through **(retired, spec 13)** | Fast hip extension | 5 | J (power exercise; little jump-specific evidence; Lake 2012 small RCT, later work mixed) | Lake |
+| KB / DB RDL, Single-Leg RDL (Library variants of Hinge, spec 13) · Single-Leg Good Morning (BW) **(retired, spec 13)** | Hamstring and hip-hinge strength | 5 | J | — |
 | Glute Bridge March (BW) | Hip strength and pelvic control without load | 5 | J | — |
 
 ### 2.4 Tendon and position holds (Shock Absorbers)
@@ -80,7 +80,7 @@ Source keys refer to §4.
 
 | Exercise | Purpose | P | Basis | Sources |
 |---|---|---|---|---|
-| Side Plank, Pallof Press Hold, Tall-Kneeling Press-Out (BW) (spec 12: one movement, Trunk Hold) · Dead Bug, Hanging Knee Raise **(retired, spec 12)** | Trunk control so force passes from legs to the ball | — | **J**: core training has a weak, indirect link to jump height | Reed |
+| Side Plank, Pallof Press Hold, Tall-Kneeling Press-Out (BW) (spec 13: one movement, Trunk Hold) · Dead Bug, Hanging Knee Raise **(retired, spec 13)** | Trunk control so force passes from legs to the ball | — | **J**: core training has a weak, indirect link to jump height | Reed |
 
 ---
 
@@ -112,7 +112,7 @@ Added 18 Dec 2026 (well-known papers cited from memory; **check each reference b
 - **Lloyd**: Lloyd RS, Faigenbaum AD, et al. Position statement on youth resistance training: the 2014 International Consensus. Br J Sports Med. 2014;48(7):498–505.
 - **Reed**: Reed CA, Ford KR, Myer GD, Hewett TE. The effects of isolated and integrated 'core stability' training on athletic performance measures: a systematic review. Sports Med. 2012;42(8):697–706. PubMed 22784233. *(Title corrected 21 Dec 2026: "The role of core stability in athletic function" is a different paper, Kibler et al. 2006.)*
 
-Added 21 Dec 2026 (spec 12 review, `docs/program-review.md` §4.1; located by web search, abstract or index record checked, full texts not read):
+Added 21 Dec 2026 (spec 13 review, `docs/program-review.md` §4.1; located by web search, abstract or index record checked, full texts not read):
 - **Bohm**: Bohm S, Mersmann F, Arampatzis A. Human tendon adaptation in response to mechanical loading: a systematic review and meta-analysis of exercise intervention studies on healthy adults. Sports Med Open. 2015;1:7. doi:10.1186/s40798-015-0009-9
 - **de Villarreal**: de Villarreal ES, Kellis E, Kraemer WJ, Izquierdo M. Determining variables of plyometric training for improving vertical jump height performance: a meta-analysis. J Strength Cond Res. 2009;23(2):495–506.
 - **R-C 2022**: Ramirez-Campillo R, et al. Effects of plyometric jump training on physical fitness in basketball players: a systematic review with meta-analysis. J Sport Health Sci. 2022. PMC9729929
@@ -168,6 +168,6 @@ and the citation check in §5.2. Nothing here changes §2 until a row is approve
 - **Decided 18 Dec 2026:** proposals A–H are **not adopted**; the program keeps its current exercises. They did not materially add to the jump program.
   D (dot drills / mini-hurdle hops) was the closest call: its sideways ankle control is already covered by Single-Leg Lateral Bound to Stick and the pogos,
   and every extra hop would spend the youth single-leg contact budget (≈ 40/session) and tendon load. §5 stays as a record of the review.
-- **Decided 21 Dec 2026 (spec 12):** 10 movements + the Jump Test, variants under one record; Swing, Dead Bug, Single-Leg Good Morning and Hanging Knee Raise retired; Reed citation corrected. §2 rows collapse to one row per movement when spec 12 is built.
-- **Open (spec 12 D7):** the six "added 18 Dec" references above (Alfredson, Beyer, Rio, Hewett; Byrne and Cormie in §5.2) are still unverified.
+- **Decided 21 Dec 2026 (spec 13):** 11 movements + the Jump Test, variants under one record; Swing, Dead Bug, Single-Leg Good Morning and Hanging Knee Raise retired; Reed citation corrected. §2 rows collapse to one row per movement when spec 13 is built.
+- **Open (spec 13 D7):** the six "added 18 Dec" references above (Alfredson, Beyer, Rio, Hewett; Byrne and Cormie in §5.2) are still unverified.
 - **Rule:** a new exercise gets a row in §2 (purpose, P, basis, source) before it goes into `data.js`.

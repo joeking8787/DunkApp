@@ -111,7 +111,7 @@
   const secs = (v) => { v = String(v || "").trim(); if (!v) return null; const m = /^(?:(\d+):)?(\d+(?:\.\d+)?)$/.exec(v); return m ? (+(m[1] || 0)) * 60 + +m[2] : null; };
   const steps = (r) => String(r || "").split(/\s+(?=\d\.\s)/).map((s) => s.replace(/^\d\.\s*/, "")).filter(Boolean);
 
-  // Every movement variant the program uses (spec 12: rows name mv + vr) -> the demo ids it shows
+  // Every movement variant the program uses (spec 13: rows name mv + vr) -> the demo ids it shows
   const vkey = (x, e) => (x.mv || e.mv) + ":" + (x.vr || (x.mv ? MOVES[x.mv].def : e.vr));
   const vname = (k) => { const [mv, vr] = k.split(":"), M = MOVES[mv], v = M && M.vr[vr]; return M ? M.n + (v && v.l ? " · " + v.l : "") : k; };
   const usedBy = {}; // demo id -> variant names
@@ -157,7 +157,7 @@
       ${A.q.size ? `<b>Cues in the program</b><ul>${li(A.q)}</ul>` : ""}
       ${A.md.size ? `<b>Modify lines</b><ul>${li(A.md)}</ul>` : ""}</div>`;
   }
-  // Library entry (spec 08, one per movement since spec 12) and variant that own each demo id
+  // Library entry (spec 08, one per movement since spec 13) and variant that own each demo id
   const libOf = {}, expl = {};
   for (const [mv, M] of Object.entries(MOVES)) for (const [vr, v] of Object.entries(M.vr)) if (v.dm) { libOf[v.dm[0]] = { mv, vr }; if (v.dm[1]) expl[v.dm[0]] = v.dm[1]; }
   const eqTxt = (eq) => { const e = Array.isArray(eq) ? eq : Object.entries(eq).map(([t, v]) => t + ": " + (v.map((x) => EQ[x]).join(", ") || "none")); return Array.isArray(eq) ? (e.map((x) => EQ[x]).join(", ") || "No equipment") : e.join(" / "); };
