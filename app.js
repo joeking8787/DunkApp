@@ -8,7 +8,7 @@
 
 (function () {
   "use strict";
-  // Constants (DAYS, TEMPO, MAXJ, DEMO_MAP, DEMO_MATCH, BW_MAP, BW_MATCH) and the two program datasets (DATA, DATA_BASIC) are defined in data.js.
+  // Constants (DAYS, TEMPO, MAXJ, DEMO_MAP, MOVES, BW_MAP, BW_MATCH) and the two program datasets (DATA, DATA_BASIC) are defined in data.js.
   const $ = (s) => document.querySelector(s);
   const esc = (s) =>
     String(s == null ? "" : s).replace(
@@ -53,6 +53,7 @@
     overrides: {},
     done: {},
     lastKg: {},
+    logMeta: {},
     bw: {},
     stage: { plant: 1 },
     clean: {},
@@ -92,8 +93,29 @@
     o.touches = Array.isArray(o.touches)
       ? o.touches.filter((x) => x && isDate(x.d) && typeof x.sid === "string" && cm(x.cm))
       : [];
-    ["sets", "kg", "pain", "overrides", "done", "lastKg", "bw", "clean", "ran", "force"].forEach((k) => {
+    ["sets", "kg", "pain", "overrides", "done", "lastKg", "bw", "clean", "ran", "force", "logMeta"].forEach((k) => {
       if (!o[k] || typeof o[k] !== "object" || Array.isArray(o[k])) o[k] = {};
+    });
+    // logMeta (spec 12 §5.3): { "<sid>:<o>": {mv, vr, d} }, the movement + variant actually done
+    Object.keys(o.logMeta).forEach((k) => {
+      const m = o.logMeta[k];
+      if (!m || typeof m.mv !== "string" || typeof m.vr !== "string") delete o.logMeta[k];
+    });
+    // lastKg moves from exercise names to "mv:vr" (spec 12 §5.5); retired or unknown names are dropped
+    const KG_OLD = {
+      "Goblet Squat": "squat:goblet",
+      Deadlift: P.track === "basic" ? "hinge:suitcase" : "hinge:trapbar",
+      "Split Squat": "slsquat:split",
+      "Slow Eccentric Step-Down (15-20 cm)": "slsquat:stepdown",
+      "Heavy Slow Calf Raise": "calf:heavy",
+      "Eccentric Calf Lower": "calf:ecc",
+      "Pallof Press Isometric Hold": "trunk:pallof",
+    };
+    Object.keys(o.lastKg).forEach((k) => {
+      if (k.includes(":")) return;
+      const nk = KG_OLD[k];
+      if (nk && !o.lastKg[nk]) o.lastKg[nk] = o.lastKg[k];
+      delete o.lastKg[k];
     });
     // ran: { sid: {c: load ceiling the session started at, d: date} } (scheduling engine)
     Object.keys(o.ran).forEach((k) => {
@@ -188,7 +210,8 @@
   /* ---------- bodyweight (BW) swaps ---------- */
   const bwKey = (sid, o) => sid + ":" + o;
   function bwDef(ex) {
-    for (const m of BW_MATCH) if (m[0].test(ex.n)) return BW_MAP[m[1]];
+    const k = ex.mv + ":" + ex.vr;
+    for (const m of BW_MATCH) if (m[0] === k) return BW_MAP[m[1]];
     return null;
   }
   /* ---------- profile + load layering (spec 02 §6.5.1) ---------- */
@@ -227,7 +250,7 @@
     const b = S.bw[bwKey(sid, ex.o)] && bwDef(ex);
     if (!b) return ex;
     return addMd(Object.assign({}, ex, {
-      n: b.n || ex.n,
+      vr: b.vr || ex.vr,
       t: b.t,
       u: b.u,
       c: b.c,
@@ -278,11 +301,10 @@
 
   /* ---------- demo videos + 1-rep guides ---------- */
   const wl = (l) => (/^\d/.test(String(l)) ? l + " kg" : String(l).replace(/(\d[\d-]*)$/, "$1 kg"));
+  // Demo + explainer of the variant being done (spec 12 §5.2); a variant without its own clip shows the default's.
   function demoIds(i) {
-    if (i.e.dm && !i.e.bwd) return [i.e.dm]; // same exercise, track-specific implement (spec 07 §5.1)
-    const nm = i.e.bwd && i.e.bwd.n ? i.e.bwd.n : i.name; // named BW swaps match on their own name (spec 05 §7.3)
-    for (const m of DEMO_MATCH) if (m[0].test(nm)) return m[1];
-    return [];
+    const v = moveVr(i.e.mv, i.e.vr);
+    return v ? v.dm.slice() : [];
   }
   const stepsOf = (txt) =>
     String(txt)
@@ -297,28 +319,29 @@
     return ids.map((id) => one(DEMO_MAP[id], id));
   }
   /* ---------- Video Library index (spec 08 §4.3) ----------
-     One entry per LIB key (= exercise). Hand tags (mg, eq, why, al, clips) come from LIB; quality, type, P1–P8,
+     One entry per movement (spec 12). Hand tags (mg, why, al; eq and clips per variant) come from MOVES; type, P1–P8,
      where it appears, sessions and Modify lines are derived from the program data, for one gear track + profile. */
-  const LIB_WHERE = ["Block 1", "Block 2", "In-season", "Holds", "No-equipment swap", "Extra"];
+  const LIB_WHERE = ["Block 1", "Block 2", "In-season", "Holds", "No-equipment swap"];
   const LIB_TYPES = ["Jump", "Strength", "Hold", "Test"];
   const MAX_GATE = "Unlocks with Stage 5, Green pain, no growth deload, on a full day.";
   const libCache = {};
-  const matchIds = (n) => {
-    for (const m of DEMO_MATCH) if (m[0].test(n)) return m[1];
-    return [];
-  };
+  // Movement name → id (spec 12: the Library and the Player name movements, not variants).
+  const MV_BY_N = {};
+  Object.keys(MOVES).forEach((k) => (MV_BY_N[MOVES[k].n] = k));
+  const eqOf = (eq, track) => (Array.isArray(eq) ? eq : (eq && eq[track]) || []);
   function libIndex(track, profile) {
     track = track === "basic" ? "basic" : track === "advanced" ? "advanced" : P.track === "basic" ? "basic" : "advanced";
     profile = profile === "adult" || profile === "youth" ? profile : prof();
     const ck = track + "|" + profile;
     if (libCache[ck]) return libCache[ck];
-    const occ = {}; // name -> [{ track, p, s, row, kind }]
-    const put = (n, o) => n && (occ[n] = occ[n] || []).push(o);
+    const occ = {}; // mv -> [{ track, p, s, row, kind }]
+    const put = (o) => o.row.mv && (occ[o.row.mv] = occ[o.row.mv] || []).push(o);
     const T = { advanced: DATA, basic: DATA_BASIC };
-    const mdsOf = {}; // name -> { "why|t": {why, t, gate} } for this track + profile
-    const addM = (n, why, t, gate) => {
-      if (!n || !t) return;
-      (mdsOf[n] = mdsOf[n] || {})[why + "|" + t] = { why, t, gate: !!gate };
+    const mdsOf = {}; // mv -> { "why|t": {why, t, gate} } for this track + profile
+    const bwUse = {}; // mv -> Set of variants the no-equipment swap brings in (this track)
+    const addM = (mv, why, t, gate) => {
+      if (!mv || !t) return;
+      (mdsOf[mv] = mdsOf[mv] || {})[why + "|" + t] = { why, t, gate: !!gate };
     };
     for (const tk of ["advanced", "basic"])
       for (const s of T[tk].sessions)
@@ -331,59 +354,45 @@
               vers = [v];
             if (v.alt) for (const k of ["odd", "even"]) if (v.alt[k]) vers.push(Object.assign({}, v, v.alt[k], { altMd: v.alt[k].md }));
             vers.forEach((x, j) => {
-              put(x.n, { track: tk, p, s, row: x, kind: j ? "alt" : "row" });
+              put({ track: tk, p, s, row: x, kind: j ? "alt" : "row" });
+              const b = bwDef(x);
+              if (b && b.vr && tk === track) (bwUse[x.mv] = bwUse[x.mv] || new Set()).add(b.vr);
               if (!mine) return;
-              if (!j && e.md && x.n === e.n) addM(x.n, "This week", e.md);
-              if (!j && po && po.md) addM(x.n, p === "youth" ? "Youth safety" : "Adult", po.md);
-              if (j && x.altMd) addM(x.n, "This week", x.altMd);
-              if (x.max && x.mx && x.mx.md) addM(x.n, "Max week", x.mx.md, true);
+              if (!j && e.md && x.mv === e.mv) addM(x.mv, "This week", e.md);
+              if (!j && po && po.md) addM(x.mv, p === "youth" ? "Youth safety" : "Adult", po.md);
+              if (j && x.altMd) addM(x.mv, "This week", x.altMd);
+              if (x.max && x.mx && x.mx.md) addM(x.mv, "Max week", x.mx.md, true);
               // adult Achilles stiffness ≥ 3/10 → Approach Jump goes sub-max (effEx); shown as an Adult line
-              if (p === "adult" && x.gate === "aj" && PRE_MAP.aj_submax) addM(x.n, "Adult", PRE_MAP.aj_submax.md.replace(/\.$/, "") + " if your Achilles is stiff (3+).");
+              if (p === "adult" && x.gate === "aj" && PRE_MAP.aj_submax) addM(x.mv, "Adult", PRE_MAP.aj_submax.md.replace(/\.$/, "") + " if your Achilles is stiff (3+).");
               for (const k of ["pre", "iso"]) {
                 const pv = typeof x[k] === "string" ? PRE_MAP[x[k]] : x[k];
-                if (pv && typeof pv === "object" && pv.md) addM(pv.n || x.n, "Light day", pv.md);
+                if (pv && typeof pv === "object" && pv.md) addM(pv.mv || x.mv, "Light day", pv.md);
               }
-              const b = bwDef(x);
-              if (b && b.md) addM(x.n, "No equipment", b.md);
+              if (b && b.md) addM(x.mv, "No equipment", b.md);
             });
           }
     HOLDS.ex.forEach((e) => {
-      for (const tk of ["advanced", "basic"]) for (const p of ["youth", "adult"]) put(e.n, { track: tk, p, s: HOLDS, row: e, kind: "holds" });
+      for (const tk of ["advanced", "basic"]) for (const p of ["youth", "adult"]) put({ track: tk, p, s: HOLDS, row: e, kind: "holds" });
     });
-    for (const tk of ["advanced", "basic"]) for (const p of ["youth", "adult"]) put(MONTHLY_EX.n, { track: tk, p, s: null, row: MONTHLY_EX, kind: "monthly" });
-    // named bodyweight swaps: which program exercises they replace
-    const swapFor = {};
-    for (const [rx, key] of BW_MATCH) {
-      const b = BW_MAP[key];
-      if (!b || !b.n) continue;
-      Object.keys(occ).forEach((n) => {
-        if (rx.test(n) && n !== b.n) (swapFor[b.n] = swapFor[b.n] || new Set()).add(n);
-      });
-    }
-    const bwByName = {};
-    Object.values(BW_MAP).forEach((b) => b.n && (bwByName[b.n] = b));
-    const out = Object.keys(LIB).map((name) => {
-      const L = LIB[name],
-        os = occ[name] || [],
-        bw = bwByName[name],
+    for (const tk of ["advanced", "basic"]) for (const p of ["youth", "adult"]) put({ track: tk, p, s: null, row: MONTHLY_EX, kind: "monthly" });
+    const out = Object.keys(MOVES).map((mv) => {
+      const M = MOVES[mv],
+        name = M.n,
+        os = occ[mv] || [],
         rows = os.map((o) => o.row),
-        here = os.filter((o) => o.track === track && o.p === profile),
-        sw = swapFor[name] ? [...swapFor[name]].filter((n) => (occ[n] || []).some((o) => o.track === track && o.p === profile)) : [];
+        here = os.filter((o) => o.track === track && o.p === profile);
       const where = new Set();
       os.forEach((o) => {
         if (o.kind === "holds") where.add("Holds");
         else if (o.kind === "monthly" || (o.s && o.s.phase === "Phase 2")) where.add("In-season");
         else if (o.s) where.add(o.s.week <= 4 ? "Block 1" : "Block 2");
       });
-      if (bw && swapFor[name]) where.add("No-equipment swap");
-      if (L.extra || (bw && !swapFor[name])) where.add("Extra");
-      const src = rows.length ? rows : bw ? [bw] : [];
-      const ql = L.extra ? L.ql : (src.find((r) => QUAL[r.ql]) || {}).ql || "";
+      if (bwUse[mv]) where.add("No-equipment swap");
       const test = rows.some((r) => exType(r) === "Test"),
-        jump = src.some((r) => exType(r) === "Jump");
-      const type = test ? "Test" : jump ? "Jump" : src.length && src.every((r) => r.u === "sec") ? "Hold" : "Strength";
-      const mp = test ? [] : [...new Set((L.extra ? L.mp : src.flatMap((r) => r.mp || [])).map(Number))].sort((a, b) => a - b);
-      const foot = [...new Set(src.map((r) => r.foot).filter(Boolean))].sort();
+        jump = rows.some((r) => exType(r) === "Jump");
+      const type = test ? "Test" : jump ? "Jump" : rows.length && rows.every((r) => r.u === "sec") ? "Hold" : "Strength";
+      const mp = test ? [] : [...new Set(rows.flatMap((r) => r.mp || []).map(Number))].sort((a, b) => a - b);
+      const foot = [...new Set(rows.map((r) => r.foot).filter(Boolean))].sort();
       const profs = new Set(os.map((o) => o.p));
       const adultOnly = profs.size === 1 && profs.has("adult");
       // sessions for this athlete (Phase 1 weeks + Phase 2 micros), one per session key
@@ -394,41 +403,44 @@
         seen.add(o.s.key);
         sessions.push({ sid: o.s.key, phase: o.s.phase, week: o.s.week, day: o.s.day, title: o.s.title });
       });
-      // clips: main demo (or the gear-track clip first), then the explainer
-      const m = L.extra ? [name] : matchIds(name),
-        expl = m.find(isExpl) || "",
-        main = m.find((id) => !isExpl(id)) || "",
-        dmT = (here.find((o) => o.row.dm) || os.find((o) => o.track === track && o.row.dm) || {}).row;
-      let ids = L.clips ? L.clips.map((c) => ({ id: c[0], lab: c[1] })) : main ? [{ id: main, lab: "Demo" }] : [];
-      const mineId = dmT ? dmT.dm : main;
-      ids.sort((a, b) => (b.id === mineId) - (a.id === mineId));
-      if (expl) ids.push({ id: expl, lab: "Explainer" });
-      ids = ids.filter((x) => DEMO_MAP[x.id]);
-      const eq = Array.isArray(L.eq) ? L.eq : (L.eq && L.eq[track]) || [];
-      const r0 = here[0] ? here[0].row : src[0] || {};
+      // variant clips (spec 12 §6): this athlete's first variant, then this track's, then the rest; explainers last
+      const vUsed = new Set(os.filter((o) => o.track === track).map((o) => o.row.vr));
+      (bwUse[mv] || []).forEach((v) => vUsed.add(v));
+      const first = here[0] ? here[0].row.vr : M.def,
+        order = Object.keys(M.vr).sort((a, b) => (b === first) - (a === first) || vUsed.has(b) - vUsed.has(a));
+      const mains = [],
+        expls = [];
+      order.forEach((k) => {
+        const v = M.vr[k];
+        if (!v.dm) return;
+        mains.push({ id: v.dm[0], lab: v.l || "Demo", vr: k });
+        if (v.dm[1]) expls.push({ id: v.dm[1], lab: "Explainer", vr: k });
+      });
+      const ids = mains.concat(expls).filter((x) => DEMO_MAP[x.id]);
+      const eq = [...new Set([...vUsed].flatMap((k) => (M.vr[k] ? eqOf(M.vr[k].eq, track) : [])))];
+      const r0 = here[0] ? here[0].row : rows[0] || {};
       return {
         name,
+        mv,
         short: shortN(name),
         ids,
-        ql,
+        ql: M.ql,
         mp,
         type,
         foot,
-        mg: L.mg.slice(),
-        eq: eq.slice(),
-        why: L.why,
-        al: L.al || [],
+        mg: M.mg.slice(),
+        eq,
+        why: M.why,
+        al: M.al || [],
         where: LIB_WHERE.filter((w) => where.has(w)),
         sessions,
-        swapFor: sw.length ? sw : swapFor[name] ? [...swapFor[name]] : [],
-        mds: Object.values(mdsOf[name] || {}),
+        mds: Object.values(mdsOf[mv] || {}),
         jump,
         adultOnly,
-        extra: !!L.extra,
-        mine: here.length > 0 || sw.length > 0,
+        mine: here.length > 0,
         tracks: [...new Set(os.map((o) => o.track))],
-        sp: r0.sp || (bw && bw.sp) || null,
-        cat: r0.cat || (bw && bw.cat) || (ql === "core" ? "core" : "hinge"),
+        sp: r0.sp || null,
+        cat: r0.cat || (M.ql === "core" ? "core" : "hinge"),
       };
     });
     return (libCache[ck] = out);
@@ -1088,6 +1100,75 @@
       if (d && d.ex.some((x) => { const i = exInfo(sid, x); return i.max && setsOf(sid, i.e).some(Boolean); }))
         S.ran[sid].mx = 1;
     }
+    stampMeta(sid);
+  }
+  /* ---------- movement history (spec 12 §5.3–5.4) ---------- */
+  // Freeze the movement + variant actually done at a row's first logged set; forget it if every set is undone.
+  // Every row a session can log under: its own, plus a monthly check or carried test that ran in it.
+  function rowsOf(sid) {
+    const d = defOf(sid);
+    if (!d) return [];
+    let r = null;
+    try {
+      r = runDef(sid);
+    } catch (e) {}
+    const seen = new Set(d.ex.map((x) => String(x.o)));
+    return d.ex.concat(((r && r.ex) || []).filter((x) => !seen.has(String(x.o))));
+  }
+  function stampMeta(sid) {
+    rowsOf(sid).forEach((x) => {
+      const k = bwKey(sid, x.o),
+        any = (setsOf(sid, x) || []).some(Boolean);
+      if (!any) delete S.logMeta[k];
+      else if (!S.logMeta[k]) {
+        const i = exInfo(sid, x);
+        if (i.mv) S.logMeta[k] = { mv: i.mv, vr: i.vr, d: S.done[sid] || today() };
+      }
+    });
+  }
+  // Rows logged before logMeta existed (dev devices, old backups) are resolved once with the saved
+  // profile, track, BW flags and season week, then frozen like any other (spec 12 §5.5).
+  function backfillMeta() {
+    Object.keys(S.sets).forEach((sid) => {
+      if (Object.values(S.sets[sid] || {}).some((a) => (a || []).some(Boolean))) stampMeta(sid);
+    });
+  }
+  const cntOf = (a) => (a || []).filter(Boolean).length;
+  // Every logged row of one movement, newest first: {d, sid, o, vr, sets, kg, contacts}.
+  function historyOf(mv) {
+    backfillMeta();
+    const out = [];
+    Object.keys(S.logMeta).forEach((k) => {
+      const m = S.logMeta[k];
+      if (m.mv !== mv) return;
+      const j = k.lastIndexOf(":"),
+        sid = k.slice(0, j),
+        o = k.slice(j + 1),
+        sets = (S.sets[sid] || {})[o] || [],
+        kg = ((S.kg[sid] || {})[o] || []).map((v) => parseFloat(v)).filter((v) => v > 0);
+      const ex = rowsOf(sid).find((x) => String(x.o) === o),
+        e1 = ex ? effEx(sid, ex, ranOf(sid)) || ex : null;
+      out.push({ d: S.done[sid] || m.d, sid, o, vr: m.vr, sets: cntOf(sets), kg, contacts: e1 && e1.c > 0 ? sets.reduce((a, v) => a + (+v || 0), 0) : 0, u: e1 ? e1.u : "reps", t: e1 ? e1.t : "" });
+    });
+    return out.sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
+  }
+  // Best per variant: heaviest load, longest hold or best touch (Approach Jump), plus total contacts.
+  function bestOf(mv) {
+    const h = historyOf(mv),
+      by = {};
+    h.forEach((x) => {
+      const b = (by[x.vr] = by[x.vr] || { vr: x.vr, kg: 0, sec: 0, contacts: 0, n: 0, last: "" });
+      b.n++;
+      b.contacts += x.contacts;
+      if (x.kg.length) b.kg = Math.max(b.kg, ...x.kg);
+      if (x.u === "sec") b.sec = Math.max(b.sec, parseInt(x.t, 10) || 0);
+      if (!b.last || x.d > b.last) b.last = x.d;
+    });
+    if (mv === "approach") {
+      const t = S.touches.map((x) => x.cm);
+      if (t.length) (by.max = by.max || { vr: "max", kg: 0, sec: 0, contacts: 0, n: 0, last: "" }).cm = Math.max(...t);
+    }
+    return { rows: h.length, last: h.length ? h[0].d : "", vr: Object.values(by) };
   }
   // Session as run under a ceiling (§6.10 D): skipped moves drop out, minutes recomputed (warm-up kept).
   const workSec = (e) => {
@@ -1448,7 +1529,11 @@
     const mh = ex.max && !ex.scaled && !ex.bwd ? maxHold(sid) : null,
       max = !!ex.max && !ex.scaled && !ex.bwd && !mh;
     if (max) ex = addMd(Object.assign({}, ex, ex.mx), ex, "Max week", ex.mx.md);
+    const mvv = moveVr(ex.mv, ex.vr);
     return {
+      mv: ex.mv,
+      vr: ex.vr,
+      vl: mvv ? mvv.l : "",
       e: ex,
       maxWhy: mh,
       skip,
@@ -1505,6 +1590,7 @@
   const perTxt = (ex) => (ex.per ? "/" + ex.per : "");
   const brief = (ex, i) => i.n + "×" + i.tgt + (ex.u === "sec" ? "s" : "") + perTxt(ex);
   const setsOf = (sid, ex) => (S.sets[sid] || {})[ex.o] || [];
+  const kgKey = (ex) => ex.mv + ":" + ex.vr;
 
   /* ---------- Today model (spec 10 §6.1, §6.3–6.4) ---------- */
   // Movement type of one exercise row; shared with the Video Library's type (spec 08).
@@ -1514,7 +1600,12 @@
     if (ex.u === "sec") return "Hold";
     return "Strength";
   }
-  const todayLabel = (n) => TODAY_N[n] || shortN(n);
+  // Today label (≤ 16 chars): the variant's short label, else the movement's, else the name (spec 12 §6).
+  const todayLabel = (e) => {
+    const M = MOVES[e.mv],
+      v = M && M.vr[e.vr];
+    return (v && v.s) || (M && M.s) || shortN(e.n);
+  };
   const runRows = (sid, def) => def.ex.map((ex) => exInfo(sid, ex)).filter((i) => !i.skip);
   // Gear chips: union of the Library's equipment over the run exercises, in workout order, track resolved.
   function gearList(sid, def, track) {
@@ -1525,9 +1616,9 @@
       out = [];
     runRows(sid, def).forEach((i) => {
       const e = i.e,
-        L = e.bwd ? (e.bwd.n ? LIB[e.bwd.n] : null) : LIB[e.n];
-      if (!L) return;
-      const eq = Array.isArray(L.eq) ? L.eq : L.eq[track] || [];
+        v = moveVr(e.mv, e.vr);
+      if (!v || (e.bwd && !e.bwd.vr)) return; // a same-variant BW swap needs no gear
+      const eq = eqOf(v.eq, track);
       eq.forEach((k) => {
         if (seen[k]) return;
         seen[k] = 1;
@@ -1558,7 +1649,7 @@
         order.push(ty);
       }
       const g = by[ty],
-        nm = todayLabel(i.e.n);
+        nm = todayLabel(i.e);
       if (g.names.indexOf(nm) < 0) g.names.push(nm);
       g.sec += estSec(i.e);
       if (setsOf(sid, i.e).slice(0, i.n).filter(Boolean).length < i.n) g.done = false;
@@ -2240,7 +2331,7 @@
         .filter((i) => tapOpen(sid, i) && S.clean[bwKey(sid, i.e.o)] === undefined)
         .map((i) => cleanCard(sid, i))
         .join(""),
-      watch = [...new Set(def.ex.map((ex) => exInfo(sid, ex).name).filter((n) => LIB[n]))]
+      watch = [...new Set(def.ex.map((ex) => exInfo(sid, ex).name).filter((n) => MV_BY_N[n]))]
         .map((n) => `<button data-act="libopen" data-n="${esc(n)}" class="btn-s">${ic("vid", 14)} ${esc(shortN(n))}</button>`)
         .join("");
     return `<div class="pl pl-fin"><div class="fin-ic">${ic("star", 44)}</div><h1 class="h1">Session complete</h1><p class="text-bone2 mt-1">${clockMs(sid) ? fmtDur(clockMs(sid)) + " · " : ""}${st.done}/${st.total} sets${st.cDone ? " · " + st.cDone + " plyo contacts" : ""}</p><p class="text-sm text-ash mt-2">Rest up, eat protein, sleep 8.5+ hours.</p>${taps ? `<div class="mt-4">${taps}</div>` : ""}${watch ? `<div class="fin-lib"><div class="eyebrow">Watch again</div><div class="fin-lib-l">${watch}</div></div>` : ""}<button data-act="finish" class="cta mt-4">Back to Home</button></div>`;
@@ -2390,7 +2481,7 @@
         else if (i.maxWhy && i.maxWhy !== "Max from Week 7") low += `<div class="aim aim-off">Sub-max today · ${esc(i.maxWhy)}</div>`;
         if (i.max && i.e.touch && all) low += touchForm(sid, i.e);
         if (loaded && !all)
-          low += `<label class="kgrow"><input data-act="kg" data-sid="${sid}" data-o="${esc(ex.o)}" data-k="${k}" type="text" inputmode="decimal" autocomplete="off" placeholder="${esc(S.lastKg[ex.n] || ex.l)}" value="${esc(kgs[k] || "")}" class="kgin"><span class="text-sm text-ash">kg lifted</span></label>`;
+          low += `<label class="kgrow"><input data-act="kg" data-sid="${sid}" data-o="${esc(ex.o)}" data-k="${k}" type="text" inputmode="decimal" autocomplete="off" placeholder="${esc(S.lastKg[kgKey(ex)] || ex.l)}" value="${esc(kgs[k] || "")}" class="kgin"><span class="text-sm text-ash">kg lifted</span></label>`;
       }
     }
     // Video slot (spec 05 §3.7): always on screen under the header. Demo autoplays muted + loops; the Explainer never autoplays.
@@ -2420,7 +2511,7 @@
     const pause = pl.paused
       ? `<div class="pl-pause" role="dialog" aria-label="Paused"><div class="eyebrow">Paused</div><div class="pl-pause-t tnum">${fmtDur(clockMs(sid))}</div><p class="text-sm text-ash">Timers are stopped. Your sets are saved.</p><button data-act="plresume" class="cta">Resume</button><button data-act="plback" class="lnk">End workout</button></div>`
       : "";
-    return `<div class="pl pl2"><div id="plTop"><div class="pl-top"><button data-act="plback" class="pl-back" aria-label="Exit workout">${ic("back", 24)}</button><div class="pl-ctx eyebrow">${esc(title)} · ${pl.idx + 1}/${N}</div><button data-act="plpause" class="pl-clock tnum" aria-label="Pause workout">${ic("pause", 14)}<span id="plClock">${fmtDur(clockMs(sid))}</span></button></div><div class="pl-prog">${prog}</div></div><div id="pv" class="pv" data-k="${esc(vkey)}">${slot}${tabs}</div><div id="plBody" class="pl-body"><div class="pl-ex" id="plEx"><div class="pl-exb">${qk ? `<div class="pl-q">${ic(qk, 14)}<span>${esc(QUAL[qk].n)}</span></div>` : ""}<h1 class="pl-title">${esc(shortN(i.name))}</h1>${chips.length ? `<div class="pl-chips">${chips.slice(0, 2).join("")}</div>` : ""}</div></div>${hero}${low}<p class="pl-cue">${esc(i.cue)}</p><div class="pl-pills">${pills}</div></div></div><div id="plBar" class="pl-bar pl-bar1 dock-b"><button data-act="${act.act}" class="bar-p${act.off ? " bar-off" : ""}"${act.off ? " disabled" : ""}>${esc(act.t)}</button></div><div id="plPause">${pause}</div>`;
+    return `<div class="pl pl2"><div id="plTop"><div class="pl-top"><button data-act="plback" class="pl-back" aria-label="Exit workout">${ic("back", 24)}</button><div class="pl-ctx eyebrow">${esc(title)} · ${pl.idx + 1}/${N}</div><button data-act="plpause" class="pl-clock tnum" aria-label="Pause workout">${ic("pause", 14)}<span id="plClock">${fmtDur(clockMs(sid))}</span></button></div><div class="pl-prog">${prog}</div></div><div id="pv" class="pv" data-k="${esc(vkey)}">${slot}${tabs}</div><div id="plBody" class="pl-body"><div class="pl-ex" id="plEx"><div class="pl-exb">${qk ? `<div class="pl-q">${ic(qk, 14)}<span>${esc(QUAL[qk].n)}</span></div>` : ""}<h1 class="pl-title">${esc(shortN(i.name))}</h1>${i.vl ? `<p class="pl-vr">${esc(i.vl)}</p>` : ""}${chips.length ? `<div class="pl-chips">${chips.slice(0, 2).join("")}</div>` : ""}</div></div>${hero}${low}<p class="pl-cue">${esc(i.cue)}</p><div class="pl-pills">${pills}</div></div></div><div id="plBar" class="pl-bar pl-bar1 dock-b"><button data-act="${act.act}" class="bar-p${act.off ? " bar-off" : ""}"${act.off ? " disabled" : ""}>${esc(act.t)}</button></div><div id="plPause">${pause}</div>`;
   }
 
 
@@ -2730,12 +2821,45 @@
       extra = [one ? one + " one-off game" + (one > 1 ? "s" : "") : "", bye ? bye + " bye" + (bye > 1 ? "s" : "") : ""].filter(Boolean).join(" · ");
     return `<section class="me-games rounded-2xl bg-glass border border-trim p-3 mb-3"><div class="flex items-center justify-between gap-2"><div class="min-w-0"><h2 class="font-bold">Games &amp; practices</h2><p class="text-sm text-bone2">${esc(sum)}</p>${extra ? `<p class="text-xs text-ash">${esc(extra)}</p>` : ""}</div><button data-act="games" class="btn-s">Edit</button></div></section>`;
   }
+  const sessLab = (sid) => {
+    const d = defOf(sid);
+    return d ? (d.phase === "Phase 1" ? d.block + " Wk " + d.week + " " + d.day : d.title + " · Wk " + seasonWk(sid)) : sid;
+  };
+  // Me → History by movement (spec 12 §6): last done, bests per variant, then the sessions with the variant done.
+  function moveHistCard() {
+    const rows = Object.keys(MOVES)
+      .map((mv) => ({ mv, b: bestOf(mv) }))
+      .filter((x) => x.b.rows);
+    const vlab = (mv, vr) => {
+      const v = moveVr(mv, vr);
+      return (v && v.l) || MOVES[mv].n;
+    };
+    const best = (mv, b) =>
+      b.vr
+        .map((v) => {
+          const p = [];
+          if (v.cm) p.push(v.cm + " cm touch");
+          if (v.kg) p.push(v.kg + " kg");
+          if (v.sec) p.push(v.sec + " s hold");
+          if (v.contacts) p.push(v.contacts + " jumps");
+          return p.length ? vlab(mv, v.vr) + ": " + p.join(", ") : "";
+        })
+        .filter(Boolean)
+        .join(" · ");
+    const one = (x) => {
+      const h = historyOf(x.mv).slice(0, 8),
+        bt = best(x.mv, x.b);
+      return `<details class="mh"><summary class="mh-s"><b>${esc(MOVES[x.mv].n)}</b><span class="text-xs text-ash">${x.b.rows} logged · last ${fmt(x.b.last)}</span></summary>${bt ? `<p class="text-xs text-bone2 mt-1">${esc(bt)}</p>` : ""}<div class="mh-list">${h
+        .map((r) => `<div class="text-xs text-ash">${fmt(r.d)} · ${esc(sessLab(r.sid))} · ${esc(vlab(x.mv, r.vr))}${r.kg.length ? " · " + Math.max(...r.kg) + " kg" : ""}${r.contacts ? " · " + r.contacts + " jumps" : ""}</div>`)
+        .join("")}</div></details>`;
+    };
+    return `<section class="rounded-2xl bg-glass border border-trim p-3 mb-3"><h2 class="font-bold">History · by movement</h2>${rows.length ? `<div class="mt-1 divide-y divide-trim">${rows.map(one).join("")}</div>` : `<p class="text-sm text-ash mt-1">Nothing logged yet. Each movement will show its sessions, variants and bests here.</p>`}</section>`;
+  }
   // Settings → History (spec 04 §4.4): every logged override, newest first.
   function historyCard() {
     const L = S.overrideLog.slice().reverse();
     const row = (x) => {
-      const d = defOf(x.sid);
-      return `<div class="py-1 text-sm">${ic("warn", 12, "ic-amber")} ${fmt(x.d)} · ${esc(d ? (d.phase === "Phase 1" ? d.block + " Wk " + d.week + " " + d.day : d.title + " · Wk " + seasonWk(x.sid)) : x.sid)} · ${esc(x.rule || "")} ${esc(ALLOW_TXT[x.from] || x.from)} → ${esc(ALLOW_TXT[x.to] || x.to)}</div>`;
+      return `<div class="py-1 text-sm">${ic("warn", 12, "ic-amber")} ${fmt(x.d)} · ${esc(sessLab(x.sid))} · ${esc(x.rule || "")} ${esc(ALLOW_TXT[x.from] || x.from)} → ${esc(ALLOW_TXT[x.to] || x.to)}</div>`;
     };
     return `<section class="rounded-2xl bg-glass border border-trim p-3 mb-3"><h2 class="font-bold">History · overrides</h2>${L.length ? `<div class="mt-1 divide-y divide-trim">${L.map(row).join("")}</div>` : `<p class="text-sm text-ash mt-1">No overrides. When you run a full session against a load warning, it shows here.</p>`}</section>`;
   }
@@ -2849,9 +2973,7 @@
     if (e.foot.length) chips.push(chip(e.foot.map((f) => f + "-foot").join(" / ")));
     chips.push(chip(esc(eqTxt(e))));
     if (e.adultOnly) chips.push(chip("Adults", "bg-gold/20 text-gold-hi"));
-    if (e.extra || e.where.includes("Extra")) chips.push(chip("Extra"));
     const red = e.jump && redToday() ? `<div class="stop lib-red"><b>${ic("stop", 16)} Pain Red</b><span>No jumping until a physio clears you. Watch only.</span></div>` : "";
-    const swaps = all.filter((x) => x.swapFor.includes(e.name));
     const mods = e.mds
       .map((m) => `<p class="g-row g-mod"><b>Modify · ${esc(m.why)}</b>${esc(m.t)}${m.gate ? `<span class="lib-gate">${ic("lock", 12)} ${esc(MAX_GATE)}</span>` : ""}</p>`)
       .join("");
@@ -2865,16 +2987,14 @@
       (g.nx ? `<p class="g-row g-nx"><b>Next</b>${esc(g.nx)}</p>` : "");
     const notes = [];
     if (e.jump) notes.push(`${ic("info", 14)} In a workout, the pain check comes first.`);
-    if (e.adultOnly && prof() === "youth") notes.push(`${ic("info", 14)} Adults only. Youth: do the Bent-Knee Calf Hold instead.`);
     const fixes = e.mp.length
       ? `<h3 class="h3 mt-3">Fixes</h3><ul class="lib-mp">${e.mp.map((n) => `<li><b>P${n} ${esc(MP[n].n)}</b><span>${esc(MP[n].t)}</span></li>`).join("")}</ul>`
       : "";
     let inProg;
     if (e.sessions.length) inProg = libSessRows(e);
-    else if (e.swapFor.length && e.mine) inProg = `<p class="text-sm text-bone2">Used instead of ${e.swapFor.map((n) => `<button data-act="libopen" data-n="${esc(n)}" class="lnk lnk-gold">${esc(shortN(n))}</button>`).join(", ")} in Bodyweight mode.</p>`;
     else inProg = `<p class="text-sm text-ash">Not in your program right now.</p>`;
     const qk = QUAL[e.ql] ? e.ql : "";
-    return `<div id="libHead"><button data-act="libback" class="lnk mb-2">${ic("back", 14)} Video Library</button></div><div id="pv" class="pv" data-k="${esc(e.name + "|" + vs.key)}">${vs.slot}${vs.tabs}${yt}</div><div id="libBody" class="lib-body">${qk ? `<div class="pl-q">${ic(qk, 14)}<span>${esc(QUAL[qk].n)}</span></div>` : ""}<h1 class="h1 lib-t">${esc(e.short)}</h1><div class="flex flex-wrap gap-1.5 mb-2">${chips.join("")}</div>${red}<p class="lib-why">${esc(e.why)}</p>${guide ? `<div class="lib-guide">${guide}</div>` : ""}${swaps.length ? `<p class="text-sm text-ash mt-2">No equipment? ${swaps.map((x) => `<button data-act="libopen" data-n="${esc(x.name)}" class="lnk lnk-gold">${esc(x.short)} ${ic("next", 12)}</button>`).join(" ")}</p>` : ""}${notes.map((n) => `<p class="lib-note">${n}</p>`).join("")}<h3 class="h3 mt-3">Works</h3><div class="pills">${e.mg.map((m) => `<span class="pill">${esc(MG[m])}</span>`).join("")}</div>${fixes}<h3 class="h3 mt-3">In your program</h3>${inProg}</div>`;
+    return `<div id="libHead"><button data-act="libback" class="lnk mb-2">${ic("back", 14)} Video Library</button></div><div id="pv" class="pv" data-k="${esc(e.name + "|" + vs.key)}">${vs.slot}${vs.tabs}${yt}</div><div id="libBody" class="lib-body">${qk ? `<div class="pl-q">${ic(qk, 14)}<span>${esc(QUAL[qk].n)}</span></div>` : ""}<h1 class="h1 lib-t">${esc(e.short)}</h1><div class="flex flex-wrap gap-1.5 mb-2">${chips.join("")}</div>${red}<p class="lib-why">${esc(e.why)}</p>${guide ? `<div class="lib-guide">${guide}</div>` : ""}${notes.map((n) => `<p class="lib-note">${n}</p>`).join("")}<h3 class="h3 mt-3">Works</h3><div class="pills">${e.mg.map((m) => `<span class="pill">${esc(MG[m])}</span>`).join("")}</div>${fixes}<h3 class="h3 mt-3">In your program</h3>${inProg}</div>`;
   }
 
   function viewSettings() {
@@ -2893,6 +3013,7 @@
       heightCard() +
       recoveryCard() +
       `<section class="rounded-2xl bg-glass border border-trim p-3 mb-3"><h2 class="font-bold mb-2">Program position</h2><div class="grid grid-cols-2 gap-2"><select id="selPhase" class="${sel}" style="height:48px"><option value="Phase 1" ${S.phase === "Phase 1" ? "selected" : ""}>Phase 1</option><option value="Phase 2" ${S.phase === "Phase 2" ? "selected" : ""}>Phase 2 In-Season</option></select><select id="selWeek" class="${sel}" style="height:48px">${weeks}</select></div><button data-act="setpos" class="mt-2 w-full rounded-xl bg-glass2 border border-trim font-semibold">Jump here (week starts this Monday)</button><p class="text-xs text-ash mt-2">Week runs ${fmt(S.weekStart)} – ${fmt(addDays(S.weekStart, 6))}. Your logged sets are kept.</p></section>` +
+      moveHistCard() +
       historyCard() +
       `<section class="rounded-2xl bg-glass border border-trim p-3 mb-3"><h2 class="font-bold mb-2">Backup</h2><div class="grid grid-cols-2 gap-2"><button data-act="export" class="rounded-xl bg-gold text-ink font-bold">Export</button><button data-act="copy" class="rounded-xl bg-glass2 border border-trim font-semibold">Copy</button></div><label class="mt-2 flex items-center justify-center rounded-xl bg-glass2 border border-trim font-semibold" style="min-height:44px">Import file<input id="impFile" type="file" accept="application/json,.json" class="hidden"></label><textarea id="impTxt" rows="3" placeholder="…or paste backup JSON here" class="mt-2 w-full rounded-xl bg-ink border border-trim p-2 text-sm"></textarea><button data-act="import" class="mt-2 w-full rounded-xl bg-glass2 border border-trim font-semibold">Import pasted backup</button></section>` +
       `<section class="rounded-2xl bg-glass border border-pred/40 p-3 mb-3"><button data-act="reset" class="w-full rounded-xl bg-pred/20 text-pred font-bold">Erase all data</button></section><p class="text-center text-xs text-ash2">Data lives on this device (${curKey()}).</p>`
@@ -3914,8 +4035,9 @@
       const arr = (S.kg[sid][o] = S.kg[sid][o] || []);
       arr[k] = v;
       const def = defOf(sid),
-        ex = def && def.ex.find((x) => String(x.o) === o);
-      if (ex && v) S.lastKg[ex.n] = v;
+        ex = def && def.ex.find((x) => String(x.o) === o),
+        e1 = ex && effEx(sid, ex);
+      if (e1 && v) S.lastKg[kgKey(e1)] = v; // per variant: a trap-bar load never prefills a suitcase deadlift (spec 12 §5.3)
       save();
     }
   });
@@ -3991,6 +4113,12 @@
       WU,
       exType,
       todayLabel,
+      historyOf,
+      bestOf,
+      stampMeta,
+      backfillMeta,
+      kgKey,
+      bwDef,
       gearList,
       capGear,
       todayGroups,
