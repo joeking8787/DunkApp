@@ -111,44 +111,38 @@
   const secs = (v) => { v = String(v || "").trim(); if (!v) return null; const m = /^(?:(\d+):)?(\d+(?:\.\d+)?)$/.exec(v); return m ? (+(m[1] || 0)) * 60 + +m[2] : null; };
   const steps = (r) => String(r || "").split(/\s+(?=\d\.\s)/).map((s) => s.replace(/^\d\.\s*/, "")).filter(Boolean);
 
-  // Every exercise name in the program (both tracks, variants, BW swaps, monthly check) -> the demo ids it shows
-  const names = new Set();
-  const add = (e) => { if (!e || typeof e !== "object") return; [e, ...Object.values(e.pf || {}), ...Object.values(e.wk || {}), e.mx, e.alt].filter(Boolean).forEach((x) => x.n && names.add(x.n)); };
-  [DATA, DATA_BASIC].forEach((T) => T.sessions.forEach((s) => s.ex.forEach(add)));
-  Object.values(PRE_MAP).forEach(add);
-  if (typeof MONTHLY_EX !== "undefined") add(MONTHLY_EX);
-  Object.values(BW_MAP).forEach((b) => names.add(b.n));
-  const usedBy = {}; // demo id -> exercise names
+  // Every movement variant the program uses (spec 13: rows name mv + vr) -> the demo ids it shows
+  const vkey = (x, e) => (x.mv || e.mv) + ":" + (x.vr || (x.mv ? MOVES[x.mv].def : e.vr));
+  const vname = (k) => { const [mv, vr] = k.split(":"), M = MOVES[mv], v = M && M.vr[vr]; return M ? M.n + (v && v.l ? " · " + v.l : "") : k; };
+  const usedBy = {}; // demo id -> variant names
   const jumpIds = new Set();
-  const jumpNames = new Set();
-  [DATA, DATA_BASIC].forEach((T) => T.sessions.forEach((s) => s.ex.forEach((e) => { if (e.c > 0 || e.spd || e.ball) jumpNames.add(e.n); })));
-  [...names].filter((n) => !/zero basketball/i.test(n)).forEach((n) => {
-    const m = DEMO_MATCH.find((r) => r[0].test(n));
-    if (!m) return;
-    (usedBy[m[1][0]] = usedBy[m[1][0]] || []).push(n);
-    if (jumpNames.has(n)) jumpIds.add(m[1][0]);
-  });
-  // Intent per exercise name, from every row and layer the app can show (spec 09: skill drills must be the whole jump)
-  const intent = {}; // name -> {skill, ql:Set, mp:Set, q:Set, md:Set}
+  // Intent per variant, from every row and layer the app can show (spec 09: skill drills must be the whole jump)
+  const intent = {}; // "mv:vr" -> {skill, ql:Set, mp:Set, q:Set, md:Set}
   const take = (e) => {
-    if (!e || typeof e !== "object" || !e.n) return;
-    [e, ...Object.values(e.pf || {}), ...Object.values(e.wk || {}), e.mx, e.alt && e.alt.odd, e.alt && e.alt.even, e.alt].filter((x) => x && typeof x === "object").forEach((x) => {
-      const n = x.n || e.n, I = (intent[n] = intent[n] || { skill: false, ql: new Set(), mp: new Set(), q: new Set(), md: new Set() });
+    if (!e || typeof e !== "object" || !e.mv) return;
+    [e, ...Object.values(e.pf || {}), ...Object.values(e.wk || {}), e.mx, e.alt && e.alt.odd, e.alt && e.alt.even].filter((x) => x && typeof x === "object").forEach((x) => {
+      const k = vkey(x, e), I = (intent[k] = intent[k] || { skill: false, ql: new Set(), mp: new Set(), q: new Set(), md: new Set() });
       const c = x.c != null ? x.c : e.c;
       if (c > 0 || x.spd || e.spd || x.ball || e.ball || x.test || e.test) I.skill = true;
-      if (x.ql || (!x.n && e.ql)) I.ql.add(x.ql || e.ql);
-      (x.mp || (!x.n ? e.mp : null) || []).forEach((p) => I.mp.add(p));
+      I.ql.add(x.ql || e.ql);
+      (x.mp || e.mp || []).forEach((p) => I.mp.add(p));
       if (x.q) I.q.add(x.q);
       if (x.md) I.md.add(x.md);
     });
   };
   [DATA, DATA_BASIC].forEach((T) => T.sessions.forEach((s) => s.ex.forEach(take)));
-  if (typeof HOLDS !== "undefined") HOLDS.ex.forEach(take);
-  if (typeof MONTHLY_EX !== "undefined") take(MONTHLY_EX);
-  Object.values(BW_MAP).forEach((b) => b.n && take(b));
+  HOLDS.ex.forEach(take);
+  take(MONTHLY_EX);
+  BW_MATCH.forEach(([k, b]) => { const [mv, vr] = k.split(":"), B = BW_MAP[b]; take(Object.assign({}, B, { mv, vr: B.vr || vr, ql: B.ql || MOVES[mv].ql })); });
+  Object.keys(intent).forEach((k) => {
+    const [mv, vr] = k.split(":"), v = moveVr(mv, vr);
+    if (!v || !v.dm[0]) return;
+    (usedBy[v.dm[0]] = usedBy[v.dm[0]] || []).push(vname(k));
+    if (intent[k].skill) jumpIds.add(v.dm[0]);
+  });
   const intentOf = (id) => {
-    const ns = usedBy[id] || [], A = { skill: false, ql: new Set(), mp: new Set(), q: new Set(), md: new Set() };
-    ns.forEach((n) => { const I = intent[n]; if (!I) return; A.skill = A.skill || I.skill; ["ql", "mp", "q", "md"].forEach((k) => I[k].forEach((v) => A[k].add(v))); });
+    const A = { skill: false, ql: new Set(), mp: new Set(), q: new Set(), md: new Set() };
+    Object.keys(intent).forEach((k) => { const [mv, vr] = k.split(":"); if (moveVr(mv, vr).dm[0] !== id) return; const I = intent[k]; A.skill = A.skill || I.skill; ["ql", "mp", "q", "md"].forEach((f) => I[f].forEach((v) => A[f].add(v))); });
     return A;
   };
   const RULE = {
@@ -163,19 +157,11 @@
       ${A.q.size ? `<b>Cues in the program</b><ul>${li(A.q)}</ul>` : ""}
       ${A.md.size ? `<b>Modify lines</b><ul>${li(A.md)}</ul>` : ""}</div>`;
   }
-  // Video Library entry (spec 08) that owns each demo id, so tags can be checked while reviewing
-  const libOf = {};
-  if (typeof LIB !== "undefined")
-    for (const [k, L] of Object.entries(LIB)) {
-      const m = DEMO_MATCH.find((r) => r[0].test(k)), ids = L.extra ? [k] : m ? m[1].filter((x) => !/ · Explainer$/.test(x)) : [];
-      (L.clips || []).forEach((c) => ids.includes(c[0]) || ids.push(c[0]));
-      ids.forEach((id) => (libOf[id] = k));
-    }
-  const eqTxt = (L) => { const e = Array.isArray(L.eq) ? L.eq : Object.entries(L.eq).map(([t, v]) => t + ": " + (v.map((x) => EQ[x]).join(", ") || "none")); return Array.isArray(L.eq) ? (e.map((x) => EQ[x]).join(", ") || "No equipment") : e.join(" / "); };
-  const tagsOf = (id) => { const k = libOf[id], L = k && LIB[k]; return L ? `Library: <b>${esc(k)}</b>${L.extra ? " (Extra)" : ""} · ${esc(L.mg.map((m) => MG[m]).join(", "))} · ${esc(eqTxt(L))} · <i>${esc(L.why)}</i>` : "Library: no entry"; };
-  // Explainers attached to a demo (second id in any DEMO_MATCH row)
-  const expl = {};
-  DEMO_MATCH.forEach((r) => { if (r[1][1]) expl[r[1][0]] = r[1][1]; });
+  // Library entry (spec 08, one per movement since spec 13) and variant that own each demo id
+  const libOf = {}, expl = {};
+  for (const [mv, M] of Object.entries(MOVES)) for (const [vr, v] of Object.entries(M.vr)) if (v.dm) { libOf[v.dm[0]] = { mv, vr }; if (v.dm[1]) expl[v.dm[0]] = v.dm[1]; }
+  const eqTxt = (eq) => { const e = Array.isArray(eq) ? eq : Object.entries(eq).map(([t, v]) => t + ": " + (v.map((x) => EQ[x]).join(", ") || "none")); return Array.isArray(eq) ? (e.map((x) => EQ[x]).join(", ") || "No equipment") : e.join(" / "); };
+  const tagsOf = (id) => { const o = libOf[id]; if (!o) return "Library: no entry"; const M = MOVES[o.mv], v = M.vr[o.vr]; return `Library: <b>${esc(M.n)}</b> · ${esc(v.l || "Demo")}${v.lib ? " (Library only)" : ""} · ${esc(M.mg.map((m) => MG[m]).join(", "))} · ${esc(eqTxt(v.eq))} · <i>${esc(M.why)}</i>`; };
 
   // Candidate replacements to compare (not in the app). key -> {for: demo id, u, s, e, src, note}
   const CAND = {};

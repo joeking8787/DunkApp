@@ -2687,6 +2687,11 @@ body {
   text-align: left;
   font-size: 26px;
 }
+.pl-vr {
+  font-size: inherit;
+  font-weight: 600;
+  color: var(--gold-hi);
+}
 .pl-chips {
   display: flex;
   flex-wrap: wrap;
@@ -3365,6 +3370,27 @@ body {
 .td-plan-s { display: block; font-size: 13px; color: var(--ash); margin-top: 2px; }
 button.td-next { text-align: left; width: 100%; color: inherit; font: inherit; }
 .td-off .td-eb { color: var(--ash); }
+/* Me → History by movement (spec 13 §6) */
+.mh {
+  padding: 6px 0;
+}
+.mh-s {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+}
+.mh-s::-webkit-details-marker {
+  display: none;
+}
+.mh-list {
+  margin-top: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
 
 /* Workout mode (spec 12): one screen, video first, set rows, timer strip, one 64px button */
 body.is-player #main {

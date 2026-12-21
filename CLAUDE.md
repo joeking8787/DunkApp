@@ -25,6 +25,7 @@ change the spec first (and get approval), then the code.**
 | `specs/10_today_plan_split.md` | **Today vs Plan**: nav Today · Plan · Videos · Me; one-screen Today (gear, moves, minutes, one button); Plan starts on the active program; Week detail; Me; supersedes spec 05 §3.1/3.3/3.4 | Approved · implemented |
 | `specs/11_today_day_stepper.md` | **Today day stepper**: ‹ › (and swipe) between workout days, TODAY pill back; past = REVIEW, future = planned preview + DO IT TODAY (Start early sheet, Full = logged override) | Approved · implemented |
 | `specs/12_workout_mode.md` | **Workout mode** (Fold cover first): 9:16 video slot for Shorts + Expand, set rows, timer strip (rest −15/+15/Skip), `Complete Set n` → `Next exercise`, 600 ms tap guard + Undo, How to do it collapsed; amends 05 §3.6–3.7 | Approved · implemented |
+| `specs/13_core_movements.md` | **Core movements**: 11 movements + Jump Test, variants (`mv`/`vr`) under one log record; Swing and Dead Bug retired; strength sets raised; evidence in `docs/program-review.md`; amends 02–08 | Approved · implemented |
 
 `ARCHITECTURE.md` describes the **current** code. Where it differs from the specs, the specs describe the target.
 UX design canvas (screens + style tile): https://claude.ai/artifact/USwhaMpvjUQi6983EhpmP1
@@ -101,7 +102,7 @@ DunkApp/                 ← repo root = what GitHub Pages serves
 ├── specs/               numbered specs (source of truth) + README index
 ├── index.html           shell, meta, manifest link, court-line SVG, #main #dock #sheet #toast
 ├── styles.css           theme tokens (:root), utilities, app CSS
-├── data.js              DATA, DATA_BASIC, BW_MAP/BW_MATCH, DEMO_MAP/DEMO_MATCH, QUAL, WEEKS, DAYS, TEMPO, MAXJ
+├── data.js              DATA, DATA_BASIC, MOVES, BW_MAP/BW_MATCH, DEMO_MAP, QUAL, WEEKS, DAYS, TEMPO, MAXJ
 ├── app.js               one IIFE: state, dates, program model, pain/deload, timer, views, sheets, backup, events
 ├── sw.js                service worker (versioned cache; bump VERSION when a cached file changes)
 ├── manifest.webmanifest install manifest
@@ -131,8 +132,9 @@ DunkApp/                 ← repo root = what GitHub Pages serves
   Profiles and the engine layer on top. They never remove these.
 - **One exercise per movement** (spec 07): same end-to-end movement + same video = one exercise, one name, one demo. Profile, week, gear track, dose, height, load, speed, effort and engine scaling go in a Modify line (`md`: "Instead of …, …"), never a new name.
 - **No form-only drills** (spec 09): a drill that teaches the jump is the jump (approach/drop → take-off → landing); change constraints (speed, effort, height, landing goal, ball), never cut out the take-off. Strength, tendon and core work is capacity, not technique.
-- **Cues** (`q`) under 60 characters. Every `DEMO_MATCH` id must exist in `DEMO_MAP`.
-- **Video Library** (spec 08): every program exercise name has a `LIB` entry, every `DEMO_MAP` id belongs to exactly one entry, one quality per exercise. The Library is watch-only: it never starts, logs or unlocks work.
+- **Core movements** (spec 13): program rows name a movement + variant (`mv`/`vr`) from `MOVES`, never a free-text `n` (names are derived). Logs stay keyed by session id + `o`; `logMeta` records the variant done.
+- **Cues** (`q`) under 60 characters. Every `MOVES` demo id (`dm`) must exist in `DEMO_MAP`.
+- **Video Library** (spec 08, spec 13): one entry per `MOVES` movement, every `DEMO_MAP` id belongs to exactly one variant, one quality per movement. The Library is watch-only: it never starts, logs or unlocks work.
 - **Guides** (spec 05 §7.6): Modify (when it applies) · Setup · 3–4 steps (one action each, no meta-notes) · Key cue · Avoid; progression rules go in `nx` ("Next"), never in the steps.
 - Markup is built in `app.js` strings: keep every utility class in `styles.css`, even ones that look unused.
 
@@ -142,10 +144,10 @@ DunkApp/                 ← repo root = what GitHub Pages serves
 
 - **Exercise fields:** `ql` quality · `mp` mechanical problems solved · `lc` load class · `pre`/`iso` scaled variants ·
   `pf` profile overrides · `spd` uses speed stage · `ball` · `foot` "1"/"2" · `sl` single-leg contacts · `max` + `mx` gated max version ·
-  `touch` logs best touch · `md` Modify line (spec 07) · `off` drops a row for a profile · `dm` demo id override · `test` renders the test form · `wk` week overrides · `alt` odd/even-week alternation (Phase 2) · `gate`.
+  `touch` logs best touch · `mv`/`vr` movement + variant (spec 13) · `md` Modify line (spec 07) · `off` drops a row for a profile · `dm` demo id override · `test` renders the test form · `wk` week overrides · `alt` odd/even-week alternation (Phase 2) · `gate`.
 - **Session fields:** `title` (day job), `theme` (week name), `stageCap`.
 - **State (inside the existing JSON):** `settings.profile` (`youth`|`adult`, default youth), `settings.games` / `gameDates` / `noGame`,
-  `settings.practices` / `practiceDates` / `noPractice`, `stage`, `clean`, `ran` (engine ceiling a session started at), `tests`, `touches`, `overrideLog`, pain `loc`
+  `settings.practices` / `practiceDates` / `noPractice`, `stage`, `clean`, `ran` (engine ceiling a session started at), `tests`, `touches`, `overrideLog`, `logMeta` (spec 13), `lastKg` keyed `mv:vr`, pain `loc`
   (Knee bump · Heel · Achilles · Other).
 - **Remove** the old max hook (`week >= 7 && ex.o === "2A"`); `MAXJ` becomes copy text only.
 - **No migration:** the app is unreleased, so program data can be rewritten freely within §5.
