@@ -156,7 +156,7 @@
       if (!b || b.key !== s.key) return keys.push(s.key + " vs " + (b && b.key));
       const oa = s.ex.map((e) => e.o).join(" "), ob = b.ex.map((e) => e.o).join(" ");
       if (oa !== ob) codes.push(s.key + ": " + oa + " / " + ob);
-      const EQF = ["n", "l", "q", "sp", "dm", "tp"]; // tp carries drop heights (box vs step), dm the implement demo (spec 07)
+      const EQF = ["n", "vr", "l", "q", "sp", "tp"]; // tp carries drop heights (box vs step), vr the implement variant (spec 12)
       if (isP1(s)) {
         if (strip(Object.assign({}, s, { ex: 0 }), ["eq"]) !== strip(Object.assign({}, b, { ex: 0 }), ["eq"])) fields.push(s.key + " session fields");
         s.ex.forEach((e, j) => {
@@ -166,13 +166,13 @@
     });
     t("DATA and DATA_BASIC have the same session keys", keys);
     t("DATA and DATA_BASIC have the same o-codes per session", codes);
-    t("Phase 1 tracks differ only in equipment fields (n, l, q, sp, tp, dm, eq)", fields);
+    t("Phase 1 tracks differ only in equipment fields (n, vr, l, q, sp, tp, eq)", fields);
   }
 
   /* 6 · demos and guides resolve, nothing throws */
   {
     const ids = [], thrown = [], noGuide = [], leak = [], noArt = [];
-    for (const m of DEMO_MATCH) for (const id of m[1]) if (!DEMO_MAP[id]) ids.push(id);
+    for (const [mv, M] of Object.entries(MOVES)) for (const [vr, v] of Object.entries(M.vr)) for (const id of v.dm || []) if (!DEMO_MAP[id]) ids.push(mv + ":" + vr + " " + id);
     const NEW = ["Approach Jump", "Approach Jump with Ball", "Slow Eccentric Step-Down", "Heavy Slow Calf Raise", "Jump-and-Reach Test"];
     for (const [tn, set] of Object.entries(TRACKS))
       for (const s of set.sessions)
@@ -190,7 +190,7 @@
                 if (!sp || !(sp.sheet >= 1 && sp.sheet <= 4) || !(sp.col >= 0 && sp.col <= 2) || !(sp.row >= 0 && sp.row <= 2)) noArt.push(id + " " + e.n);
               } catch (err) { thrown.push(id + " " + err.message); }
             }
-    t("every DEMO_MATCH id exists in DEMO_MAP", ids);
+    t("every MOVES variant demo id exists in DEMO_MAP", ids);
     t("exInfo + guideOf never throw (all sessions × profiles × allowances)", thrown);
     t("every drill and variant (Phase 1 + 2) has a 1-rep guide", noGuide);
     // spec 05 §7.6: Setup · 3-4 steps · Key cue · Don't, plain lines, no parenthetical meta-notes in the steps
@@ -211,11 +211,10 @@
     for (const [id, g] of Object.entries(DEMO_MAP)) if ((g.s && g.e && g.e <= g.s) || g.s < 0) stg.push(id + " s/e");
     t("every speed stage has a how-to line; demo start < end", stg);
     // spec 05 §7.8: a jump demo's loop window holds one whole jump, 2–15 s; windowed Demos loop through the message channel
-    const jumpNames = new Set(), win = [];
+    const jumpIds = new Set(), win = [];
     [DATA, DATA_BASIC].forEach((T) => T.sessions.forEach((s) => s.ex.forEach((e) => [e, ...Object.values(e.pf || {}), ...Object.values(e.wk || {}), e.mx].filter(Boolean).forEach((x) => {
-      if ((x.c != null ? x.c : e.c) > 0 || x.spd || e.spd || x.ball || e.ball || x.test) jumpNames.add(x.n || e.n);
+      if ((x.c != null ? x.c : e.c) > 0 || x.spd || e.spd || x.ball || e.ball || x.test) { const v = moveVr(x.mv || e.mv, x.vr || e.vr); if (v && v.dm[0]) jumpIds.add(v.dm[0]); }
     }))));
-    const jumpIds = new Set([...jumpNames].map((n) => { const m = DEMO_MATCH.find((r) => r[0].test(n)); return m && m[1][0]; }).filter(Boolean));
     for (const id of jumpIds) { const g = DEMO_MAP[id]; if (g.s || g.e) { if (!g.e) win.push(id + ": no end"); else if (g.e - (g.s || 0) < 2 || g.e - (g.s || 0) > 15) win.push(id + ": " + (g.e - (g.s || 0)) + " s"); } }
     const Y = window.__dunk && window.__dunk.ytSrc;
     if (Y) {
@@ -295,103 +294,118 @@
     t("Block 2: Approach Jump tap, Max Touch Wk 7–8, Wk 8 retest per profile", probs);
   }
 
-  /* 10 · one exercise per movement (spec 07) */
+  /* 10 · one exercise per movement (spec 07) · core movements (spec 12 §8) */
   {
-    const demo = (n) => { const m = DEMO_MATCH.find((r) => r[0].test(n)); return m ? m[1][0] : null; };
-    const OLD_PC = {"P1-W1-Mon":37,"P1-W1-Wed":32,"P1-W1-Fri":32,"P1-W2-Mon":40,"P1-W2-Wed":35,"P1-W2-Fri":33,"P1-W3-Mon":32,"P1-W3-Wed":33,"P1-W3-Fri":37,"P1-W4-Mon":26,"P1-W4-Wed":30,"P1-W4-Fri":32,"P1-W5-Mon":49,"P1-W5-Wed":21,"P1-W5-Fri":30,"P1-W6-Mon":49,"P1-W6-Wed":21,"P1-W6-Fri":30,"P1-W7-Mon":46,"P1-W7-Wed":21,"P1-W7-Fri":30,"P1-W8-Mon":40,"P1-W8-Wed":18,"P1-W8-Fri":30,"P2-Micro_A":22,"P2-Micro_B":10};
-    const rename = [], mdFmt = [], dup = [], more = [], taps = [];
+    // contacts per session before spec 12 (Σ sets × c, youth base, both tracks): spec 12 adds no jump contacts
+    const PC12 = {"P1-W1-Mon":29,"P1-W1-Wed":32,"P1-W1-Fri":32,"P1-W2-Mon":32,"P1-W2-Wed":35,"P1-W2-Fri":25,"P1-W3-Mon":32,"P1-W3-Wed":33,"P1-W3-Fri":29,"P1-W4-Mon":26,"P1-W4-Wed":30,"P1-W4-Fri":32,"P1-W5-Mon":49,"P1-W5-Wed":21,"P1-W5-Fri":30,"P1-W6-Mon":49,"P1-W6-Wed":21,"P1-W6-Fri":30,"P1-W7-Mon":46,"P1-W7-Wed":21,"P1-W7-Fri":30,"P1-W8-Mon":40,"P1-W8-Wed":18,"P1-W8-Fri":30,"P2-Micro_A":19,"P2-Micro_B":8};
+    const mvBad = [], nBad = [], rename = [], mdFmt = [], dup = [], more = [], taps = [], noDemo = [];
     const chkMd = (id, md) => { if (md != null && (!/^Instead of /.test(md) || md.length > 90)) mdFmt.push(id + ": " + md); };
-    // an override may rename only to a different movement (its own demo)
+    const chkMv = (id, x) => {
+      if (!x || (!x.mv && !x.vr)) return;
+      if (x.mv && !MOVES[x.mv]) return mvBad.push(id + " mv=" + x.mv);
+      if (x.mv && x.n !== MOVES[x.mv].n) nBad.push(id + " n=" + x.n);
+    };
+    const chkVr = (id, mv, vr) => {
+      if (!MOVES[mv] || !MOVES[mv].vr[vr]) return mvBad.push(id + " " + mv + ":" + vr);
+      if (MOVES[mv].vr[vr].lib) mvBad.push(id + " uses Library-only " + mv + ":" + vr);
+      if (!moveVr(mv, vr).dm.length) noDemo.push(mv + ":" + vr);
+    };
+    // an override may change the movement only to a different one; same movement = a variant (vr), not a rename
     const chkO = (id, base, o) => {
       if (!o) return;
       chkMd(id, o.md);
-      if (o.n && demo(o.n) === demo(base)) rename.push(id + ": " + base + " → " + o.n);
+      chkMv(id, o);
+      if (o.n && !o.mv) rename.push(id + ": n without mv");
+      if (o.mv && o.mv === base.mv && (!o.vr || o.vr === base.vr)) rename.push(id + ": same mv " + o.mv + " without a new vr");
+      if (o.mv || o.vr) chkVr(id, o.mv || base.mv, o.vr || (o.mv ? MOVES[o.mv] && MOVES[o.mv].def : base.vr));
     };
     for (const [tn, set] of Object.entries(TRACKS))
       for (const s of set.sessions) {
         for (const ex of s.ex) {
           const id = tn + " " + s.key + ":" + ex.o;
-          chkMd(id, ex.md);
-          for (const [p, o] of Object.entries(ex.pf || {})) chkO(id + " pf." + p, ex.n, o);
-          chkO(id + " mx", ex.n, ex.mx);
-          for (const v of [ex.pre, ex.iso]) if (typeof v === "string") chkO(id + " " + v, ex.n, PRE_MAP[v]);
+          if (!ex.mv || !ex.vr) mvBad.push(id + " no mv/vr");
+          chkMv(id, ex); chkVr(id, ex.mv, ex.vr); chkMd(id, ex.md);
+          for (const [p, o] of Object.entries(ex.pf || {})) chkO(id + " pf." + p, ex, o);
+          for (const [p, o] of Object.entries(ex.alt || {})) chkO(id + " alt." + p, ex, o);
+          if (ex.mx) chkO(id + " mx", ex, ex.mx);
+          for (const v of [ex.pre, ex.iso]) if (typeof v === "string") chkO(id + " " + v, ex, PRE_MAP[v]);
           if (ex.gate === "aj") taps.push(tn + s.key);
         }
-        for (const p of PROFILES) {
-          const ns = s.ex.map((e) => Object.assign({}, e, (e.pf || {})[p] || {})).filter((e) => !e.off).map((e) => e.n);
-          const d = ns.filter((n, k) => ns.indexOf(n) !== k);
-          if (d.length) dup.push(tn + " " + s.key + " " + p + ": " + d.join(", "));
+        // spec 12 §8 (as built): the same movement may appear twice only as different variants
+        for (const p of PROFILES) for (const par of ["odd", "even"]) {
+          const ks = s.ex.map((e) => Object.assign({}, e, (e.pf || {})[p] || {}, (e.alt || {})[par] || {})).filter((e) => !e.off).map((e) => e.mv + ":" + e.vr);
+          const d = ks.filter((k, j) => ks.indexOf(k) !== j);
+          if (d.length) dup.push(tn + " " + s.key + " " + p + "/" + par + ": " + d.join(", "));
         }
         const sum = s.ex.reduce((a, e) => a + e.s * e.c, 0);
-        if (OLD_PC[s.key] != null && sum > OLD_PC[s.key]) more.push(tn + " " + s.key + " " + sum + " > " + OLD_PC[s.key]);
+        if (PC12[s.key] != null && sum !== PC12[s.key]) more.push(tn + " " + s.key + " " + sum + " ≠ " + PC12[s.key]);
       }
-    for (const [k, b] of Object.entries(BW_MAP)) chkMd("BW " + k, b.md);
-    t("overrides never rename an exercise to the same movement (spec 07 §2)", rename);
+    [...HOLDS.ex, MONTHLY_EX].forEach((e) => { chkMv("HOLDS/MONTHLY " + e.mv, e); chkVr("HOLDS/MONTHLY", e.mv, e.vr); });
+    for (const [k, b] of Object.entries(PRE_MAP)) { chkMv("PRE_MAP." + k, b); if (b.vr) chkVr("PRE_MAP." + k, b.mv || "calf", b.vr); }
+    for (const [k, b] of Object.entries(BW_MAP)) { chkMd("BW " + k, b.md); if (b.n) rename.push("BW " + k + ": n (use vr)"); }
+    t("spec12: every row, override and variant names a MOVES movement and variant (no Library-only ones)", mvBad);
+    t("spec12: every display name equals MOVES[mv].n", nBad);
+    t("spec12: overrides never rename within a movement (use vr)", rename);
+    t("spec12: every variant the program uses has a demo (own or default)", [...new Set(noDemo)]);
     t("every Modify line starts 'Instead of' and is ≤ 90 chars", mdFmt);
-    t("no session lists the same exercise twice (per profile)", dup);
-    t("no session's jump contacts went up with the merge", more);
+    t("spec12: no session lists the same movement + variant twice (per profile, odd/even)", dup);
+    t("spec12: jump contacts per session unchanged", more);
     t("Approach Jump carries the progression tap in every Mon/Fri Block 1 and Mon Block 2 session", (() => {
       const miss = [];
       for (const tn of Object.keys(TRACKS)) for (let w = 1; w <= 8; w++) for (const d of w <= 4 ? ["Mon", "Fri"] : ["Mon"]) if (!taps.includes(tn + "P1-W" + w + "-" + d)) miss.push(tn + " W" + w + " " + d);
       return miss;
     })());
-    const gone = ["Penultimate Plant & Stick", "Plant & Go (2-foot)", "Approach Footwork Walk-Through", "Ball Gather → 2-Foot Jump & Reach", "Max Rim/Target Touch", "Low-Amplitude Ankle Pogo Hops", "Plant-Position Iso", "Drop to Stick", "Snap-Down to Stick", "split_iso", "A-skips"];
-    t("retired names are gone from DEMO_MATCH and the data", gone.filter((n) => JSON.stringify([DATA, DATA_BASIC, PRE_MAP]).includes(n)));
+    const gone = ["Penultimate Plant & Stick", "Plant & Go (2-foot)", "Approach Footwork Walk-Through", "Ball Gather → 2-Foot Jump & Reach", "Max Rim/Target Touch", "Low-Amplitude Ankle Pogo Hops", "Plant-Position Iso", "Drop to Stick", "Snap-Down to Stick", "split_iso", "A-skips",
+      "Swing", "Dead Bug", "Good Morning", "Hanging Knee Raise", "Pull-Through", "Heavy Slow Calf Raise", "Goblet Squat", "Deadlift", "Glute Bridge March", "Side Plank", "Jump-and-Reach Test"];
+    const prog = JSON.stringify([DATA, DATA_BASIC, PRE_MAP, HOLDS, MONTHLY_EX]);
+    t("spec12: retired and per-variant names are gone from the program data", gone.filter((n) => prog.includes('"' + n + '"')));
+    t("spec12: retired demos are gone", ["Russian Kettlebell Swing", "Banded Hip Hinge Pull-Through", "Dead Bug", "Hanging Knee Raise", "SL Good Morning"].filter((id) => DEMO_MAP[id]));
   }
 
-  /* 11 · Video Library tags (spec 08 §4, §11) */
+  /* 11 · Video Library tags (spec 08 §4, §11; one entry per movement, spec 12 §6) */
   {
-    // every exercise name the program can show
-    const names = new Set(), add = (e) => { if (!e) return; [e, ...Object.values(e.pf || {}), ...Object.values(e.wk || {}), e.mx, ...Object.values(e.alt || {})].forEach((x) => x && x.n && names.add(x.n)); };
-    for (const set of Object.values(TRACKS)) for (const s of set.sessions) s.ex.forEach(add);
-    Object.values(PRE_MAP).forEach(add); HOLDS.ex.forEach(add); add(MONTHLY_EX);
-    Object.values(BW_MAP).forEach((b) => b.n && names.add(b.n));
-    t("every program exercise has a Library entry", [...names].filter((n) => !LIB[n]));
-    t("every Library entry is a program exercise or an extra", Object.keys(LIB).filter((k) => !names.has(k) && !LIB[k].extra));
-    // demo ids: each non-explainer id belongs to exactly one entry
-    const owner = {}, own = (id, k) => (owner[id] = owner[id] || []).push(k), demo = (n) => { const m = DEMO_MATCH.find((r) => r[0].test(n)); return m ? m[1] : []; };
-    for (const [k, L] of Object.entries(LIB)) {
-      const ids = new Set(L.extra ? [k] : demo(k).filter((id) => !/ · Explainer$/.test(id)));
-      (L.clips || []).forEach((c) => ids.add(c[0]));
-      ids.forEach((id) => own(id, k));
+    const owner = {};
+    for (const [mv, M] of Object.entries(MOVES)) for (const [vr, v] of Object.entries(M.vr)) for (const id of v.dm || []) (owner[id] = owner[id] || []).push(mv + ":" + vr);
+    t("every demo id belongs to exactly one movement variant", Object.keys(DEMO_MAP).filter((id) => (owner[id] || []).length !== 1).map((id) => id + " → " + (owner[id] || ["none"]).join(", ")));
+    t("every movement's default variant has its own demo", Object.entries(MOVES).filter(([, M]) => !(M.vr[M.def] && (M.vr[M.def].dm || []).length)).map(([k]) => k));
+    const bad = [], als = new Set(), lower = Object.values(MOVES).map((M) => M.n.toLowerCase());
+    for (const [k, M] of Object.entries(MOVES)) {
+      if (!M.n || !QL.includes(M.ql)) bad.push(k + ": n/ql");
+      if (!Array.isArray(M.mg) || M.mg.length < 1 || M.mg.length > 3 || M.mg.some((m) => !MG[m])) bad.push(k + ": mg");
+      if (!M.why || M.why.length > 90) bad.push(k + ": why");
+      for (const a of M.al || []) { if (a !== a.toLowerCase() || als.has(a) || lower.includes(a)) bad.push(k + ": alias " + a); als.add(a); }
+      for (const [vr, v] of Object.entries(M.vr)) {
+        const eqs = Array.isArray(v.eq) ? [v.eq] : v.eq && typeof v.eq === "object" ? [v.eq.advanced, v.eq.basic] : [null];
+        if (eqs.some((e) => !Array.isArray(e) || e.some((x) => !EQ[x]))) bad.push(k + ":" + vr + " eq");
+        if (typeof v.l !== "string") bad.push(k + ":" + vr + " l");
+      }
     }
-    const ids = Object.keys(DEMO_MAP).filter((id) => !/ · Explainer$/.test(id));
-    t("every demo id belongs to exactly one Library entry", ids.filter((id) => (owner[id] || []).length !== 1).map((id) => id + " → " + (owner[id] || ["none"]).join(", ")));
-    t("every explainer attaches to a Library entry", Object.keys(DEMO_MAP).filter((id) => / · Explainer$/.test(id)).filter((x) => !Object.keys(LIB).some((k) => demo(k).includes(x))));
-    t("every Library clip and demo id resolves", Object.keys(owner).filter((id) => !DEMO_MAP[id]));
-    // tag values
-    const bad = [], als = new Set(), lower = Object.keys(LIB).map((k) => k.toLowerCase());
-    for (const [k, L] of Object.entries(LIB)) {
-      if (!Array.isArray(L.mg) || L.mg.length < 1 || L.mg.length > 3 || L.mg.some((m) => !MG[m])) bad.push(k + ": mg");
-      const eqs = Array.isArray(L.eq) ? [L.eq] : L.eq && typeof L.eq === "object" ? [L.eq.advanced, L.eq.basic] : [null];
-      if (eqs.some((e) => !Array.isArray(e) || e.some((x) => !EQ[x]))) bad.push(k + ": eq");
-      if (!L.why || L.why.length > 90) bad.push(k + ": why");
-      for (const a of L.al || []) { if (a !== a.toLowerCase() || als.has(a) || lower.includes(a)) bad.push(k + ": alias " + a); als.add(a); }
-      if (L.extra && (!QL.includes(L.ql) || !Array.isArray(L.mp) || L.mp.some((m) => !(m >= 1 && m <= 8)))) bad.push(k + ": extra ql/mp");
-      for (const c of L.clips || []) if (!Array.isArray(c) || !c[0] || !c[1]) bad.push(k + ": clip");
-    }
-    t("every Library tag value is valid (mg 1–3, eq, why ≤ 90, aliases, extras ql/mp)", bad);
-    // one quality per exercise
-    const qls = {};
-    const addQ = (e) => { if (e && e.n && e.ql) (qls[e.n] = qls[e.n] || new Set()).add(e.ql); };
-    for (const set of Object.values(TRACKS)) for (const s of set.sessions) s.ex.forEach((e) => { addQ(e); Object.values(e.pf || {}).forEach((o) => addQ(Object.assign({}, e, o))); });
-    HOLDS.ex.forEach(addQ);
-    t("one quality per exercise (spec 08 D4)", Object.entries(qls).filter(([, v]) => v.size > 1).map(([n, v]) => n + ": " + [...v].join("/")));
-    t("named bodyweight swaps carry ql and mp", Object.entries(BW_MAP).filter(([, b]) => b.n && (!QL.includes(b.ql) || !Array.isArray(b.mp))).map(([k]) => k));
+    t("every MOVES tag value is valid (n, ql, mg 1–3, eq per variant, why ≤ 90, aliases unique)", bad);
+    // one quality per movement: every row's ql matches its movement
+    const qls = [];
+    for (const [tn, set] of Object.entries(TRACKS)) for (const s of set.sessions) s.ex.forEach((e) => {
+      [e, ...Object.values(e.pf || {}).map((o) => Object.assign({}, e, o))].forEach((x) => { if (x.ql && MOVES[x.mv] && x.ql !== MOVES[x.mv].ql) qls.push(tn + " " + s.key + ":" + e.o + " " + x.ql + " ≠ " + MOVES[x.mv].ql); });
+    });
+    HOLDS.ex.forEach((e) => { if (e.ql && e.ql !== MOVES[e.mv].ql) qls.push("HOLDS " + e.mv); });
+    t("one quality per movement (spec 08 D4, spec 12)", qls);
+    t("BW_MATCH maps program variants to BW_MAP keys", BW_MATCH.filter(([k, b]) => { const [mv, vr] = k.split(":"); return !MOVES[mv] || !MOVES[mv].vr[vr] || !BW_MAP[b] || (BW_MAP[b].vr && !MOVES[mv].vr[BW_MAP[b].vr]); }).map((m) => m.join("→")));
     t("MP has labels for P1–P8", [1, 2, 3, 4, 5, 6, 7, 8].filter((n) => !MP[n] || !MP[n].n || !MP[n].t).map(String));
+    const lib = D.libIndex ? D.libIndex() : null;
+    if (lib) t("spec12: the Library has one entry per movement", Object.keys(MOVES).filter((mv) => !lib.some((L) => L.mv === mv)).concat(lib.length !== Object.keys(MOVES).length ? ["count " + lib.length] : []));
   }
 
   /* spec10 §8: plain-word week milestones */
   t("spec10: WEEKS.unlock t ≤ 40, s ≤ 90, week 1 has one", [1, 2, 3, 4, 5, 6, 7, 8].filter((w) => { const u = WEEKS[w].unlock; return (w === 1 && !u) || (u && (!u.t || !u.s || u.t.length > 40 || u.s.length > 90)); }).map(String));
 
-  /* spec10 §6.4: Today labels */
+  /* spec10 §6.4: Today labels (spec 12: variant s, else movement s, else name) */
   {
-    const ns = new Set();
-    [DATA, DATA_BASIC].forEach((set) => set.sessions.forEach((s) => s.ex.forEach((e) => ns.add(e.n))));
-    Object.values(BW_MAP).forEach((b) => b.n && ns.add(b.n));
-    HOLDS.ex.forEach((e) => ns.add(e.n));
-    ns.add(MONTHLY_EX.n);
-    t("spec10: every exercise has a Today label ≤ 16 chars", [...ns].filter((n) => !D.todayLabel || D.todayLabel(n).length > 16));
+    const xs = [];
+    const add = (e, o) => o && xs.push(Object.assign({}, e, o, { n: o.mv ? MOVES[o.mv].n : e.n }));
+    [DATA, DATA_BASIC].forEach((set) => set.sessions.forEach((s) => s.ex.forEach((e) => { xs.push(e); Object.values(e.pf || {}).forEach((o) => add(e, o)); Object.values(e.alt || {}).forEach((o) => add(e, o)); add(e, e.mx); })));
+    HOLDS.ex.forEach((e) => xs.push(e));
+    xs.push(MONTHLY_EX);
+    for (const [k, b] of Object.entries(BW_MAP)) { const m = BW_MATCH.find((r) => r[1] === k); if (m) { const [mv] = m[0].split(":"); xs.push({ mv, vr: b.vr || m[0].split(":")[1], n: MOVES[mv].n }); } }
+    t("spec10: every exercise has a Today label ≤ 16 chars", [...new Set(xs.filter((e) => !D.todayLabel || D.todayLabel(e).length > 16).map((e) => e.mv + ":" + e.vr))]);
   }
 
   fresh();

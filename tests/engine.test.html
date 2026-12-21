@@ -82,7 +82,7 @@
   t("order: youth MOD on MOD day → unchanged", D.effEx(SID, pfLc, "MOD").n === "Box Jump");
 
   // BW swap runs last, on top of pf
-  const goblet = (DATA.sessions.flatMap((s) => s.ex)).find((e) => BW_MATCH.some((m) => m[0].test(e.n)));
+  const goblet = (DATA.sessions.flatMap((s) => s.ex)).find((e) => BW_MATCH.some((m) => m[0] === e.mv + ":" + e.vr));
   if (goblet) {
     fresh({ bw: { [SID + ":" + goblet.o]: true }, settings: { profile: "adult" } });
     const g = D.effEx(SID, Object.assign({}, goblet, { pf: { adult: { s: 9 } } }));
@@ -490,14 +490,14 @@
   t("Max week + Stage 5 + Green + FULL → Max Touch", D.exInfo(A2, exA("AJ")).max && D.exInfo(A2, exA("AJ")).mods.some((m) => m.why === "Max week"));
   // §6.2 alternation + scaling
   p2({});
-  t("odd week: Deadlift + Side Plank", D.withAlt(A1, exA("4A")).n === "Deadlift" && D.withAlt(A1, exA("5S")).n === "Side Plank");
-  t("even week: RFESS + Pallof", /Split Squat/.test(D.withAlt(A2, exA("4A")).n) && /Pallof/.test(D.withAlt(A2, exA("5S")).n));
-  t("basic even week: Split Squat, not the deadlift demo", (() => { const e = D.withAlt(A2, exA("4A", DATA_BASIC)); return e.n === "Split Squat" && !e.dm; })());
+  t("odd week: Hinge (trap bar) + Trunk Hold (side plank)", (() => { const h = D.withAlt(A1, exA("4A")), k = D.withAlt(A1, exA("5S")); return h.n === "Hinge" && h.vr === "trapbar" && k.n === "Trunk Hold" && k.vr === "side"; })());
+  t("even week: Single-Leg Squat (split) + Trunk Hold (Pallof)", (() => { const h = D.withAlt(A2, exA("4A")), k = D.withAlt(A2, exA("5S")); return h.mv === "slsquat" && h.vr === "split" && h.n === "Single-Leg Squat" && k.vr === "pallof"; })());
+  t("basic even week: split squat, not the deadlift demo", (() => { const e = D.withAlt(A2, exA("4A", DATA_BASIC)); return e.vr === "split" && moveVr(e.mv, e.vr).dm[0] === "Split Squat"; })());
   t("MOD day: Approach Jump → sub-max version, no tap, same name", (() => { const e = D.effEx(A1, exA("AJ"), "MOD"); return e.n === "Approach Jump" && e.tp === PRE_MAP.aj_submax.tp && !e.gate && !e.max; })());
   t("MOD day: pogo dropped, strength kept", D.effEx(A1, exA("3P"), "MOD") === null && D.effEx(A1, exA("4A"), "MOD") !== null);
   t("PRIMER (capped) day: holds only; Approach Jump dropped (no form-only stand-in, spec 09)", ["4B", "5S"].every((o) => D.effEx(A1, exA(o), "PRIMER")) && ["3P", "4A"].every((o) => D.effEx(A1, exA(o), "PRIMER") === null) && D.effEx(A1, exA("AJ"), "PRIMER") === null);
   p2({ profile: "adult" });
-  t("adult: heavy slow calf raise in Micro A", /Heavy Slow Calf/.test(D.effEx(A1, exA("4B"), "FULL").n));
+  t("adult: heavy slow calf raise in Micro A", (() => { const e = D.effEx(A1, exA("4B"), "FULL"); return e.mv === "calf" && e.vr === "heavy"; })());
   p2({ profile: "adult" }, { pain: { [A1]: { v: 3, d: td, loc: "achilles" } } });
   t("adult Achilles ≥3 today: Approach Jump sub-max on a FULL day", D.effEx(A1, exA("AJ"), "FULL").tp === PRE_MAP.aj_submax.tp);
   p2({}, { pain: { [A1]: { v: 2, d: td, loc: "heel" } } });
@@ -615,7 +615,8 @@
   {
     const ly = D.libIndex("basic", "youth"), la = D.libIndex("advanced", "adult"), lby = D.libIndex("basic", "adult");
     const get = (l, n) => l.find((e) => e.name === n) || {};
-    t("libIndex: 27 entries per track/profile", ly.length === 27 && la.length === 27, [ly.length, la.length]);
+    const N = Object.keys(MOVES).length;
+    t("libIndex: one entry per movement (spec 12)", ly.length === N && la.length === N && N === 12, [ly.length, la.length]);
     t("libIndex: every entry has a quality, a type, ≥ 1 muscle and ≥ 1 clip",
       ly.concat(la).every((e) => QUAL[e.ql] && ["Jump", "Strength", "Hold", "Test"].includes(e.type) && e.mg.length && e.ids.length),
       ly.concat(la).filter((e) => !(QUAL[e.ql] && e.mg.length && e.ids.length)).map((e) => e.name));
@@ -623,24 +624,24 @@
     t("youth Approach Jump: Youth safety Modify line, no Adult line", ajY.mds.some((m) => m.why === "Youth safety") && !ajY.mds.some((m) => m.why === "Adult"), ajY.mds);
     t("adult Approach Jump: Adult line, no Youth safety line", ajA.mds.some((m) => m.why === "Adult") && !ajA.mds.some((m) => m.why === "Youth safety"), ajA.mds);
     t("Approach Jump Max week line is gated", ajY.mds.some((m) => m.why === "Max week" && m.gate));
-    t("Heavy Slow Calf Raise is adult-only, not in a youth program", get(ly, "Heavy Slow Calf Raise").adultOnly && !get(ly, "Heavy Slow Calf Raise").mine && get(la, "Heavy Slow Calf Raise").mine);
-    t("jump entries (c > 0) carry jump: true; Test has no Fixes", get(ly, "Pogo Hops").jump && get(ly, "Explosive Broad Jump to Stick").jump && !get(ly, "Wall Sit").jump && get(ly, "Jump-and-Reach Test").type === "Test" && !get(ly, "Jump-and-Reach Test").mp.length);
-    t("named swap knows what it replaces", get(ly, "Glute Bridge March").swapFor.includes("Deadlift") && get(ly, "Glute Bridge March").where.includes("No-equipment swap"));
-    t("extras are marked Extra and not in the program", ["KB / DB RDL", "Single-Leg RDL", "Hanging Knee Raise", "Single-Leg Bodyweight Good Morning"].every((n) => get(ly, n).where.includes("Extra") && !get(ly, n).mine));
-    t("Deadlift on Basic selects the Dumbbell clip first; Advanced the Trap bar", get(lby, "Deadlift").ids[0].lab === "Dumbbell" && get(la, "Deadlift").ids[0].lab === "Trap bar");
-    const jrY = get(ly, "Jump-and-Reach Test");
+    t("Calf Raise is in both programs; the adult entry starts on the heavy slow clip", get(ly, "Calf Raise").mine && get(la, "Calf Raise").mine && get(la, "Calf Raise").ids[0].vr === "heavy" && get(ly, "Calf Raise").ids[0].vr === "hold", [get(la, "Calf Raise").ids[0], get(ly, "Calf Raise").ids[0]]);
+    t("jump entries (c > 0) carry jump: true; Test has no Fixes", get(ly, "Pogo Hops").jump && get(ly, "Bound & Stick").jump && !get(ly, "Wall Sit").jump && get(ly, "Jump Test").type === "Test" && !get(ly, "Jump Test").mp.length);
+    t("Hinge lists the no-equipment swap and the bridge clip", get(ly, "Hinge").where.includes("No-equipment swap") && get(ly, "Hinge").ids.some((x) => x.vr === "bridge"));
+    t("Library-only variants show as clips (RDL, single-leg RDL, broad jump)", ["rdl", "slrdl"].every((v) => get(ly, "Hinge").ids.some((x) => x.vr === v)) && get(ly, "Bound & Stick").ids.some((x) => x.vr === "broad"));
+    t("Hinge on Basic selects the suitcase clip first; Advanced the trap bar", get(lby, "Hinge").ids[0].vr === "suitcase" && get(la, "Hinge").ids[0].vr === "trapbar", [get(lby, "Hinge").ids[0], get(la, "Hinge").ids[0]]);
+    const jrY = get(ly, "Jump Test");
     t("Explainer is the last clip", jrY.ids[jrY.ids.length - 1].lab === "Explainer");
-    t("Approach Jump and with Ball show one clip, no Explainer (owner, 20 Dec 2026)", ajY.ids.length === 1 && get(ly, "Approach Jump with Ball").ids.length === 1);
-    t("Swing no longer shows the RDL clip (D3)", !get(la, "Swing").ids.some((x) => /RDL/.test(x.id)));
+    t("Approach Jump: std and ball clips, no Explainer, no Max Touch clip of its own", ajY.ids.map((x) => x.vr).join() === "std,ball" && !ajY.ids.some((x) => x.lab === "Explainer"), ajY.ids);
+    t("retired movements are not in the Library", ["Swing", "Dead Bug", "Hanging Knee Raise", "Single-Leg Bodyweight Good Morning"].every((n) => !get(ly, n).name));
     const names = (l) => l.map((e) => e.name);
     t("search 'plant' finds Approach Jump (alias)", names(D.libSearch("plant", ly)).includes("Approach Jump"));
-    t("search 'bulgarian' finds Split Squat", names(D.libSearch("bulgarian", ly))[0] === "Split Squat");
+    t("search 'bulgarian' finds Single-Leg Squat", names(D.libSearch("bulgarian", ly))[0] === "Single-Leg Squat");
     t("search ranks name matches first ('wall' → Wall Sit)", names(D.libSearch("wall", ly))[0] === "Wall Sit");
-    t("search words are AND-ed ('calf hold' → calf hold only)", names(D.libSearch("calf hold", ly)).join() === "Bent-Knee Single-Leg Calf Isometric", names(D.libSearch("calf hold", ly)));
-    t("empty search returns everything", D.libSearch("  ", ly).length === 27);
+    t("search 'deadlift' finds Hinge (alias)", names(D.libSearch("deadlift", ly))[0] === "Hinge");
+    t("empty search returns everything", D.libSearch("  ", ly).length === N);
     const eng = names(D.libFilter(ly, { ql: ["engine"], eq: ["db"], mine: true })).sort();
-    t("Engine + Dumbbell on Basic (in my program) → Deadlift, Goblet Squat, Split Squat, Swing", eng.join() === "Deadlift,Goblet Squat,Split Squat,Swing", eng);
-    t("equipment 'none' = no equipment", D.libFilter(ly, { eq: ["none"] }).every((e) => !e.eq.length) && D.libFilter(ly, { eq: ["none"] }).length > 5);
+    t("Engine + Dumbbell on Basic (in my program) → Hinge, Single-Leg Squat, Squat", eng.join() === "Hinge,Single-Leg Squat,Squat", eng);
+    t("equipment 'none' = no equipment", D.libFilter(ly, { eq: ["none"] }).every((e) => !e.eq.length) && D.libFilter(ly, { eq: ["none"] }).length >= 2, names(D.libFilter(ly, { eq: ["none"] })));
     t("filter OR within a group, AND across", D.libFilter(ly, { ql: ["core", "engine"], type: ["Hold"] }).every((e) => ["core", "engine"].includes(e.ql) && e.type === "Hold"));
     t("filter by P1–P8 and by Phase 1 week", D.libFilter(ly, { mp: [7] }).every((e) => e.mp.includes(7)) && names(D.libFilter(ly, { wk: 6 })).includes("Rebound Jump") && !names(D.libFilter(ly, { wk: 1 })).includes("Rebound Jump"));
   }
@@ -652,7 +653,7 @@
     D.ui.lib = null;
     D.ui.view = "library";
     const lst = html(V.viewLibrary);
-    t("Library list renders 27 videos, grouped by quality", /27 videos/.test(lst) && (lst.match(/class="lib-sec"/g) || []).length === 4, lst.slice(0, 200));
+    t("Library list renders 12 videos, grouped by quality", /12 videos/.test(lst) && (lst.match(/class="lib-sec"/g) || []).length === 4, lst.slice(0, 200));
     t("Library filter sheet renders every group", ["Quality", "Muscle", "Equipment", "Type", "Fixes", "Where"].every((g) => html(V.libFilterSheet).includes(">" + g + "<")));
     D.ui.lib.ent = "Approach Jump";
     D.ui.view = "libent";
@@ -673,8 +674,8 @@
     delete navigator.onLine;
     if (onl) Object.defineProperty(Navigator.prototype, "onLine", onl);
     t("offline: art + 'Video needs internet', guide still there, no iframe", /Video needs internet/.test(off) && /Setup/.test(off) && !/<iframe/.test(off) && /Offline · guides only/.test(offL));
-    D.ui.lib.ent = "Heavy Slow Calf Raise";
-    t("youth sees the Adults chip + youth alternative on an adult-only entry", /Adults only\. Youth/.test(html(V.viewLibEntry)));
+    D.ui.lib.ent = "Calf Raise";
+    t("Calf Raise detail renders with variant clips, no Adults-only note", /id="pv"/.test(html(V.viewLibEntry)) && !/Adults only/.test(html(V.viewLibEntry)));
     D.ui.view = "home";
     D.ui.lib = null;
   }
@@ -699,7 +700,7 @@
   t("gearList Advanced Mon: kettlebell first", D.gearList("P1-W1-Mon")[0] === "Kettlebell 12–16 kg", D.gearList("P1-W1-Mon"));
   const gm = D.todayGroups("P1-W1-Mon");
   t("groups Mon: Jumps, Strength, Holds", gm.map((g) => g.label).join() === "Jumps,Strength,Holds", gm.map((g) => g.label));
-  t("groups Mon: names", JSON.stringify(gm.map((g) => g.names)) === JSON.stringify([["Approach Jump", "Pogo Hops"], ["Goblet Squat", "Step-Down"], ["Wall Sit", "Calf Hold"]]), gm.map((g) => g.names));
+  t("groups Mon: names", JSON.stringify(gm.map((g) => g.names)) === JSON.stringify([["Approach Jump", "Pogo Hops"], ["Squat", "Step-Down"], ["Wall Sit", "Calf Hold"]]), gm.map((g) => g.names));
   t("groups Mon: minutes = session − warm-up, none 0", gm.reduce((a, g) => a + g.mins, 0) === D.runDef("P1-W1-Mon").mins - D.WU() && gm.every((g) => g.mins >= 1));
   const gf = D.todayGroups("P1-W1-Fri");
   t("groups Fri: Jumps first, Jump test present", gf[0].label === "Jumps" && gf.some((g) => g.label === "Jump test"), gf.map((g) => g.label));
@@ -886,6 +887,45 @@
     fresh({ started: true });
     t("no holds items among stops", D.dayStops().stops.every((x) => !x.sid || !(D.rollPlan().find((r) => r.sid === x.sid) || {}).holds));
     fresh({ started: true });
+  }
+
+  /* ---- spec 12 §8: core movements, logMeta, history, lastKg ---- */
+  {
+    const W1M = "P1-W1-Mon", A2 = "P2-W2-Micro_A";
+    t("defState has logMeta (onboarding skips normalize)", D.defState().logMeta && typeof D.defState().logMeta === "object");
+    fresh({ settings: { profile: "youth" }, sets: { [W1M]: { "1B": [1, 1], AJ: [3, 3] } } });
+    D.stampMeta(W1M);
+    const lm = D.getState().logMeta;
+    t("logMeta stamps movement + variant per logged row (youth calf hold)", lm[W1M + ":1B"] && lm[W1M + ":1B"].mv === "calf" && lm[W1M + ":1B"].vr === "hold", lm);
+    t("logMeta: unlogged rows get no record", !lm[W1M + ":2A"]);
+    D.getState().settings.profile = "adult";
+    D.stampMeta(W1M);
+    t("logMeta is stamped once: a later profile change does not rewrite it", D.getState().logMeta[W1M + ":1B"].vr === "hold");
+    fresh({ settings: { profile: "adult" }, sets: { [W1M]: { "1B": [1, 1, 1] }, [A2]: { "4A": [1, 1] } } });
+    const hc = D.historyOf("calf"), hs = D.historyOf("slsquat");
+    t("backfill: adult calf row resolves to the heavy slow raise", hc.length === 1 && hc[0].vr === "heavy" && hc[0].sets === 3, hc);
+    t("backfill: Micro A even-week alternation resolves to the split squat", hs.length === 1 && hs[0].vr === "split", hs);
+    t("history: a strength row counts no contacts", hc[0].contacts === 0);
+    fresh({ settings: { profile: "youth" }, sets: { [W1M]: { AJ: [3, 3] } }, touches: [{ d: "2026-12-01", sid: "P1-W7-Wed", o: "AJ", cm: 250 }, { d: "2026-12-08", sid: "P1-W8-Mon", o: "AJ", cm: 254 }] });
+    const ha = D.historyOf("approach"), ba = D.bestOf("approach");
+    t("history: approach jump row totals its contacts", ha.length === 1 && ha[0].contacts === 6, ha);
+    t("bestOf: best touch rides on the Max Touch variant", (ba.vr.find((v) => v.vr === "max") || {}).cm === 254, ba);
+    fresh({ lastKg: { "Goblet Squat": "12", "Heavy Slow Calf Raise": "20", "Russian Kettlebell Swing": "16", "calf:ecc": "8" } });
+    const lk = D.getState().lastKg;
+    t("lastKg moves from names to mv:vr; retired names dropped", lk["squat:goblet"] === "12" && lk["calf:heavy"] === "20" && lk["calf:ecc"] === "8" && !Object.keys(lk).some((k) => !k.includes(":")), lk);
+    const bMon = DATA_BASIC.sessions.find((x) => x.key === "P1-W1-Wed").ex.find((e) => e.mv === "hinge"), aMon = DATA.sessions.find((x) => x.key === "P1-W1-Wed").ex.find((e) => e.mv === "hinge");
+    t("kgKey: Basic and Advanced hinge keep separate loads", D.kgKey(bMon) === "hinge:suitcase" && D.kgKey(aMon) === "hinge:trapbar");
+    t("BW swap keeps the movement, changes the variant (squat → bw)", (() => { const g = DATA.sessions[0].ex.find((e) => e.mv === "squat"); fresh({ bw: { [D.bwKey(W1M, g.o)]: true } }); const e = D.effEx(W1M, g, "FULL"); return e.mv === "squat" && e.vr === "bw" && e.n === "Squat"; })());
+    fresh({ settings: { profile: "youth" } });
+    const pi = D.exInfo(W1M, DATA.sessions[0].ex.find((e) => e.o === "1B"));
+    t("exInfo carries mv, vr and the variant label", pi.mv === "calf" && pi.vr === "hold" && pi.vl === "Bent-knee hold", [pi.mv, pi.vr, pi.vl]);
+    D.ui.view = "settings";
+    const sv = D.views.viewSettings();
+    fresh({ settings: { profile: "youth" }, sets: { [W1M]: { AJ: [3, 3] } }, done: { [W1M]: "2026-12-14" } });
+    const sv2 = D.views.viewSettings();
+    t("Me → History by movement lists logged movements", /class="mh"/.test(sv2) && /Approach Jump/.test(sv2) && !/THROW/.test(sv));
+    D.ui.view = "home";
+    fresh();
   }
 
   document.getElementById("sum").textContent = (fail ? "✗ " : "✓ ") + pass + " passed, " + fail + " failed";
