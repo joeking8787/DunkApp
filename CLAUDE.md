@@ -24,6 +24,7 @@ change the spec first (and get approval), then the code.**
 | `specs/09_no_form_only_drills.md` | **No form-only drills** (constraints-led): every skill rep is the whole jump; position holds, landing-only drills and form drills retired; capacity work stays | Approved · implemented |
 | `specs/10_today_plan_split.md` | **Today vs Plan**: nav Today · Plan · Videos · Me; one-screen Today (gear, moves, minutes, one button); Plan starts on the active program; Week detail; Me; supersedes spec 05 §3.1/3.3/3.4 | Approved · implemented |
 | `specs/11_today_day_stepper.md` | **Today day stepper**: ‹ › (and swipe) between workout days, TODAY pill back; past = REVIEW, future = planned preview + DO IT TODAY (Start early sheet, Full = logged override) | Approved · implemented |
+| `specs/12_workout_mode.md` | **Workout mode** (Fold cover first): 9:16 video slot for Shorts + Expand, set rows, timer strip (rest −15/+15/Skip), `Complete Set n` → `Next exercise`, 600 ms tap guard + Undo, How to do it collapsed; amends 05 §3.6–3.7 | Approved · implemented |
 
 `ARCHITECTURE.md` describes the **current** code. Where it differs from the specs, the specs describe the target.
 UX design canvas (screens + style tile): https://claude.ai/artifact/USwhaMpvjUQi6983EhpmP1
@@ -164,11 +165,13 @@ DunkApp/                 ← repo root = what GitHub Pages serves
   phase as a next/completed card, then quality meters and the jump card. A week row opens **Week detail** (`ui.view="planweek"`):
   the week's workouts, what it unlocks (`WEEKS[w].unlock`), then "More about this week" (what changes / on court / videos).
 - **Me**: athlete + gear track, who's training, Games & practices, Height tracker, Recovery targets, Program position, History, Backup.
-- **Player (spec 05 §3.6–3.7):** one exercise per screen; **demo video always on screen** under the header (Demo autoplays muted and loops,
-  `Demo | Explainer` switch when an explainer exists, offline → exercise art + Guide); **one primary button** that names the next action (`Set done` · `Start hold` · `Stop` ·
-  `Skip rest` · `Next exercise` · `Finish workout`; locks keep their own labels); workout clock + pause in the header, segmented progress bar
-  (tap or swipe to move); big target as the hero, a countdown ring only while holding or resting; rest is automatic and prescribed
-  (Skip / +15s only, no rest picker); "On court" line and Skip exercise live in the Guide sheet; progression tap after Approach Jump (spec 07, `gate: "aj"`);
+- **Player (spec 05 §3.6–3.7, amended by spec 12 workout mode):** one exercise per screen, fixed to one screen (only the set list scrolls);
+  header = exit · exercise name · clock/pause, then "Exercise n of N" + segmented progress (tap or swipe to move); **demo video always on screen**
+  (9:16 slot for Shorts, 16:9 otherwise; Demo autoplays muted, loops, no YouTube controls; `Demo | Explainer` switch; Expand = our own full-screen
+  overlay, same iframe; offline → exercise art); one-line cue; **How to do it ▾** collapsed (Modify lines, guide, On court, Skip exercise);
+  **set rows** (done ✓ tap to undo · current gold with kg input · upcoming); **one 64px primary button** (`Complete Set n` · `Start hold · Set n` · `Stop` ·
+  `Next exercise` · `Finish workout`; locks keep their own labels); rest is automatic and prescribed and **never blocks** (timer strip with −15 · +15 · Skip;
+  holds show in the same strip); 600 ms tap guard + 5 s Undo toast; progression tap after Approach Jump (spec 07, `gate: "aj"`);
   best-touch input after Max Touch; screen wake lock + vibration where supported.
 - **Visual direction:** dark, black + translucent glass + gold trim. Inspired by the look of a premium basketball academy app,
   with no third-party names or logos.
