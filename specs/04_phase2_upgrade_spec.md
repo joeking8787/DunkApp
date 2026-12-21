@@ -4,6 +4,8 @@
 **Status:** Approved 17 Dec 2026 (see §7). Implemented 17 Dec 2026 (§6.5 steps 1–6; build decisions in §7.4).
 **Date:** 17 Dec 2026
 
+> **Amended by spec 12 (21 Dec 2026, approved, not built): core movements.** Exercises are grouped as 10 movements + the Jump Test with variants under one record; Swing is retired from Micro B; Micro A Hinge / Single-Leg Squat goes to 3 sets. See `12_core_movements.md`.
+
 > **Amended by spec 09 (18 Dec 2026): no form-only drills.** Plant-Position Iso, Drop to Stick and In-Place Snap-Down to Stick are retired; every skill rep is the whole jump (see `09_no_form_only_drills.md`).
 
 > **Amended by spec 07 (18 Dec 2026): one exercise per movement.** Exercise names in this spec that §3 of spec 07 merges (e.g. Approach Footwork, Plant & Stick, Plant & Go, Sub-Max / 2-Foot Approach Jump & Reach → **Approach Jump**; Ball Gather drills → **Approach Jump with Ball**) are one exercise; youth, adult, week, light-day and no-equipment differences become a **Modify line** (`md`), not a new name. Micro A = Approach Jump (alt + max weeks); Micro B = Approach Jump with Ball + 1-Foot Approach Jump. The adult Achilles rule scales Approach Jump to sub-max; the monthly check replaces Approach Jump. **Built 18 Dec 2026:** names and o-codes in the tables below are pre-merge history; spec 07 §3 (names) and §4 (approach rows) plus `data.js` are the reference.

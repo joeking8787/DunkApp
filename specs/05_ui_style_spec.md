@@ -1,5 +1,7 @@
 # Spec 05: UI Style (Black & Gold), Exercise Art, Demo Video Register
 
+> **Amended by spec 12 (21 Dec 2026, approved, not built): core movements.** Exercises are grouped as 10 movements + the Jump Test with variants under one record; art and demo rows for Swing, Dead Bug, Single-Leg Good Morning and Hanging Knee Raise retire; Player shows movement + variant. See `12_core_movements.md`.
+
 > **Amended by spec 09 (18 Dec 2026): no form-only drills.** Plant-Position Iso, Drop to Stick and In-Place Snap-Down to Stick are retired; every skill rep is the whole jump (see `09_no_form_only_drills.md`).
 
 **Status:** Approved, 17 Dec 2026 (D1–D5 accepted; offline §8 added).

@@ -24,6 +24,7 @@ change the spec first (and get approval), then the code.**
 | `specs/09_no_form_only_drills.md` | **No form-only drills** (constraints-led): every skill rep is the whole jump; position holds, landing-only drills and form drills retired; capacity work stays | Approved · implemented |
 | `specs/10_today_plan_split.md` | **Today vs Plan**: nav Today · Plan · Videos · Me; one-screen Today (gear, moves, minutes, one button); Plan starts on the active program; Week detail; Me; supersedes spec 05 §3.1/3.3/3.4 | Approved · implemented |
 | `specs/11_today_day_stepper.md` | **Today day stepper**: ‹ › (and swipe) between workout days, TODAY pill back; past = REVIEW, future = planned preview + DO IT TODAY (Start early sheet, Full = logged override) | Approved · implemented |
+| `specs/12_core_movements.md` | **Core movements**: 10 movements + Jump Test, variants (`mv`/`vr`) under one log record; Swing and Dead Bug retired; strength sets raised; evidence in `docs/program-review.md`; amends 02–08 | Approved · not built |
 
 `ARCHITECTURE.md` describes the **current** code. Where it differs from the specs, the specs describe the target.
 UX design canvas (screens + style tile): https://claude.ai/artifact/USwhaMpvjUQi6983EhpmP1
