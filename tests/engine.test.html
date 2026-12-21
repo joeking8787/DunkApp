@@ -551,10 +551,15 @@
   hv = html(V.viewHome);
   t("holds week: Today shows the Holds workout", /holds only/.test(hv) && /P2-W1-Holds/.test(hv), hv.slice(0, 200));
   // Today card override + Holds player data
-  p2({ games: [], gameDates: [addD(td, 2)], practices: [] }, { started: true, weekStart: addD(td, -((new Date(td + "T12:00").getDay() + 6) % 7)) });
+  // Micro A (FULL) pinned to today's weekday, game in 2 days → today is G−2 (MOD) on every weekday. Unpinned, Micro A sits on
+  // its Tue slot, so on Mon–Wed today is a rest day with no workout to override (the test used to fail on those days).
+  const tdDay = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][new Date(td + "T12:00").getDay()];
+  p2({ games: [], gameDates: [addD(td, 2)], practices: [] }, { started: true, weekStart: addD(td, -((new Date(td + "T12:00").getDay() + 6) % 7)), overrides: { "P2-W1-Micro_A": tdDay } });
+  const scR = D.rollPlan().find((r) => r.sid === "P2-W1-Micro_A");
+  t("override fixture: Micro A placed today, scaled to MOD", scR && scR.eff === td && D.ceilOf(scR.sid) === "MOD", scR);
   hv = html(V.viewHome);
   t("scaled session today offers 'Do full session anyway'", /Do full session anyway/.test(hv), hv.slice(0, 300));
-  t("override sheet asks once", /Load warning/.test(html(() => V.overrideSheet(D.rollPlan()[0].sid))));
+  t("override sheet asks once", /Load warning/.test(html(() => V.overrideSheet("P2-W1-Micro_A"))));
   t("Holds runtime session resolves (3 ISO holds)", D.runDef("P2-W3-Holds").ex.length === 3 && D.runDef("P2-W3-Holds").ex.every((e) => e.lc === "ISO" && !e.c));
   fresh({ started: true });
   sv = html(V.viewSettings);
