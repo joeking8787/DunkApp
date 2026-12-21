@@ -1,6 +1,6 @@
 # 12 · Core Movements: 10 + 1, Variants Under One Record
 
-**Status:** Approved by owner 21 Dec 2026 ("Approve and update specs") · **not built**.
+**Status:** Approved by owner 21 Dec 2026 ("Approve and update specs") · **implemented 21 Dec 2026** (build record §10).
 **Source:** `docs/program-review.md` (evidence review, 21 Dec 2026): inventory, determinant mapping, evidence table, verdicts and volume tables. This spec keeps only what the build needs; the review holds the reasoning and citations.
 **Amends:** 02, 03, 04 (session tables: Swing and Dead Bug removed, strength sets raised), 05 (art and demo rows for retired names), 06 (§2 rows; Reed citation), 07 (§3 catalogue), 08 (Library entries).
 Where those specs name an exercise in the left column of §3, read the right column.
@@ -158,3 +158,19 @@ Commits name this spec (e.g. `spec12 §5.3: logMeta`).
 - **Open D6:** one-time youth prompt to get technique checked by a coach or physio (review Q6). Recommendation: yes (copy only).
 - **Open D7:** verify the six unverified spec 06 references (Byrne, Cormie, Alfredson, Beyer, Rio, Hewett) before release.
 - **Open D8:** professional review of youth doses (spec 06 §6), still the most important open item.
+
+## 10. Build record (21 Dec 2026)
+
+Built as specified, with these as-built notes:
+
+- **Count:** the §3 catalogue has **11 movements + Jump Test** (the title's "10 + 1" counted Single-Leg Squat under Squat). `MOVES` follows the table.
+- **Same movement twice in a session:** Block 1 Wed Wk 1–4 runs Approach Jump `std` and `ball` in one session, so the §8 rule is applied as "no two rows with the same `mv` **and** `vr`" (per profile and odd/even week).
+- **Extra Library-only variant:** `hinge.slrdl` (Single-Leg RDL) keeps its existing clip under Hinge next to `rdl`.
+- **Max Touch:** `approach.max` has no clip of its own and shows the `std` demo; ball max rows keep `vr: "ball"`.
+- **Step-Down quality:** the step-down rows now carry Engine (the movement's quality), not Shock Absorbers.
+- **Backfill (§5.5):** runs lazily inside `historyOf(mv)` (it needs the profile/allowance layering, which `normalize()` cannot call), then freezes like any stamp. `logMeta` also covers a monthly check or carried test that ran in a session.
+- **Fix found while building:** Block 1 Wed Hinge had `r: 0` without a superset partner; now `r: 90`.
+- **Minutes:** Block 1 Mon Wk 3–4 23 (adult 26); Micro A 16 (adult 18); Micro B 11 (adult 13).
+- **Removed constants:** `DEMO_MATCH`, `LIB`, `TODAY_N` (replaced by `MOVES`); `BW_MATCH` is `["mv:vr", BW_MAP key]`.
+- **Tests:** data 44/44, css 293/293, engine 360/361; the one failure ("scaled session today offers 'Do full session anyway'") also fails on the pre-build commit and depends on today's date, so it is outside this spec. Screen checks (`tools/screens.js`, incl. offline) all pass.
+
