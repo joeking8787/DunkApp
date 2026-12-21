@@ -225,6 +225,8 @@ the best-touch input, superset logic, prescribed rests, saved sets and session I
 
 ### 3.7 Video-first Player (18 Dec 2026) · **Requested by the owner, implemented 18 Dec 2026**
 
+> **Amended by spec 12 (21 Dec 2026):** workout mode replaces the layout below (9:16 slot for Shorts, set rows, timer strip, How to do it collapsed, `Complete Set n`).
+
 **Why.** Teenagers do not learn a movement from a name and a 1-rep guide; they copy what they see. The demo video becomes part of the
 Player instead of a pill that opens a sheet.
 
