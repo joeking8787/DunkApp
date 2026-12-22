@@ -1,4 +1,4 @@
-// Screen checks for spec 10 (Today · Plan · Week · Me) at 390×844.
+// Screen checks for spec 10 (Today · Plan · Week · Me) at 390×844, and spec 12 (workout mode) on the Fold cover screen.
 // Usage: node tools/screens.js   (serves the repo root on port 8766 itself; exits 1 on any failure)
 const { spawn } = require("child_process");
 const path = require("path");
@@ -26,8 +26,8 @@ async function waitForServer(url, tries = 50) {
 }
 
 // A fresh athlete onboarded through the welcome sheet; the clock fixed to `date` 09:00.
-async function athlete(browser, profile, track, date = MON) {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+async function athlete(browser, profile, track, date = MON, viewport = { width: 390, height: 844 }) {
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
   page.setDefaultTimeout(4000);
   page.on("pageerror", (e) => check("no page error", false, e.message));
@@ -281,6 +281,54 @@ async function meChecks(browser) {
   await ctx.close();
 }
 
+// spec 12: workout mode at the Fold7 cover screen (344×882 CSS px ≈ 904×2316 physical) and a normal phone.
+async function playerChecks(browser, vp) {
+  const tag = vp.width + "×" + vp.height;
+  const { ctx, page } = await athlete(browser, "youth", "basic", MON, vp);
+  const M = "P1-W1-Mon";
+  await page.evaluate(([M, d]) => {
+    const D = window.__dunk, S = D.getState();
+    S.pain[M] = { v: 0, d };
+    D.setState(S);
+    const ix = D.runDef(M).ex.findIndex((e) => e.o === "AJ");
+    D.ui.pl = { sid: M, idx: ix, fin: false };
+    D.ui.view = "player";
+    D.render();
+  }, [M, MON]);
+  const box = (sel) => page.evaluate((sel) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return { t: r.top, b: r.bottom, h: r.height, w: r.width }; }, sel);
+  const label = () => page.evaluate(() => document.querySelector("#plBar .bar-p").textContent);
+  const setsDone = () => page.evaluate((M) => ((window.__dunk.getState().sets[M] || {}).AJ || []).filter(Boolean).length, M);
+  check(tag + " player: page does not scroll", await page.evaluate((h) => document.scrollingElement.scrollHeight <= h, vp.height));
+  const v = await box("#pv .yt-wrap");
+  const minH = vp.height >= 880 ? 400 : 360; // spec 12 §2.3: min(52dvh, 100dvh − 480px); the old 16:9 slot was 176–219px
+  check(tag + " player: Short slot is 9:16 and ≥ " + minH + "px tall", v && v.h >= minH && Math.abs(v.w / v.h - 9 / 16) < 0.02, v);
+  const bt = await box("#plBar .bar-p");
+  check(tag + " player: button ≥ 48px and on screen", bt && bt.h >= 48 && bt.b <= vp.height, bt);
+  const sc = await box(".pl-scroll");
+  check(tag + " player: set rows visible above the button", sc && sc.h >= 100 && sc.b <= bt.t, sc);
+  check(tag + " player: label Complete Set 1", (await label()) === "Complete Set 1", await label());
+  await page.evaluate(() => { const b = () => document.querySelector("#plBar .bar-p"); b().click(); b().click(); });
+  check(tag + " player: double tap logs one set", (await setsDone()) === 1, await setsDone());
+  check(tag + " player: label Complete Set 2 + rest strip", (await label()) === "Complete Set 2" && (await page.locator("#tmr").count()) === 1, await label());
+  check(tag + " player: still no page scroll while resting", await page.evaluate((h) => document.scrollingElement.scrollHeight <= h, vp.height));
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + "/player_" + tag + "_rest.png" });
+  await page.locator('#toast [data-act="plundo"]').click();
+  check(tag + " player: Undo clears the set and the rest", (await setsDone()) === 0 && (await label()) === "Complete Set 1" && (await page.locator("#tmr").count()) === 0);
+  await page.evaluate(() => (document.querySelector("#pv iframe").__mark = 1));
+  await page.locator(".pl-exp").click();
+  const fv = await box("#pv");
+  check(tag + " player: Expand fills the screen, same iframe", fv && fv.h >= vp.height - 1 && (await page.evaluate(() => document.querySelector("#pv iframe").__mark === 1)), fv);
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + "/player_" + tag + "_full.png" });
+  await page.locator(".pv-x").click();
+  check(tag + " player: close returns", (await page.locator("#pv.pv-full").count()) === 0 && (await page.evaluate(() => document.querySelector("#pv iframe").__mark === 1)));
+  check(tag + " player: How to do it collapsed", (await page.locator(".how-b").count()) === 0);
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + "/player_" + tag + ".png" });
+  await page.locator(".how-t").click();
+  check(tag + " player: How to do it opens inline, page still fixed", (await page.locator(".how-b").count()) === 1 && (await page.evaluate((h) => document.scrollingElement.scrollHeight <= h, vp.height)));
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + "/player_" + tag + "_how.png" });
+  await ctx.close();
+}
+
 // spec 10 §11: the new screens open with the network off (service worker cache, no ?test).
 async function offlineChecks(browser) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
@@ -322,6 +370,8 @@ async function offlineChecks(browser) {
     await weekChecks(browser);
     await meChecks(browser);
     await libWeekCheck(browser);
+    await playerChecks(browser, { width: 344, height: 882 });
+    await playerChecks(browser, { width: 390, height: 844 });
     await offlineChecks(browser);
     await browser.close();
   } catch (e) {

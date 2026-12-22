@@ -1,5 +1,7 @@
 # 08 · Video Library
 
+> **Amended by spec 13 (21 Dec 2026, implemented): core movements.** Exercises are grouped as 11 movements + the Jump Test with variants under one record; the Library lists 11 movements + the Jump Test, each with variant chips; `LIB` folds into `MOVES`; Swing, Dead Bug, Single-Leg Good Morning and Hanging Knee Raise retire. See `13_core_movements.md`.
+
 > **Amended by spec 09 (18 Dec 2026): no form-only drills.** Plant-Position Iso, Drop to Stick and In-Place Snap-Down to Stick are retired; every skill rep is the whole jump (see `09_no_form_only_drills.md`).
 
 **Status:** Draft 18 Dec 2026 · **approved by owner 18 Dec 2026** ("Approve all proposals as written, build it"): D1–D9 as proposed · **built 18 Dec 2026** (§13 build record).

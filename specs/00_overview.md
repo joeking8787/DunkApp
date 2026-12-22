@@ -64,10 +64,10 @@ Each exercise carries one quality tag (`ql`), not each superset.
 
 - **Exercise fields:** `ql` quality · `mp` mechanical problems solved · `lc` load class · `pre`/`iso` scaled variants ·
   `pf` profile overrides · `spd` uses speed stage · `ball` · `foot` "1"/"2" · `sl` single-leg contacts · `max` + `mx` gated max version ·
-  `touch` logs best touch · `md` Modify line (spec 07) · `off` drops a row for a profile · `dm` demo id override · `test` renders the test form · `wk` week overrides · `alt` odd/even-week alternation (Phase 2) · `gate`.
+  `touch` logs best touch · `mv`/`vr` movement + variant (spec 13) · `md` Modify line (spec 07) · `off` drops a row for a profile · `dm` demo id override · `test` renders the test form · `wk` week overrides · `alt` odd/even-week alternation (Phase 2) · `gate`.
 - **Session fields:** `title` (day job), `theme` (week name), `stageCap`.
 - **State (inside the existing JSON):** `settings.profile` (`youth`|`adult`, default youth), `settings.games` / `gameDates` / `noGame`,
-  `settings.practices` / `practiceDates` / `noPractice`, `stage`, `clean`, `ran` (engine ceiling a session started at), `tests`, `touches`, `overrideLog`, pain `loc`
+  `settings.practices` / `practiceDates` / `noPractice`, `stage`, `clean`, `ran` (engine ceiling a session started at), `tests`, `touches`, `overrideLog`, `logMeta` (spec 13), `lastKg` keyed `mv:vr`, pain `loc`
   (Knee bump · Heel · Achilles · Other).
 - **Remove** the old max hook (`week >= 7 && ex.o === "2A"`); `MAXJ` becomes copy text only.
 - **No migration:** the app is unreleased, so program data can be rewritten freely within §5.
@@ -85,11 +85,13 @@ Each exercise carries one quality tag (`ql`), not each superset.
   phase as a next/completed card, then quality meters and the jump card. A week row opens **Week detail** (`ui.view="planweek"`):
   the week's workouts, what it unlocks (`WEEKS[w].unlock`), then "More about this week" (what changes / on court / videos).
 - **Me**: athlete + gear track, who's training, Games & practices, Height tracker, Recovery targets, Program position, History, Backup.
-- **Player (spec 05 §3.6–3.7):** one exercise per screen; **demo video always on screen** under the header (Demo autoplays muted and loops,
-  `Demo | Explainer` switch when an explainer exists, offline → exercise art + Guide); **one primary button** that names the next action (`Set done` · `Start hold` · `Stop` ·
-  `Skip rest` · `Next exercise` · `Finish workout`; locks keep their own labels); workout clock + pause in the header, segmented progress bar
-  (tap or swipe to move); big target as the hero, a countdown ring only while holding or resting; rest is automatic and prescribed
-  (Skip / +15s only, no rest picker); "On court" line and Skip exercise live in the Guide sheet; progression tap after Approach Jump (spec 07, `gate: "aj"`);
+- **Player (spec 05 §3.6–3.7, amended by spec 12 workout mode):** one exercise per screen, fixed to one screen (only the set list scrolls);
+  header = exit · exercise name · clock/pause, then "Exercise n of N" + segmented progress (tap or swipe to move); **demo video always on screen**
+  (9:16 slot for Shorts, 16:9 otherwise; Demo autoplays muted, loops, no YouTube controls; `Demo | Explainer` switch; Expand = our own full-screen
+  overlay, same iframe; offline → exercise art); one-line cue; **How to do it ▾** collapsed (Modify lines, guide, On court, Skip exercise);
+  **set rows** (done ✓ tap to undo · current gold with kg input · upcoming); **one 64px primary button** (`Complete Set n` · `Start hold · Set n` · `Stop` ·
+  `Next exercise` · `Finish workout`; locks keep their own labels); rest is automatic and prescribed and **never blocks** (timer strip with −15 · +15 · Skip;
+  holds show in the same strip); 600 ms tap guard + 5 s Undo toast; progression tap after Approach Jump (spec 07, `gate: "aj"`);
   best-touch input after Max Touch; screen wake lock + vibration where supported.
 - **Visual direction:** dark, black + translucent glass + gold trim. Inspired by the look of a premium basketball academy app,
   with no third-party names or logos.
