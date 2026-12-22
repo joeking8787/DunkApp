@@ -640,7 +640,7 @@
   }
   function profileCard() {
     const tb = (t) =>
-      `<button data-act="settrack" data-t="${t}" class="w-full rounded-xl border px-3 py-2 mb-2 font-semibold ${P.track === t ? "bg-gold text-ink border-gold" : "bg-ink border-trim"}" style="text-align:left;min-height:48px">${esc(TRACKS[t])}${P.track === t ? " " + ic("check", 14) : ""}</button>`;
+      `<button data-act="settrack" data-t="${t}" class="w-full rounded-xl border px-3 py-2 mb-2 font-semibold ${P.track === t ? "opt-on" : "bg-ink border-trim"}" style="text-align:left;min-height:48px">${esc(TRACKS[t])}${P.track === t ? " " + ic("check", 14) : ""}</button>`;
     return `<section class="rounded-2xl bg-glass border border-trim p-3 mb-3"><h2 class="font-bold mb-2">Athlete name &amp; gear track</h2><div class="flex gap-2"><input id="setName" type="text" maxlength="20" autocomplete="off" autocapitalize="words" value="${esc(P.name)}" placeholder="First name" class="min-w-0 flex-1 rounded-xl bg-ink border border-trim px-3 font-semibold" style="height:48px"><button data-act="rename" class="rounded-xl bg-gold text-ink font-bold px-4">Save</button></div><div class="mt-3">${tb("basic")}${tb("advanced")}</div><p class="text-xs text-ash">Renaming keeps your progress. Each gear track saves its own sets, weights and pain scores.</p></section>`;
   }
 
@@ -2830,7 +2830,7 @@
 
   /* ---------- SETTINGS ---------- */
   const profBtn = (act, p, on, sub) =>
-    `<button data-act="${act}" data-p="${p}" class="w-full rounded-xl border px-3 py-2 ${on ? "bg-gold text-ink border-gold" : "bg-ink border-trim"}" style="text-align:left;min-height:48px"><div class="font-bold">${p === "adult" ? "Adult / Masters" : "Youth (growing)"}${on ? " " + ic("check", 14) : ""}</div><div class="text-xs ${on ? "text-ink" : "text-ash"}">${sub}</div></button>`;
+    `<button data-act="${act}" data-p="${p}" class="w-full rounded-xl border px-3 py-2 ${on ? "opt-on" : "bg-ink border-trim"}" style="text-align:left;min-height:48px"><div class="font-bold">${p === "adult" ? "Adult / Masters" : "Youth (growing)"}${on ? " " + ic("check", 14) : ""}</div><div class="text-xs ${on ? "text-bone2" : "text-ash"}">${sub}</div></button>`;
   // Me (spec 10 §9): who's training, then the games summary card.
   function whoCard() {
     return `<section class="rounded-2xl bg-glass border border-trim p-3 mb-3"><h2 class="font-bold mb-2">Who's training?</h2><div class="grid grid-cols-2 gap-2">${profBtn("setprof", "youth", prof() === "youth", "≈13, still growing")}${profBtn("setprof", "adult", prof() === "adult", "Plays weekly games")}</div>${S.phase === "Phase 1" ? `<button data-act="season" class="mt-2 w-full rounded-xl bg-glass2 border border-trim font-semibold" style="min-height:44px">Season started early → switch to in-season now</button>` : ""}</section>`;
@@ -3131,7 +3131,7 @@
       return `<button ${past ? "disabled" : ""} data-act="gameday" data-dt="${dt}" class="rounded-xl border flex flex-col items-center justify-center ${g ? "bg-gold text-ink border-gold" : dt === t ? "border-gold bg-ink" : "border-trim bg-ink"} ${past ? "opacity-30" : ""}" style="min-height:52px"><span class="text-[10px]">${DAYS[k % 7]}</span><span class="text-lg font-extrabold leading-none">${parse(dt).getDate()}</span><span class="text-[9px] leading-tight h-3">${g ? lbl : bye ? "Bye" : other ? (G ? "Prac" : "Game") : ""}</span></button>`;
     }).join("");
     const seg = (k, l) =>
-      `<button data-act="evkind" data-k="${k}" class="flex-1 rounded-lg font-semibold ${kind === k ? "bg-gold text-ink" : "text-bone2"}" style="min-height:36px">${l}</button>`;
+      `<button data-act="evkind" data-k="${k}" class="flex-1 rounded-lg font-semibold ${kind === k ? "opt-on" : "text-bone2"}" style="min-height:36px">${l}</button>`;
     return `<div class="flex items-center justify-between mb-2"><h2 class="text-lg font-extrabold">Games &amp; practices</h2><button data-act="close" class="sh-x" aria-label="Close">${ic("close", 20)}</button></div><div class="flex gap-1 p-1 rounded-xl bg-ink mb-3">${seg("game", "Games")}${seg("practice", "Practices")}</div><p class="text-sm text-ash mb-2">${lbl}s every week</p><div class="grid grid-cols-7 gap-1.5 mb-3">${wk}</div><p class="text-sm text-ash mb-2">Tap a day to add a one-off ${lbl.toLowerCase()} or a bye</p><div class="grid grid-cols-7 gap-1.5">${grid}</div><p class="text-xs text-ash mt-3">${G ? "Your sessions move and scale around games: nothing heavy the day before or after." : "Practice days only take a short primer before practice; the day after stays moderate."}</p><button data-act="close" class="cta mt-3">Done</button>`;
   }
   function showMove() {
@@ -3148,7 +3148,7 @@
       mon = mondayOf(today()),
       nxt = addDays(mon, 7);
     const tb = (t, d) =>
-      `<button data-act="weltrack" data-t="${t}" class="w-full rounded-xl border px-3 py-2 mb-2 ${w.track === t ? "bg-gold text-ink border-gold" : "bg-ink border-trim"}" style="text-align:left;min-height:56px"><div class="font-bold">${esc(TRACKS[t])}</div><div class="text-xs ${w.track === t ? "text-ink" : "text-ash"}">${d}</div></button>`;
+      `<button data-act="weltrack" data-t="${t}" class="w-full rounded-xl border px-3 py-2 mb-2 ${w.track === t ? "opt-on" : "bg-ink border-trim"}" style="text-align:left;min-height:56px"><div class="font-bold">${esc(TRACKS[t])}</div><div class="text-xs ${w.track === t ? "text-bone2" : "text-ash"}">${d}</div></button>`;
     openSheet(
       `<div class="text-center"><div class="big-ic">${ic("ball", 48)}</div><h2 id="welHey" class="text-2xl font-extrabold">Hey ${esc(nm || "there")}!</h2><p class="text-bone2 mt-1 mb-4">Let’s set up your dunk plan.</p></div>` +
         `<div class="text-sm font-semibold text-bone2 mb-2">Enter your first name</div><input id="welName" type="text" maxlength="20" autocomplete="off" autocapitalize="words" placeholder="First name" value="${esc(w.name)}" class="w-full rounded-xl bg-ink border border-trim px-3 font-semibold" style="height:48px">` +

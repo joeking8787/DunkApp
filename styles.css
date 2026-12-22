@@ -3765,3 +3765,23 @@ body.pv-open #plBar {
   color: var(--gold-hi);
   font-weight: 700;
 }
+
+/* spec14 §2: one gold fill per screen. A gold fill means "do this next"; a selected option is
+   an outline, a faint wash and a tick, so it never looks like the next action. */
+.opt-on {
+  background: rgb(var(--gold-rgb) / 0.12);
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold) inset;
+  color: var(--bone);
+}
+.opt-on .ic { color: var(--gold-hi); }
+.pbtn-on,
+.pv-tab-on,
+.lib-chip-on {
+  background: rgb(var(--gold-rgb) / 0.14);
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold) inset;
+  color: var(--gold-hi);
+}
+.lib-chip-on .ic,
+.lib-chip-on i { color: var(--gold-hi); }
