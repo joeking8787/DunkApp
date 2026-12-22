@@ -9,6 +9,9 @@
 **Builds on:** spec 05 §3.7 (video slot), §7.6 (guide format), §8 (offline) · spec 06 (purpose, P1–P8) · spec 07 (one exercise per movement, Modify lines).
 **Replaces for athletes:** nothing. `tests/videos.html` stays a dev page (§8).
 
+
+> **Amended by spec 15 (22 Dec 2026, implemented): open workouts.** The Library is no longer watch-only: a video page has a `START · <workout>` button that opens the workout on that exercise. See `15_open_workouts.md`.
+
 ---
 
 ## 1. Goal
@@ -50,7 +53,7 @@ so a tag can never drift from what the program actually does.
 | **Where** | Block 1 · Block 2 · In-season · Holds · No-equipment swap · Extra | derived: sessions, `HOLDS`, `MONTHLY_EX`, `BW_MAP`, `PRE_MAP`, `alt` | yes |
 
 Shown on the entry but not filters: **Foot** (1-foot / 2-foot from `foot`), **Profile** ("Adults" when only `pf.adult` names it;
-"Youth version" when a youth Modify line exists), **Gear track** (Advanced / Basic clip), **Pain check** (any `c > 0`), **Explainer** badge.
+"Youth version" when a youth Modify line exists), **Gear track** (Advanced / Basic clip), **Explainer** badge.
 
 A toggle **In my program** (off by default) narrows the list to entries the athlete's profile and gear track actually schedule.
 
@@ -97,7 +100,7 @@ derived. `DEMO_MAP` and `DEMO_MATCH` are unchanged.
 `HOLDS`, `MONTHLY_EX`, `DEMO_MATCH`, using the **same** `demoIds()` the Player uses. Each entry:
 `{ name, ids: [{id, lab}], expl, ql, mp[], type, foot, mg[], eq[], where[], sessions: [{sid, week, title}], mds: [{why, t}], jump, adultOnly, tracks[] }`.
 - `mds` are collected from the rows' `md` with the spec 07 reason labels, **for the athlete's profile and gear track only**
-  (youth sees Youth safety lines, adults see Adult lines), de-duplicated by text.
+  (youth sees Youth lines, adults see Adult lines), de-duplicated by text.
 - Exposed on the `?test` hook as `libIndex` and `libSearch`.
 
 ### 4.4 Per-athlete state
@@ -112,17 +115,17 @@ Where: B1 / B2 = Block 1 / 2, IS = In-season (Micro A/B), H = Holds, M = Monthly
 ### 5.1 Program exercises (22)
 | # | Entry | Clips | Q | Muscle | Equipment | Type · foot | Fixes | Where | Modify lines the athlete may see |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | Approach Jump | Demo + Explainer | B (D4) | quads, glutes, calves | none | Jump · 2 | P1 P2 P3 P4 P5 P6 P8 | B1 B2 IS | Youth safety (Wk 1–2 small jump + stick) · Adult (Achilles ≥ 3 → sub-max) · This week · Light day · Max week (gated) |
-| 2 | Approach Jump with Ball | Demo + Explainer | B | quads, glutes, calves | ball | Jump · 2 | P2 P5 P7 | B1 B2 IS | This week (Wk 1–2 stick) · Light day · Max week |
+| 1 | Approach Jump | Demo + Explainer | B (D4) | quads, glutes, calves | none | Jump · 2 | P1 P2 P3 P4 P5 P6 P8 | B1 B2 IS | Youth (Wk 1–2 small jump + stick) · This week · Max week |
+| 2 | Approach Jump with Ball | Demo + Explainer | B | quads, glutes, calves | ball | Jump · 2 | P2 P5 P7 | B1 B2 IS | This week (Wk 1–2 stick) · Max week |
 | 3 | 1-Foot Approach Jump | Demo + Explainer | B | glutes, quads, calves | none | Jump · 1 | P1 P3 P6 P8 | B2 IS | Light day |
 | 4 | 1-Foot Gather Layup Jump | Demo + Explainer | B | glutes, quads, calves | ball | Jump · 1 | P6 P7 P8 | B2 | – |
 | 5 | Jump-and-Reach Test | Demo + Explainer | B | quads, glutes, calves | wall | Test · 2 | – | B1 (Wk 1, 4) B2 (Wk 8) M | Adult (tests on Wed) |
-| 6 | Pogo Hops | Demo | B | calves | none | Jump · 2/1 | P5 P6 | B1 B2 IS | Youth safety / Wk 1–4 (low hops) · Block 2 (one leg) · Light day |
-| 7 | Rebound Jump | Demo | B | quads, glutes, calves | step | Jump · 2 | P2 P5 | B2 | Youth safety (20 cm) · Adult (30 cm) |
-| 8 | Drop to Stick | Demo | A | quads, glutes | step | Jump · 2 | P2 | B1 B2 | Youth safety (20 cm max) · Adult · No equipment → *Snap-Down to Stick* |
+| 6 | Pogo Hops | Demo | B | calves | none | Jump · 2/1 | P5 P6 | B1 B2 IS | Youth / Wk 1–4 (low hops) · Block 2 (one leg) |
+| 7 | Rebound Jump | Demo | B | quads, glutes, calves | step | Jump · 2 | P2 P5 | B2 | Youth (20 cm) · Adult (30 cm) |
+| 8 | Drop to Stick | Demo | A | quads, glutes | step | Jump · 2 | P2 | B1 B2 | Youth (20 cm max) · Adult · No equipment → *Snap-Down to Stick* |
 | 9 | Lateral Bound to Stick | Demo | A | glutes, quads, calves | none | Jump · 1 | P2 P6 | B2 | – |
 | 10 | Slow Eccentric Step-Down | Demo | A | quads, glutes | step | Strength | P2 | B1 | Adult |
-| 11 | Plant-Position Iso | Demo | A | quads, glutes | none (Block 2: db) | Hold | P3 P4 | B1 B2 H | Block 2 (add dumbbells or backpack) · Light day (instead of jumping) |
+| 11 | Plant-Position Iso | Demo | A | quads, glutes | none (Block 2: db) | Hold | P3 P4 | B1 B2 H | Block 2 (add dumbbells or backpack) (instead of jumping) |
 | 12 | Wall Sit | Demo | A | quads | wall | Hold | P4 | B1 B2 H | Progression (one leg) |
 | 13 | Bent-Knee Calf Hold | Demo | A | calves | wall | Hold | – | B1 B2 IS H | Light day (instead of calf raises) |
 | 14 | Heavy Slow Calf Raise | Demo | A | calves | step, db | Strength | – | B1 B2 IS | **Adults only** (youth do the Calf Hold) |
@@ -139,8 +142,8 @@ Where: B1 / B2 = Block 1 / 2, IS = In-season (Micro A/B), H = Holds, M = Monthly
 | # | Entry | Swap for | Q | Muscle | Equipment | Type | Fixes | Note |
 |---|---|---|---|---|---|---|---|---|
 | 23 | Glute Bridge March | Deadlift | E | glutes, hams, core | none | Strength | P5 | |
-| 24 | Broad Jump to Stick | Swing | B | quads, glutes, calves | none | Jump · 2 | P2 P5 | Pain check applies (`c > 0`) |
-| 25 | Snap-Down to Stick | Drop to Stick | A | quads, glutes | none | Jump · 2 | P2 | Pain check applies |
+| 24 | Broad Jump to Stick | Swing | B | quads, glutes, calves | none | Jump · 2 | P2 P5 | Jump (`c > 0`) |
+| 25 | Snap-Down to Stick | Drop to Stick | A | quads, glutes | none | Jump · 2 | P2 | Jump |
 | 26 | Tall-Kneeling Press-Out | Band Pallof Press Hold | C | core | none | Hold | – | |
 | 27 | Single-Leg Good Morning | (RDL: no program row today) | E | hams, glutes | none | Strength | P5 | Unreachable in the program today → shown as Extra (D2) |
 
@@ -185,15 +188,11 @@ Where: B1 / B2 = Block 1 / 2, IS = In-season (Micro A/B), H = Holds, M = Monthly
 | Single-Leg RDL | One-leg hinge for hamstrings and balance. |
 | Hanging Knee Raise | Lower-abs strength from a hanging position. |
 
-## 6. Safety
+## 6. Starting from a video, and copy
 
-- **Watch only.** The Library has no Start, Begin, log, kg input or progression tap. Work starts only from Home or the Program Map,
-  so the pain check, Amber/Red scaling, growth deload, speed stages and the Max Touch / test gates cannot be bypassed from here.
-- **Pain check note** on every entry with a jump (`c > 0`): "In a workout, the pain check comes first."
-- **Pain Red:** jump entries show a red banner with words, "Pain Red · no jumping until a physio clears you. Watch only." The video still plays.
-- **Max week** Modify line always carries its gate: "Unlocks with Stage 5, Green pain, no growth deload, on a full day."
+- **Start:** a video page opens the next workout that has this exercise, on this exercise (spec 15 §4).
 - **Youth:** adult-only entries (Heavy Slow Calf Raise) show an **Adults** chip and the line "Youth: do the Bent-Knee Calf Hold instead."
-- Copy never promises a dunk or height gains (CLAUDE.md §1).
+- Copy never promises a dunk or height gains.
 
 ## 7. Screens (390×844, spec 05 tokens)
 
@@ -231,7 +230,7 @@ each value a chip with its count. OR within a group, AND across groups. Footer b
 6. **Works** (muscle chips) · **Fixes** (P chips; tap shows the one-line meaning from `MP`).
 7. **In your program**: rows "Week 3 · Wed · Approach Day" (max 6, then "+ n more"); tap opens that week's sheet on the Program Map.
    Extras: "Not in your program right now." Swaps: "Used instead of Deadlift in Bodyweight mode."
-8. Safety lines from §6 where they apply.
+8. The start button and copy from §6.
 
 ## 8. Links to and from the Library
 
@@ -281,13 +280,13 @@ each value a chip with its count. OR within a group, AND across groups. Footer b
 
 **`tests/engine.test.html`**
 - `libIndex()` returns 30 entries; every entry has a quality, a type, ≥ 1 muscle, and at least one id.
-- Youth: Approach Jump shows a Youth safety Modify line and no Adult line; adult: the reverse. Heavy Slow Calf Raise is `adultOnly`.
+- Youth: Approach Jump shows a Youth Modify line and no Adult line; adult: the reverse. Heavy Slow Calf Raise is `adultOnly`.
 - Jump entries (`c > 0`) have `jump: true`; Test is excluded from Fixes.
 - `libSearch("plant")` finds Approach Jump (alias); `libSearch("bulgarian")` finds Split Squat; quality Engine + equipment Dumbbell on Basic
   returns Goblet Squat, Deadlift, Split Squat, Swing.
 - Deadlift on Basic selects the Dumbbell clip first.
 
-**Manual (390 px, network on and off):** list, search, filter sheet, detail with Explainer switch, offline slot, Pain Red banner,
+**Manual (390 px, network on and off):** list, search, filter sheet, detail with Explainer switch, offline slot, start button,
 links from Program Map and week sheet, Player unchanged.
 
 ## 12. Decisions (approved 18 Dec 2026: every proposal as written)
@@ -300,7 +299,7 @@ links from Program Map and week sheet, Player unchanged.
 | D4 | Approach Jump carries two qualities (Absorbers on B1 Brake Day, Bounce elsewhere) | All rows **Bounce**: one quality per exercise. |
 | D5 | Equipment vocabulary | Owner's list + **Pull-up bar** (Hanging Knee Raise only). No "hoop": a reach target is optional. |
 | D6 | Favourites / "watched" | Not in v1. If wanted: `S.lib.fav` inside the state JSON. |
-| D7 | Youth see adult-only entries | Yes, with an **Adults** chip and the youth alternative (watch-only, no risk). |
+| D7 | Youth see adult-only entries | Yes, with an **Adults** chip and the youth alternative. |
 | D8 | Muscle groups | Five: Calves & Achilles · Quads & knees · Glutes & hips · Hamstrings · Core. |
 | D9 | Per-athlete Modify lines | Show only the athlete's profile and gear track; no "show all versions" toggle. |
 
@@ -310,9 +309,6 @@ Built in commits `spec08 §4` … `spec08 §9`. Where the build differs from the
   So **Tall-Kneeling Press-Out** is Strength (reps), not Hold as §5.2 said; Dead Bug, Glute Bridge March and the extras are Strength.
 - **Entry keys are the program's names** (e.g. *Slow Eccentric Step-Down (15-20 cm)*, *Bent-Knee Single-Leg Calf Isometric*,
   *Pallof Press Isometric Hold*, *Explosive Broad Jump to Stick*); the list shows them without the bracket part, as the Player does.
-- **Adult Approach Jump line:** the Achilles sub-max rule is runtime logic, not a data `md`, so the Library adds it for adults as
-  *Modify · Adult: Instead of a hard drive, a smooth jump at about 80% if your Achilles is stiff (3+).*
-- **Light-day lines** come from each row's `pre`/`iso` variant, so Approach Jump can show two (Primer ~70 %, sub-max ~80 %).
 - **Plant-Position Iso** equipment is "No equipment" (Block 2 dumbbells are a Modify line), as in §5.1.
 - **Links (§8):** the Guide sheet only opens inside the Player today, so its "Open in Video Library" link shows only when no workout is
   running; the finish screen lists the session's exercises under "Watch again". Quality meters on the Program Map are buttons.
@@ -320,5 +316,5 @@ Built in commits `spec08 §4` … `spec08 §9`. Where the build differs from the
 - `tests/videos.html`: each card shows its Library entry and tags; the stale "3-Step Approach Max Jump" reference (spec 07 dropped it) is gone.
 - Tests: `data.test.html` 39/39 (9 new: Library entry per name, entry is program or extra, demo ownership, explainers, ids resolve,
   tag values, one quality per exercise, BW swap ql/mp, MP labels); `engine.test.html` 278/278 (30 new: index, Modify lines per profile,
-  clips per track, search, filters, list/sheet/detail render, watch-only, Pain Red banner, offline, adult-only note).
+  clips per track, search, filters, list/sheet/detail render, offline, adult-only note).
   Checked at 375 px: list, search typing, filter sheet, detail (Approach Jump, Deadlift clip switch), Program Map meters, week-sheet link.

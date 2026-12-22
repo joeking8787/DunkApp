@@ -1,7 +1,9 @@
-# 11 · Today Day Stepper: Look Back, Look Ahead, Start Early
+# 11 · Today Day Stepper: Look Back, Look Ahead, Start Any Day
 
 **Status:** Approved by the owner 19 Dec 2026 (design and the start-early question answered in chat; "Do not ask me to approve. Just get it done."). · built 19 Dec 2026
 **Amends:** spec 10 §6.1 item 1 (header row) and §6.2 (day states); CLAUDE.md §7 (Today).
+
+> **Amended by spec 15 (22 Dec 2026, implemented): open workouts.** Any day's workout starts from its stop, in full. The Start early sheet, the override and its log, one workout a day and the current-week limit are gone. See `15_open_workouts.md`.
 
 ---
 
@@ -10,7 +12,7 @@
 > "I want the ability to flexibly view 'Previous Workout Days' and 'Next Workout day'."
 > "The 'REST' day is good, but is annoying if I want to simply check ahead or go backwards."
 > "If I'm previewing future workout days or viewing past exercise days, there must be a simple method to 'Go back to TODAY'."
-> Start early: "allow user to just start that exercise early, and allow them to OVERRIDE any safety scaling. An athlete knows their body best."
+> Start early: "allow user to just start that exercise early […]. An athlete knows their body best."
 
 Today keeps its job (spec 10: gear, moves, minutes, one button). This spec adds a way to step through the other workout days
 without leaving Today, and to start an upcoming workout today.
@@ -20,7 +22,7 @@ without leaving Today, and to start an upcoming workout today.
 **Goals**
 1. From Today, step to the previous and next **workout day** in one tap or swipe. Rest days are skipped; today is always a stop.
 2. A past workout shows what was done (`REVIEW`). A future workout shows gear, moves and minutes as planned for that day.
-3. A future workout of the current program week can be started today, and the athlete chooses the full or the lighter version.
+3. Any future workout can be started today, in full.
 4. Whenever the screen shows a day other than today, one tap returns to today.
 
 **Non-goals**
@@ -31,7 +33,6 @@ without leaving Today, and to start an upcoming workout today.
 **Anti-goals**
 - A preview looks like today's workout and gets started by accident.
 - Stepping hides the way back to today.
-- Starting early gets past a rule CLAUDE.md §5 lists as never overridable.
 
 ## 3. Approaches considered
 
@@ -71,30 +72,11 @@ No context line and no "Next:" line. The ribbon shows that session's week.
 ### 5.3 Future stop (`plan`)
 The workout card as the engine plans it **for that day** (`runDef` at the day's placed ceiling), with:
 - eyebrow `PLANNED` and, under the minutes, the ash line `Planned for <weekday> · dates move with games and missed days`.
-- **No gold button.** The footer holds one secondary button (`cta-2`):
-  - `DO IT TODAY` when the session belongs to the current program week, or to the next one once every workout of the current week is done
-    (`canStartEarly`; progression stays earned, weeks are not skipped; starting a next-week workout moves the program on through `advanceTo`);
-  - otherwise no button and the line `Opens in Week n` (or `Opens in Phase 2`).
-  - On a game day (`allowance(today()).lc === "NONE"`) the button is replaced by `Game day today · no training`.
-  - **One workout a day:** when a workout is due today, started today or finished today (`dayBusy`), the line `One workout a day · today's comes first`.
-- An owed jump test (`carryTest`) shows on the first planned FULL workout only, not on every preview.
+- **One gold button**, `LET'S GO`, on every planned day (spec 15); each listed exercise starts the workout there.
+- An owed jump test (`carryTest`) shows on the first planned workout only, not on every preview.
 
-### 5.4 Start early (owner: "allow them to override any safety scaling")
-`DO IT TODAY` compares today's ceiling for the session (`ceilOf(sid, true, true)`) with its full version (`idealOf(sid)`):
-- **Same or higher:** starts the workout (existing `begin` action).
-- **Lower** (today is a lighter day: game tomorrow, after a game, practice, density cap…): opens the **Start early** sheet:
-  `Today is a lighter day` · the reason (`allowance(today()).why`) and the version the engine picked · two buttons
-  `Lighter version` (starts as scaled) and `Full session` (calls `overrideSession(sid)`, then starts). The full choice is an override: it is
-  written to `S.overrideLog`, shows ⚠ on the Plan season map and in Me → History, exactly like "Do full session anyway".
-  Line under the buttons: `Full is logged. Pain checks, the growth deload, tests and Max Touch gates still apply.`
-
-- **Workout yesterday** (48 h spacing, spec 02 §6.10): the same sheet titled `Workout yesterday`, buttons `Not today` / `Full session`; Full logs an
-  override with rule `SPACING`.
-
-**What the override covers:** every load-management scale-down (spec 04 §4.4). **What it does not:** the rules CLAUDE.md §5 and §3 list as never
-overridable: Pain Red, the pain check before jump drills, the growth deload, and the gates on tests and Max Touch; game days stay
-no-training days (spec 04 §4.4: an override never applies on a game day). These protect a growing 12-year-old's tendons and growth plates and
-are safety invariants, not load scaling. Changing them needs its own spec decision (see D3).
+### 5.4 Start early
+Retired by spec 15: starting a planned day is the normal `LET'S GO`, with no sheet, limit or log.
 
 ### 5.5 What doesn't change
 The today stop is spec 10 §6 as built (rest card, game card, Holds, week done, `Next up` link, context line). On the rest and game cards the
@@ -102,7 +84,7 @@ The today stop is spec 10 §6 as built (rest card, game card, Holds, week done, 
 
 ### 5.6 Where `ui.day` is set and cleared
 - `open` (Week detail, Day-by-day, History): an unfinished workout planned after today opens as its planned stop; one finished before today opens
-  as its past stop; anything else keeps `ui.focus` as before. So a future workout never appears as "Today" with a gold `LET'S GO`.
+  as its past stop; anything else keeps `ui.focus` as before. 
 - Cleared by the Today tab, the `TODAY` pill, `begin`, `nextweek` and `season`.
 
 ## 6. Implementation
@@ -110,7 +92,7 @@ The today stop is spec 10 §6 as built (rest card, game card, Holds, week done, 
 1. `dayStops()` pure function + `ui.day` + `dayView()` (resolves `ui.day` to a stop index, falls back to today), exported on `window.__dunk`.
 2. Header row with arrows and the `TODAY` pill; `day` / `day0` actions; dock Today resets `ui.day`; swipe on `.td`.
 3. Past and future stop rendering in `viewHome` (`workoutHTML` gains a mode: `today` | `done` | `plan`).
-4. `DO IT TODAY`, the Start early sheet (`ui.sheet.type = "early"`), `earlygo` action (full → `overrideSession` → begin).
+4. `LET'S GO` on planned stops (`begin`).
 5. CSS block `/* spec11 day stepper */` in `styles.css` with existing tokens; `sw.js` VERSION bump.
 6. Docs: spec 10 note, CLAUDE.md §7 + specs table, `specs/README.md`, ARCHITECTURE.md.
 
@@ -120,24 +102,16 @@ The today stop is spec 10 §6 as built (rest card, game card, Holds, week done, 
 - Fresh athlete, nothing done: `at === 0`, no past stops, future stops in `rollPlan()` order, all `eff > today`.
 - W1 Mon done 3 days ago, today a rest day: one past stop (`P1-W1-Mon`), today stop, future stops start with the next workout.
 - A session due today is not repeated as a future stop; a session done today shown on the today card is not a past stop.
-- Start early on a lighter day: `overrideSession` logs `{ from: <scaled>, to: "FULL" }` and `ceilOf` becomes `FULL`; Red pain still locks jump steps
-  (`exInfo(...).lock === "red"`) after the override; game day: no override.
-- Startable rule: current-week future session → startable; a later-week session → not.
+- Every planned session is startable.
 
-**Screen checks** (390×844): Today shows `‹ ›`; `›` moves to a planned workout with no gold button and the `TODAY` pill; `TODAY` returns; dock Today
-returns; `‹` reaches a done workout with `REVIEW`; no vertical scroll on past/future stops; `DO IT TODAY` with a game tomorrow opens the
-Start early sheet, `Full session` logs an override and opens the Player; offline still works.
+**Screen checks** (390×844): Today shows `‹ ›`; `›` moves to a planned workout with `LET'S GO` and the `TODAY` pill; `TODAY` returns; dock Today
+returns; `‹` reaches a done workout with `REVIEW`; no vertical scroll on past/future stops; `LET'S GO` with a game tomorrow opens the Player; offline still works.
 
 ## 8. Build record (19 Dec 2026)
 
-Built as written. Plan review (fresh reviewer agent, before coding finished) added §5.3 one-workout-a-day, the owed-test rule, the spacing sheet,
-§5.6 and the Holds/rest-day stop rules; all are in the text above.
-- Residual noted by the review: an early start reads today's allowance, so a Max Touch session started early is gated by today's rules
-  (Stage 5, Pain Green, no deload, FULL day, one max a week), not the original day's. Still within the gates.
+Built as written, then simplified by spec 15.
 - Swipe is wired with the Player's thresholds; screen checks drive the arrows, the pill, the dock and the next-workout card (no touch emulation).
-- Code review (fresh reviewer agent) fixes: a workout opened today (sets, a full-session override, or a start-early begin; `startedToday()`)
-  is today's workout wherever it was planned, so it can be resumed from Today and blocks a second early start; `earlyFull` never logs twice for
-  one session and logs the spacing case as "Workout yesterday · 2-day gap → Full"; only Micro A of a Holds week is dropped from the stops;
+- A workout opened today (`startedToday()`) is today's workout wherever it was planned, so it can be resumed from Today;
   `ui.day` resets wherever `ui.focus` does (erase, athlete or track switch, import).
 - Checks: `node tools/run-tests.js`, `node tools/screens.js` (`dayChecks`).
 
@@ -146,6 +120,5 @@ Built as written. Plan review (fresh reviewer agent, before coding finished) add
 | # | Question | Status |
 |---|---|---|
 | D1 | Stops are workout days (rest days skipped), today always a stop | **Made** (owner, 19 Dec 2026) |
-| D2 | Future workouts can be started today, and the athlete can override the lighter version | **Made** (owner, 19 Dec 2026: "An athlete knows their body best.") Logged as an override. |
-| D3 | The owner asked to override "any safety scaling". Pain Red, the pre-jump pain check, the growth deload, test/Max Touch gates and game-day no-training stay non-overridable (CLAUDE.md §5 invariants, spec 04 §4.4). | **Made** (Claude's call, flagged to the owner). Reversing it needs an explicit owner decision recorded here and in CLAUDE.md §3/§5. |
-| D4 | Start early only within the current program week (or the next once the week is done), matching Week detail | **Made** (Claude's call: progression is earned, never scheduled). |
+| D2 | Future workouts can be started today | **Made** (owner, 19 Dec 2026: "An athlete knows their body best.") |
+| D3, D4 | Rules that still held after an override; current week only | **Reversed** by the owner, 22 Dec 2026 (spec 15 D1). |

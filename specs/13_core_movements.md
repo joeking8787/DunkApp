@@ -7,6 +7,9 @@ Where those specs name an exercise in the left column of §3, read the right col
 
 ---
 
+
+> **Amended by spec 15 (22 Dec 2026, implemented): open workouts.** No row carries a pain, growth, day or max condition any more. See `15_open_workouts.md`.
+
 ## 1. Principle
 
 Spec 07 made **one exercise per movement**. This spec goes one level up: a **movement** is the record athletes train, log and track. What used to be separate exercises of the same movement become **variants** (`vr`) of one movement (`mv`):
@@ -15,7 +18,7 @@ Spec 07 made **one exercise per movement**. This spec goes one level up: a **mov
 - a variant can have its own name suffix, demo clip, unit and load column;
 - logs, history, last load and progress live **per movement**, broken down by variant.
 
-Spec 07's Modify lines (`md`) stay: they explain *why* a variant or dose is in effect today (youth safety, light day, no equipment, max week).
+Spec 07's Modify lines (`md`) stay: they explain *why* a variant or dose is in effect today (youth, adult, no equipment, max week).
 
 ## 2. Evidence basis (summary)
 
@@ -34,7 +37,7 @@ Spec 07's Modify lines (`md`) stay: they explain *why* a variant or dose is in e
 
 | `mv` | Movement (athlete name) | Variants (`vr`: label) | Absorbs today's names | Quality |
 |---|---|---|---|---|
-| `approach` | **Approach Jump** | `std`: — · `ball`: with ball · `max`: Max Touch (gated) | Approach Jump · Approach Jump with Ball | Bounce |
+| `approach` | **Approach Jump** | `std`: — · `ball`: with ball · `max`: Max Touch | Approach Jump · Approach Jump with Ball | Bounce |
 | `onefoot` | **1-Foot Approach Jump** | `std`: — · `ball`: layup gather | 1-Foot Approach Jump · 1-Foot Gather Layup Jump | Bounce |
 | `pogo` | **Pogo Hops** | `two`: two feet · `one`: one foot | Pogo Hops | Bounce |
 | `rebound` | **Rebound Jump** | `std`: — (box height is a dose: 20 / 30 cm) | Rebound Jump | Bounce |
@@ -53,11 +56,11 @@ Spec 07's Modify lines (`md`) stay: they explain *why* a variant or dose is in e
 - `n` on a row is no longer free text: the display name is `MOVES[mv].n`, and the Player subtitle is the variant label when it has one ("Hinge · Trap-bar deadlift").
 - `md` keeps its spec 07 format ("Instead of …, …", ≤ 90 chars). A change of `vr` caused by a profile, week, light day or missing gear carries an `md`.
 - Units: a variant may change `u` (`calf.hold` is seconds; `calf.heavy` is reps). A movement's history shows each variant in its own unit.
-- Safety fields are per row, never per movement: `c`, `sl`, `lc`, `pre`, `iso`, `gate`, `max`, `touch`, `test`. Every jump row keeps `c > 0` (pain gate, Amber −50 %, growth deload −35 %, youth single-leg cap).
+- Dose fields are per row, never per movement: `c`, `sl`, `lc`, `pre`, `iso`, `gate`, `max`, `touch`, `test`. Every jump row keeps `c > 0`.
 
 ## 4. Session changes
 
-Session keys, contacts and safety rules are unchanged. Rows are renamed to their §3 movement and variant.
+Session keys and contacts are unchanged. Rows are renamed to their §3 movement and variant.
 
 | Session | Change | Minutes |
 |---|---|---|
@@ -145,7 +148,7 @@ Commits name this spec (e.g. `spec13 §5.3: logMeta`).
 ## 8. Tests
 
 - `data.test.html`: every row has `mv` in `MOVES` and `vr` in `MOVES[mv].vr`; no `n` on rows; no session holds two rows of the same `mv` (except the warm-up Approach Jump before a Jump Test); no Swing, Dead Bug, Good Morning or Hanging Knee Raise anywhere; per-session jump contacts equal the pre-change totals; every jump row `c > 0`; every variant used has a demo; cues < 60 chars; `md` format as spec 07.
-- `engine.test.html`: `historyOf` totals equal the per-session logs; `logMeta` is stamped once and survives a profile or track change; `lastKg` keyed `mv:vr`; backfill resolves `pf.adult` (calf `heavy`) and Micro A `alt.even` (`slsquat`) correctly; pain gate, Amber/deload scaling and Max Touch gates unchanged; override still cannot unlock Max Touch.
+- `engine.test.html`: `historyOf` totals equal the per-session logs; `logMeta` is stamped once and survives a profile or track change; `lastKg` keyed `mv:vr`; backfill resolves `pf.adult` (calf `heavy`) and Micro A `alt.even` (`slsquat`) correctly; 
 - Screens (390 px, network off): Player B1 Wed Wk 2 (Hinge 3 sets, no Dead Bug), B2 Wed Wk 6 (Squat in Swing's place), adult calf `heavy` and light-day `hold`; Videos detail with variant chips; Me → History by movement.
 
 ## 9. Decisions
@@ -155,7 +158,7 @@ Commits name this spec (e.g. `spec13 §5.3: logMeta`).
 - **Open D3:** Nordic hamstring variant under Hinge (review Q3). Recommendation: not now.
 - **Open D4:** Bound & Stick `broad` in Block 1 Fri in place of one pogo set, for athletes with a previous ankle sprain (review Q4). Recommendation: yes for that group.
 - **Open D5:** adults-only light loaded jump as a Squat power variant (review Q5). Recommendation: optional.
-- **Open D6:** one-time youth prompt to get technique checked by a coach or physio (review Q6). Recommendation: yes (copy only).
+- **D6:** closed by spec 15 (no prompts in front of a workout).
 - **Open D7:** verify the six unverified spec 06 references (Byrne, Cormie, Alfredson, Beyer, Rio, Hewett) before release.
 - **Open D8:** professional review of youth doses (spec 06 §6), still the most important open item.
 

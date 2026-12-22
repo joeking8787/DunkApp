@@ -1,5 +1,7 @@
 # Spec 05: UI Style (Black & Gold), Exercise Art, Demo Video Register
 
+> **Amended by spec 15 (22 Dec 2026, implemented): open workouts.** The pain pill, pain colours and every locked state are gone; `Next` is always on screen; rest never changes the main button. See `15_open_workouts.md`.
+
 > **Amended by spec 13 (21 Dec 2026, implemented): core movements.** Exercises are grouped as 11 movements + the Jump Test with variants under one record; art and demo rows for Swing, Dead Bug, Single-Leg Good Morning and Hanging Knee Raise retire; Player shows movement + variant. See `13_core_movements.md`.
 
 > **Amended by spec 09 (18 Dec 2026): no form-only drills.** Plant-Position Iso, Drop to Stick and In-Place Snap-Down to Stick are retired; every skill rep is the whole jump (see `09_no_form_only_drills.md`).
@@ -24,7 +26,7 @@ Where the canvas and this spec disagree, this spec wins. Program copy (week them
 5. Complete the demo video register (§7).
 6. Make the app work fully offline after the first visit and installable to the home screen (§8).
 
-**Non-goals.** No change to the program, the engine, safety logic, state shape, localStorage keys or session IDs (CLAUDE.md §5).
+**Non-goals.** No change to the program, the engine, state shape, localStorage keys or session IDs (CLAUDE.md §5).
 No network fonts, CDNs or analytics. The service worker (§8) caches only same-origin files.
 
 ---
@@ -46,9 +48,7 @@ All tokens live in `styles.css :root`. Code uses the variables, never raw hex va
 | `--gold-hi` | `#E6C36A` | Icons, active nav item, links, focus ring |
 | `--bone` | `#F4F1EA` | Primary text |
 | `--ash` | `#9C978C` | Secondary text, inactive nav |
-| `--pain-green` | `#5FBF7A` | Pain Green, always with the word |
-| `--pain-amber` | `#E0A33A` | Pain Amber, always with the word |
-| `--pain-red` | `#E05A4F` | Pain Red, always with the word |
+| `--pain-green` | `#5FBF7A` | Done / holding green (token name kept) |
 | `--court` | `rgba(201,162,74,.07)` | Court-line background layer |
 
 Keep the `-rgb` triplet companions (`--gold-rgb: 201 162 74`, `--ink-rgb: 5 5 5`, and so on) so existing opacity utilities keep working.
@@ -56,7 +56,7 @@ Map the old names onto the new ones during the change (`--bg`→`--ink`, `--pane
 
 **Rules**
 - Gold is only for **action, progress and active state**, never decoration. One filled gold button per screen at most.
-- Pain and status colours always come with a word ("Pain 1 · Green"). Colour alone never carries meaning.
+- Status colours always come with a word. Colour alone never carries meaning.
 - Contrast: body text (bone/ash on ink) at least 4.5:1. Ash `#9C978C` on `#050505` passes (≈7:1). Gold text on ink is for labels ≥ 12px bold only.
 - No orange, navy or slate is left anywhere. After the restyle, `grep -n "hoop\|slate-\|#ff7a1a\|#0b1020\|#131a2e" app.js styles.css index.html` returns nothing.
 
@@ -92,9 +92,8 @@ Each one is replaced by an SVG from one `ICONS` map in `app.js`.
 | Engine | piston / bolt |
 | Core Link | chain link |
 | Game ● / Practice ◐ / Session ★ | filled dot, half dot, star (Program Map, in season) |
-| Override ⚠ | triangle (Program Map and History) |
 | Home · Program · Settings | house · road/path · sliders |
-| Check, close, back, info, play, pause, lock | standard set |
+| Check, close, back, info, play, pause | standard set |
 
 ### 2.5 Components
 
@@ -104,7 +103,6 @@ Each one is replaced by an SVG from one `ICONS` map in `app.js`.
 | **Secondary button** | Glass, 1px trim, bone text |
 | **Ghost / text link** | Gold-hi text, no border |
 | **Pill** | 999px, glass, trim, Barlow 700 12px uppercase (e.g. `20 MIN`, track pill `ADVANCED`) |
-| **Pain pill** | Glass with a 1px border in the pain colour, dot + "Pain 1 · Green"; "Pain?" in ash when unset |
 | **Quality row** | Icon · quality name (Barlow 700) · exercises in Inter 13 ash · status at the right (`✓ Done` SVG tick gold, `Next` gold-hi, or rounds) |
 | **Progress meter** | 6px track `--glass-2`, fill `--gold`, radius 999 |
 | **Ring timer** | 176px, 8px track `--glass-2`, gold arc (green while holding), Barlow 800 44px digits; shown only while holding or resting (§3.6) |
@@ -122,12 +120,11 @@ Touch targets are at least 44px. All controls are real `<button>` / `<input>` el
 Phone width first (360–430px). Desktop centres a 480px column.
 
 ### 3.1 Home (one screen, no scroll at 390×844) · **Superseded by spec 10 (19 Dec 2026)**
-1. Header: athlete name (Barlow 800 22) · track pill · Pain pill (right).
+1. Header: athlete name (Barlow 800 22) · track pill.
 2. **Week strip** (glass, tappable → Program Map): `WEEK 3 OF 8 · <theme>`, sessions done `2/3 ›`, quality icons of the week, Mon–Sun ticks (gold done, ring today).
    In season: `SEASON WEEK N`, with game ● and practice ◐ markers on the day ticks.
 3. **Today card** (glass): eyebrow `TODAY · SESSION 9 OF 24`; day title (Barlow 800 28); pills `20 MIN` · `32 JUMPS` · equipment;
-   one-line "why today" (Inter 14 bone). If the engine scaled the session, add a line in amber text with a word ("Game tomorrow · Primer version")
-   and a ghost link "Do full session anyway" (the override flow from spec 04).
+   one-line "why today" (Inter 14 bone).
 4. Four quality rows with exercises listed under each.
 5. Primary button `BEGIN WORKOUT` / `RESUME WORKOUT`.
 6. Dock: `Home · Program · Settings`, glass with blur and a gold-hi active item.
@@ -172,11 +169,9 @@ support.stronglifts.com/article/25-rest-timer.
 | **Ready · reps** | Target as the big number: `4` `REPS / LEG` · `SET 2 OF 3` · tempo or load underneath (`3s down` · `16 kg`) | `SET DONE` | — | Rest (or superset partner, no rest) |
 | **Ready · hold** (`u: "sec"`) | `20s` `HOLD` · `SET 2 OF 3` | `START HOLD` | — | Holding |
 | **Holding** | Gold ring counting down, `0:14` `HOLD` | `STOP` (ends early, the set still counts) | — | At 0: beep + vibrate, set logged → Rest |
-| **Resting** | Ring counting down, `0:45` `REST` · below it **Up next**: `Set 3 of 3` or the next exercise (thumb + name + `2 × 4`) | `SKIP REST` | `+15s` text button | At 0: beep + vibrate → Ready (next set or next exercise, automatically) |
-| **Exercise done, waiting on a check** (progression tap; the best-touch input is optional) | The check card | `NEXT EXERCISE` (disabled until the progression tap is answered) | — | Next exercise |
+| **Resting** | Ring counting down, `0:45` `REST` · below it **Up next**: `Set 3 of 3` or the next exercise (thumb + name + `2 × 4`) | Next action (`COMPLETE SET n`) | `+15s` · `Skip` | At 0: beep + vibrate → Ready (next set or next exercise, automatically) |
+| **Exercise done, waiting on a check** (progression tap; the best-touch input is optional) | The check card | `NEXT EXERCISE` | — | Next exercise |
 | **Test** (`ex.test`) | Test form (unchanged) | `SAVE TEST` | — | Rest → next |
-| **Locked · Red** | Stop card (unchanged wording) | `SKIP · NO JUMPING TODAY` | — | Next exercise |
-| **Locked · pain gate** | Gate card + `Pain?` | `LOG PAIN CHECK` (opens the pain sheet) | — | Ready |
 | **Last set of the workout** | as Ready | `FINISH WORKOUT` | — | Finish screen |
 
 - Superset members (`ss: true`) keep today's rule: no rest between members; the rest runs after the last member of the round.
@@ -188,7 +183,7 @@ support.stronglifts.com/article/25-rest-timer.
 1. **Header:** `‹` exit (progress kept) · session title (`Brake Day`) · **workout clock** `12:34` with a pause icon · `3/8`.
    Under it a thin segmented progress bar, one segment per exercise (gold done, gold-hi current).
 2. **Exercise block:** quality eyebrow (icon + name) · exercise name (Barlow 800 26) · thumb 48px beside the name ·
-   at most two chips, only for things that change how to do it: `MAX INTENT`, speed stage, `Bodyweight mode`, Amber `Extra 45s hold`.
+   at most two chips, only for things that change how to do it: `MAX INTENT`, speed stage, `Bodyweight mode`.
    `Superset A`, tempo and contacts/set move into the hero sub-line or the Guide sheet.
 3. **Hero** per the state table. Set dots under the hero (tap a done dot to undo it). The `kg lifted` field stays under the hero for loaded moves.
 4. **Cue** (Inter 16 bone) · pills `Demo · BW · Guide`.
@@ -207,24 +202,22 @@ moving between exercises is done from the progress bar (tap a segment) or by swi
   Short ticks at 3-2-1 before the end of a rest.
 - **Screen Wake Lock** (`navigator.wakeLock.request("screen")`) while the Player is open, released on exit or pause; silently skipped when unsupported.
   Both are on-device APIs: no network, offline-first is unchanged.
-- Timers stay wall-clock based (`Date.now()`), so a locked or backgrounded phone shows the right time when it comes back.
+- Timers stay wall-clock based (`Date.now()`), so a sleeping or backgrounded phone shows the right time when it comes back.
 
 #### 3.6.5 Removed
 - Rest pills `45s 60s 90s 120s` (`PILLS` in `data.js` and the `timer` action).
 - Tap-the-ring to start/stop a rest.
 - Settings → "Auto-start rest timer" (rest is always automatic; `SKIP REST` is the opt-out). `settings.autoRest` is ignored, not deleted.
-- The `EXTRA` set label: Amber extra holds now read `Set 3 of 3` like any other set.
 - Bottom-bar `Prev` / `Next` (see §3.6.2).
 
-#### 3.6.6 Unchanged (safety and program logic)
-Pain check before any jump exercise (`c > 0`), Amber / Red / growth-deload scaling and locks, gates on tests and Max Touch, the progression tap,
-the best-touch input, superset logic, prescribed rests, saved sets and session IDs. The new primary-button labels never bypass a lock.
+#### 3.6.6 Unchanged (program logic)
+The progression tap, the best-touch input, superset logic, prescribed rests, saved sets and session IDs.
 
 #### 3.6.7 Implementation order (each step one commit, `spec05 §3.6`)
 1. State model + primary button + hero (Ready / Holding / Resting), remove pills and ring tap.
 2. Header clock, pause overlay, progress bar, finish-screen time.
 3. Vibrate, 3-2-1 ticks, wake lock. 4. Settings clean-up, CLAUDE.md §7 + ARCHITECTURE.md, `sw.js` VERSION, tests
-   (engine: a set done starts the prescribed rest; supersets skip rest; Red/gate/test locks keep their primary labels).
+   (engine: a set done starts the prescribed rest; supersets skip rest).
 
 ### 3.7 Video-first Player (18 Dec 2026) · **Requested by the owner, implemented 18 Dec 2026**
 
@@ -254,9 +247,9 @@ The page may scroll below the video at 390×844; the primary button stays fixed,
 
 ### 3.3 Program Map · **Superseded by spec 10 (19 Dec 2026)**
 Title "The road to the rim". Header stats: `WEEK n OF 8`, sessions done `8 OF 24`, finish date. Four quality meters with a one-line on-court meaning.
-Block groups (Block 1 · Block 2 · Phase 2), each with week rows: number badge (gold tick when done, gold ring for the current week, ash when locked) · theme ·
-one-line goal · unlock milestones (lock icon + "Needs Green pain + no growth deload"). The current week's row shows day ticks and `›`.
-Dunk gap card: `DUNK GAP 42 CM` · best touch · last test date. In season: week rows with ● ◐ ★ and ⚠ for logged overrides.
+Block groups (Block 1 · Block 2 · Phase 2), each with week rows: number badge (gold tick when done, gold ring for the current week, ash to come) · theme ·
+one-line goal · milestones. The current week's row shows day ticks and `›`.
+Dunk gap card: `DUNK GAP 42 CM` · best touch · last test date. In season: week rows with ● ◐ ★.
 Link "Plan & move days" opens the games/practices sheet.
 
 ### 3.4 Week detail sheet · **Superseded by spec 10 (19 Dec 2026)**
@@ -264,7 +257,7 @@ Title `WEEK 3 · BLOCK 1` · theme · quality chips · **What changes** · **On 
 footer "Next week · <theme>".
 
 ### 3.5 Other views
-Settings, History (override log), the Jump-and-Reach test form, the Holds routine and every sheet use the same tokens. These have no canvas
+Settings, History, the Jump-and-Reach test form, the Holds routine and every sheet use the same tokens. These have no canvas
 artboard: build them from the components in §2.5 with no extra decoration.
 
 ---
@@ -281,7 +274,7 @@ artboard: build them from the components in §2.5 with no extra decoration.
 8. §8: service worker + web manifest.
 
 **Checks after each step:** works offline (fonts load with the network off); no emoji; the grep in §2.1 comes back empty after step 2;
-pain gate, Amber/deload scaling and override logging work as before; no cue ≥ 60 chars; every `DEMO_MATCH` id resolves;
+no cue ≥ 60 chars; every `DEMO_MATCH` id resolves;
 contrast spot check; 390×844 Home fits without scrolling.
 
 ---
@@ -538,7 +531,7 @@ Side Plank, Tempo Squat, Glute Bridge March, Broad Jump to Stick, Max Jump entri
 ### 7.6 Guide rewrite and video audit (18 Dec 2026) · **Requested by the owner, implemented 18 Dec 2026**
 
 **Guide format** (every `DEMO_MAP` demo id and every `BW_MAP` entry; the Guide sheet shows them in this order):
-- **Modify · <reason>** (`md`, added by spec 07 §2, shown first and only when it applies): "Instead of …, …" for youth safety, adult, week, light day, no equipment or max week. One exercise per movement: these differences never get their own name or demo.
+- **Modify · <reason>** (`md`, added by spec 07 §2, shown first and only when it applies): "Instead of …, …" for youth, adult, week, no equipment or max week. One exercise per movement: these differences never get their own name or demo.
 - **Setup** (`set`): start position, distance, ball and body posture, one line.
 - **Today's approach** (speed drills only): `Stage n · label: STAGE_HOW[n]`, so the stage badge and the steps describe the same run-in.
 - **Steps** (`r`): 3–4 numbered steps, one physical action each, no parentheses or meta-notes.
@@ -562,7 +555,7 @@ Demo ids may carry `s`/`e` (start/end second): the embed jumps to the demonstrat
 | Ball Gather Jump · Jump with Ball | "or finish a 2-foot layup" mixed two endings into one step | Partial: `qGUAWY2iFyw` team drill, high angle → cut to 11–43 s. **Explainer `YzSXr6uNNVQ` replaced** (whole-court camp camera, players too small) by `4B_mVfbX1Bo` (2-foot power layups, close side view) |
 | 1-Foot Approach Jump · 1-Foot Gather Layup Jump | Gather layup steps lacked a setup; both said "switch legs" inside a step | Partial: `jqhnITL9gJg` youth layup-jump warm-up, no ball → cut to 5–38 s. Explainers `o4BZJSmzyjc` from 0:36, `N0yqOFD1ELQ` from 1:05 |
 | Jump-and-Reach Test | Protocol fine; no setup line | Yes. Explainer `5mI2ztFC4RA` from 0:18 |
-| Max Rim/Target Touch · 3-Step Max Jump | Gate rules mixed into steps | Yes (`cMneykx-2wk`, contact mat, no rim). Gate moved to **Next** |
+| Max Rim/Target Touch · 3-Step Max Jump | Progression rules mixed into steps | Yes (`cMneykx-2wk`, contact mat, no rim). Rules moved to **Next** |
 | Slow Eccentric Step-Down | Fine; tightened | Yes, from 7 s (skips talking intro) |
 | Heavy Slow Calf Raise | Achilles stop rule inside a step → Don't | Yes, from 11 s (skips logo) |
 | Low Box Rebound Jump | "Straight up or onto a taller box" two options in one step | Yes |

@@ -2,6 +2,7 @@
 
 **Status:** Approved by the owner 21 Dec 2026 (brief "Part 2: Dedicated workout mode: redesign"; layout **Option A, video first**, chosen in chat). · built 21 Dec 2026
 **Amended by:** spec 14 (22 Dec 2026): How to do it opens as a sheet; Skip exercise sits in a ⋯ menu; while resting the button reads Skip rest and the video shrinks.
+**Amended by:** spec 15 (22 Dec 2026): no locked states; `Next` always sits beside the primary button; Skip rest is back in the timer strip; `⋯` lists every exercise.
 **Amends:** spec 05 §3.6 (Player v2) and §3.7 (video-first Player); CLAUDE.md §7 (Player). The Video Library (spec 08) and every other screen are unchanged.
 
 ---
@@ -52,8 +53,8 @@ The Player is a fixed-height column (`100dvh` minus the button bar). **The page 
 5. **How to do it ▾:** collapsed by default. Opens inline: Modify lines, Setup, steps, Key cue, Avoid, Next (the Guide body), On court, and Skip exercise. The Guide sheet itself stays for the Today/Plan/Week screens.
 6. **Set rows:** the `How to do it ▾` row also carries up to two chips and the BW toggle; then one row per set (the current row scrolls into view by itself):
    - done: green check, dimmed, tap to undo · current: gold border, target in Barlow, kg input when loaded · upcoming: ash ring.
-   - target text = reps or seconds, `/leg` or `/side`, tempo, target load. Scaled plyo targets show the original struck through (Amber/deload).
-   - Locks, the test form, the progression tap, the Max Touch aim line and the best-touch input sit in this area where they sat before.
+   - target text = reps or seconds, `/leg` or `/side`, tempo, target load.
+   - The test form, the progression tap, the Max Touch aim line and the best-touch input sit in this area where they sat before.
 7. **Timer strip:** replaces the 150px ring. Shows only while resting or holding: label (`REST`, `HOLD · SIDE 1`, `SWITCH SIDES`), digits, a thin progress line.
    Rest has `−15s · +15s · Skip`. Holds have no extra buttons (the primary button is Stop). The strip never covers the set rows: it takes its own row.
 8. **Primary button:** fixed at the bottom, full width, 64px, thumb-reachable.
@@ -67,7 +68,8 @@ The Player is a fixed-height column (`100dvh` minus the button bar). **The page 
 | Holding / switching sides | `Stop` | end the hold early (the set counts) |
 | All sets done, more exercises | `Next exercise` | next open exercise |
 | Last open set of the workout | `Finish workout` | log it, finish screen |
-| Locks (unchanged) | `Log pain check` · `Skip · no jumping today` · `Skip · test moves` · `Save test` · disabled `Next exercise` until the progression tap | as before |
+| Test form | `Save test` | as before |
+| Any state | `Next` / `Finish` (second button) | next exercise, whatever is open or resting |
 
 **Rest never blocks.** While resting, the button shows the next action (normally `Complete Set n+1`). Tapping it ends the rest and does that action.
 `Skip rest` moves into the strip.
@@ -90,7 +92,7 @@ The Explainer keeps controls (it is played with sound). The Video Library is unc
 
 ## 6. Unchanged
 
-Safety logic (pain gate before jumps, Amber/Red, deload, test and Max Touch gates), the scheduling engine, saved data and localStorage keys,
+The scheduling engine, saved data and localStorage keys,
 the workout clock, pause overlay, wake lock, beeps and vibration, the finish screen, the Video Library and every other screen, colours and type.
 
 ## 7. Tests
