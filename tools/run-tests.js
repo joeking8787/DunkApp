@@ -81,10 +81,6 @@ async function scrollCheck(browser) {
   await swipe();
   const ty = await y();
   res.push(["one thumb swipe scrolls the page", ty > 0, ty]);
-  await page.addStyleTag({ content: "html,body{overflow-x:hidden;overscroll-behavior-y:none}" });
-  await top(); await page.mouse.move(195, 420); await page.mouse.wheel(0, 600); await page.waitForTimeout(500);
-  const ow = await y(); await top(); await swipe();
-  console.log("DIAG old css wheel", ow, "touch", await y());
   await ctx.close();
   const bad = res.filter((r) => !r[1]);
   console.log(`scroll ${res.length - bad.length} passed, ${bad.length} failed`);
