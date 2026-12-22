@@ -9,7 +9,7 @@ const PORT = 8765;
 const PAGES = ["engine", "data"];
 const fs = require("fs");
 
-// CLAUDE.md §5: every class written in app.js markup has a rule in styles.css.
+// CLAUDE.md "Invariants": every class written in app.js markup has a rule in styles.css.
 function cssClassCheck() {
   const app = fs.readFileSync(path.join(ROOT, "app.js"), "utf8"),
     css = fs.readFileSync(path.join(ROOT, "styles.css"), "utf8"),

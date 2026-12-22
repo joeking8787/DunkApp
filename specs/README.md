@@ -4,6 +4,7 @@ Numbered, in reading order. These are the source of truth for program content an
 
 | # | File | Status |
 |---|---|---|
+| 00 | `00_overview.md` | Reference 21 Dec 2026: why the program looks like this, program overview, scheduling engine, data model, UX direction (moved from `CLAUDE.md`) |
 | 01 | `01_liu_scientific_synthesis.md` | Reference: biomechanics of two-foot running jumps (Liu & Zaferiou, 2025) |
 | 02 | `02_block1_upgrade_spec.md` | Approved 17 Dec 2026: Block 1, profiles, Dynamic Scheduling Engine |
 | 03 | `03_block2_upgrade_spec.md` | Approved 17 Dec 2026: Block 2, speed stages 4–5, Max Touch, Wk 8 retest |
@@ -21,4 +22,6 @@ Numbered, in reading order. These are the source of truth for program content an
 Rules
 - One topic per spec; new specs take the next number.
 - Each spec ends with "Decisions" (open or made). Record answers there before coding.
-- Copies also live in the claude.ai project "Dunk Program Mobile Webapp" (`research/`). Keep both in sync.
+- The repo is the only copy of the specs. (The claude.ai project "Dunk Program Mobile Webapp" no longer mirrors them.)
+- Older references to `CLAUDE.md §1–§3`, `§6` and `§7` now point to the same numbered sections in `00_overview.md`;
+  `CLAUDE.md §5` is now its "Invariants" section, `§9` its "How to work" section, and `§4` its "Layout" section.
