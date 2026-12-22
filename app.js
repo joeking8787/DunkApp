@@ -2599,8 +2599,15 @@
     ["Control", "Weeks 1–4", [1, 2, 3, 4]],
     ["Speed", "Weeks 5–8", [5, 6, 7, 8]],
   ];
-  const blocksHTML = () =>
-    P1_BLOCKS.map((b) => `<section class="pl-blk"><div class="pl-blk-h"><b>${b[0]}</b><span>${b[1]}</span></div>${b[2].map(weekRow).join("")}</section>`).join("");
+  const blocksHTML = (fold) =>
+    P1_BLOCKS.map((b) => {
+      const rows = b[2].map(weekRow).join(""),
+        cur = S.phase === "Phase 1" && b[2].includes(S.week);
+      // spec 14 §5.6: the current block shows its weeks; the other block is one row that opens on tap.
+      return fold && !cur
+        ? `<details class="pl-blk pl-blk-d"><summary class="pl-blk-h"><b>${b[0]}</b><span>${b[1]}</span></summary>${rows}</details>`
+        : `<section class="pl-blk"><div class="pl-blk-h"><b>${b[0]}</b><span>${b[1]}</span></div>${rows}</section>`;
+    }).join("");
   function viewProgram() {
     const m = programModel(),
       p2 = m.phase === "Phase 2",
@@ -2619,11 +2626,12 @@
       h += seasonMapHTML() + `<section class="pl-blk"><div class="pl-blk-h"><b>This week</b><span>Season week ${S.week}</span></div>${rows}</section>`;
       h += `<details class="pl-done"><summary>Completed · Phase 1 · Pre-season</summary>${blocksHTML()}</details>`;
     } else {
-      h += blocksHTML();
-      h += `<section class="pl-next"><div class="pl-next-h"><span class="pl-eb pl-eb-ash">Next program</span>${ic("lock", 16)}</div><b class="pl-next-t">Phase 2 · In-season</b><p>Starts after Week 8. Repeats every week of the season around your games and practices.</p><ul><li>Full Workout · 15 min</li><li>Pre-Practice · 13 min, before practice</li><li>Max rim touch every 2nd week</li></ul></section>`;
+      h += blocksHTML(true);
+      h += `<details class="pl-next"><summary class="pl-next-h"><span class="pl-eb pl-eb-ash">After Week 8 · In-season</span>${ic("lock", 16)}</summary><p>Repeats every week of the season around your games and practices.</p><ul><li>Full Workout · 15 min</li><li>Pre-Practice · 13 min, before practice</li><li>Max rim touch every 2nd week</li></ul></details>`;
     }
-    h += `<section class="pl-track"><h2 class="pl-sec-h">How you're tracking</h2><div class="glass p-3 mb-3"><div class="qms">${qualMeters()}</div></div>${jumpCard()}</section>`;
-    h += `<div class="links mb-3"><button data-act="tab" data-v="plan" class="lnk">${ic("cal", 14)} Day-by-day schedule</button></div>`;
+    // spec 14 §5.6: meters only once there is something logged; the dunk gap shows once (the tile above).
+    const logged = Object.keys(S.done).length > 0 || Object.values(S.sets).some((x) => x && Object.keys(x).length);
+    h += `<section class="pl-track"><h2 class="pl-sec-h">How you're tracking</h2>${logged ? `<div class="glass p-3 mb-3"><div class="qms">${qualMeters()}</div></div>${jumpCard()}` : `<p class="text-sm text-ash mb-3">Your progress shows here after your first workout.</p>`}</section>`;
     return h;
   }
   // Week detail (spec 10 §8): the week's workouts, what it unlocks, then the long notes.
@@ -2647,10 +2655,11 @@
           on = it.sid === onSid,
           test = it.def.ex.some((ex) => ex.test),
           status = done ? "Done" : locked ? "Locked" : r && r.eff === t ? "Today" : on ? "Next" : test ? "Test day" : "",
-          sub = it.def.day + " · " + todayGroups(it.sid).map((g) => g.label).join(" · "),
+          on_d = done ? S.done[it.sid] : r ? r.eff : "",
+          sub = (on_d ? fmt(on_d) : it.def.day) + (it.def.sub ? " · " + it.def.sub : ""),
           badge = done ? ic("check", 16) : k + 1,
           body = `<span class="pw-n">${badge}</span><span class="pl-wk-b"><b>${esc(it.def.title)}</b><span>${esc(sub)}</span></span><span class="pl-wk-s">${esc(status)}</span>`;
-        const mv = r && !done && cur ? `<button data-act="move" data-sid="${it.sid}" class="btn-s pw-mv">Move</button>` : "";
+        const mv = r && !done && cur ? `<button data-act="move" data-sid="${it.sid}" class="pw-mv pw-mv-i" aria-label="Move ${esc(it.def.title)} to another day">${ic("more", 18)}</button>` : "";
         return cur || done
           ? `<div class="pw-wrap"><button data-act="open" data-sid="${it.sid}" class="pw-row${on ? " pw-row-on" : ""}${done ? " pl-wk-done" : ""}">${body}</button>${mv}</div>`
           : `<div class="pw-row pw-row-off">${body}</div>`;
@@ -2664,7 +2673,7 @@
     if (tests && !(U && /retest/i.test(U.t))) toward += `<div class="pw-goal">${ic("rise", 18)}<span><b>Jump test this week</b><br><span>Sets your dunk gap. A check, not a contest.</span></span></div>`;
     if (maxes && w !== 7) toward += `<div class="pw-goal">${ic("rise", 18)}<span><b>Max rim touch</b><br><span>${esc(MAXJ.none || "")}</span></span></div>`;
     if (cur) toward += `<div class="pw-goal">${ic("road", 18)}<span><b>Approach speed now</b><br><span>${esc(stageTxt(S.stage.plant))}</span></span></div>`;
-    return `<button data-act="tab" data-v="program" class="pw-back lnk lnk-gold">${ic("back", 16)} Phase 1 · Pre-season</button><div class="pw-head"><span class="pl-eb">${esc(d0.block)} · Week ${w} of 8</span><h1 class="pw-t">${esc(d0.theme)}</h1><p>${esc(W.goal || "")}</p></div><section class="pl-blk"><div class="pl-blk-h"><b>This week's workouts</b></div>${rows}</section>${toward ? `<section class="pl-blk"><div class="pl-blk-h"><b>What you're working towards</b></div><div class="pw-goals">${toward}</div></section>` : ""}<section class="pw-more"><h2 class="pl-sec-h">More about this week</h2><div class="pills mb-3">${qs.map((q) => `<span class="pill">${ic(q, 13)} ${esc(QUAL[q].n)}</span>`).join("")}</div><h3 class="h3">What changes</h3><p class="text-sm text-bone2 mb-3">${esc(W.changes || "")}</p><h3 class="h3">On court</h3><p class="text-sm text-bone2 mb-3">${esc(W.court || "")}</p><button data-act="libwkgo" data-w="${w}" class="lnk lnk-gold">${ic("vid", 14)} Videos for this week</button>${nx ? `<p class="text-sm text-ash mt-3">Next week · <b class="text-bone">${esc(nx.def.theme)}</b></p>` : `<p class="text-sm text-ash mt-3">Next · Phase 2 in-season</p>`}</section>`;
+    return `<button data-act="tab" data-v="program" class="pw-back lnk lnk-gold">${ic("back", 16)} Phase 1 · Pre-season</button><div class="pw-head"><span class="pl-eb">${w <= 4 ? "Control" : "Speed"} · Week ${w} of 8</span><h1 class="pw-t">${esc(d0.theme)}</h1><p>${esc(W.goal || "")}</p></div><section class="pl-blk"><div class="pl-blk-h"><b>This week's workouts</b></div>${rows}</section>${toward ? `<section class="pl-blk"><div class="pl-blk-h"><b>What you're working towards</b></div><div class="pw-goals">${toward}</div></section>` : ""}<details class="pw-more"><summary class="pl-sec-h">More about this week</summary><div class="pills mb-3">${qs.map((q) => `<span class="pill">${ic(q, 13)} ${esc(QUAL[q].n)}</span>`).join("")}</div><h3 class="h3">What changes</h3><p class="text-sm text-bone2 mb-3">${esc(W.changes || "")}</p><h3 class="h3">On court</h3><p class="text-sm text-bone2 mb-3">${esc(W.court || "")}</p><button data-act="libwkgo" data-w="${w}" class="lnk lnk-gold">${ic("vid", 14)} Videos for this week</button>${nx ? `<p class="text-sm text-ash mt-3">Next week · <b class="text-bone">${esc(nx.def.theme)}</b></p>` : `<p class="text-sm text-ash mt-3">Next · Phase 2 in-season</p>`}</details>`;
   }
   // In-season map (spec 04 §6.4.5): this week and the next 2, game ● / practice ◐ / session ★ per day,
   // ⚠ where an override was logged; header = season week · best touch · dunk gap.
@@ -2777,8 +2786,7 @@
       ow = owedTest();
     let h = `<section class="glass p-3 mb-3">`;
     if (ow) h += `<div class="note-amber mt-2">Test moved: Week ${ow.wk} test waits for your next full day.</div>`;
-    if (!js)
-      return h + `<div class="eyebrow">Dunk gap</div><p class="text-sm text-ash mt-1">Your first jump-and-reach test is in Week 1. It sets your dunk gap.</p></section>`;
+    if (!js) return ow ? h + `</section>` : "";
     h += `<div class="gap"><div><div class="eyebrow">Dunk gap</div><div class="gap-v tnum">${js.gap <= 0 ? "Reached" : js.gap + "<i> cm</i>"}</div></div><div class="gap-s"><span>Best touch <b class="tnum">${js.best} cm</b></span><span>Approach jump <b class="tnum">${js.appJump == null ? "–" : js.appJump + " cm"}</b></span>${js.last ? `<span>Last test <b>${esc(fmt(js.last.d))}</b></span>` : ""}</div></div>`;
     if (js.gained > 0) h += `<p class="text-sm text-gold-hi mt-2">+${js.gained} cm since your first test</p>`;
     const sg = (x) => (x > 0 ? "+" : "") + x;

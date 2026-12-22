@@ -185,7 +185,8 @@ async function planChecks(browser) {
   const act = await text(page, ".pl-active");
   check("Plan: active Phase 1 card", /PHASE 1/.test(act) && /PRE-SEASON/.test(act), act.slice(0, 120));
   check("Plan: 8 week rows", (await page.locator(".pl-wk").count()) === 8, await page.locator(".pl-wk").count());
-  check("Plan: next program card", /PHASE 2 · IN-SEASON/.test(await text(page, ".pl-next")));
+  check("Plan: next program row, collapsed (spec 14 §5.6)", /IN-SEASON/i.test(await text(page, ".pl-next")) && !(await page.locator("details.pl-next[open]").count()));
+  check("Plan: other block collapsed, no Day-by-day link", (await page.locator("details.pl-blk-d:not([open])").count()) === 1 && !/Day-by-day/i.test(await page.locator("#main").innerText()));
   const all = await page.locator("#main").innerText();
   check("Plan: no height or recovery cards", !/Height tracker|Recovery targets/i.test(all));
   check("Plan: tracking section", (await page.locator(".pl-track").count()) === 1);
@@ -204,10 +205,11 @@ async function weekChecks(browser) {
   await page.locator(".pl-wk").first().click();
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + "/week.png", fullPage: true });
   const rows = await page.locator(".pw-row").allInnerTexts();
-  const want = await page.evaluate(() => window.__dunk.curItems().map((it) => it.def.day + " · " + window.__dunk.todayGroups(it.sid).map((g) => g.label).join(" · ")));
+  const want = await page.evaluate(() => window.__dunk.curItems().map((it) => it.def.sub));
   check("Week: 3 workout rows", rows.length === 3, rows.length);
-  check("Week: row sublines = weekday + groups", want.every((w, k) => rows[k] && rows[k].includes(w)), [rows, want]);
+  check("Week: row sublines = date + the day's sub-line (spec 14 §5.8)", want.every((w, k) => rows[k] && rows[k].includes(w)) && /Mon/.test(rows[0] || ""), [rows, want]);
   check("Week: unlock milestone", /Unlock jog-in speed/.test(await page.locator("#main").innerText()));
+  await page.locator(".pw-more > summary").click();
   const more = await text(page, ".pw-more");
   check("Week: more about this week", /What changes/i.test(more) && /On court/i.test(more));
   await page.click(".pw-back");
@@ -216,7 +218,7 @@ async function weekChecks(browser) {
   await page.locator(".pl-wk").first().click();
   await page.click(".pw-row-on");
   const td = await page.locator("#main").innerText();
-  check("Week: next workout opens on Today", (await page.evaluate(() => window.__dunk.ui.view)) === "home" && /APPROACH DAY/.test(td) && !/REST DAY/.test(td) && (await ctaCount(page)) === 1, td.slice(0, 160));
+  check("Week: next workout opens on Today", (await page.evaluate(() => window.__dunk.ui.view)) === "home" && /RUN-UP DAY/.test(td) && !/REST DAY/.test(td) && (await ctaCount(page)) === 1, td.slice(0, 160));
   await ctx.close();
 }
 
