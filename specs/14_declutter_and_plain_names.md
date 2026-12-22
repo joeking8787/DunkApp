@@ -1,6 +1,6 @@
 # 14 · Declutter and Plain Names
 
-**Status:** Approved by the owner 22 Dec 2026 ("Recommend a solution to all open decisions that follow best practice UX. And then approve and build the changes in the order the spec lists."). Decisions D1–D5 taken as recommended in §8.
+**Status:** Approved by the owner 22 Dec 2026 ("Recommend a solution to all open decisions that follow best practice UX. And then approve and build the changes in the order the spec lists."). Decisions D1–D5 taken as recommended in §8. · built 22 Dec 2026 (§9).
 **Source:** clutter review of the live site (`main` at `2e2a35b`), 22 Dec 2026, walked as a youth athlete on Basic at phone width (500×900) and desktop (1280×800). Full review with screenshots: "DunkApp clutter review" (Claude Doc).
 **Amends:** spec 00 (athlete-facing language), 02 and 03 (session titles), 04 (Micro A/B titles), 05 (quality names, one gold action), 08 (filter groups, entry detail), 10 §7–§9 (Plan, Week detail, Me), 12 §2 (How to do it, rest). Behaviour, safety gates, session keys and saved data are unchanged.
 
@@ -148,3 +148,14 @@ All five recommended by Claude on UX best practice and approved by the owner, 22
 | D3 | Protein target from body weight, or a general range | **General guidance, no weight question.** Asking a 13-year-old for body weight to compute a food target is a sensitive data point the app does not need; plain guidance per profile does the job (data minimisation). |
 | D4 | Retire the day-by-day schedule | **Retire the link now.** Week detail already shows, opens and moves each workout with its real date (§5.8), so one place does the job (one path per task). |
 | D5 | Quality names | **Landing · Takeoff · Strength · Core.** Four plain, functional words; "Takeoff" pairs with "Landing" and matches the take-off cues in the guides, where "Spring" would be another metaphor. |
+
+## 9. Build record (22 Dec 2026)
+
+Built in the §6 order, one commit each (`spec14 §x`), with these deviations:
+- **Today sub-line:** the day's sub-line shows on Week detail rows, not on Today, because Today's movement rows already list the same things (rule §2.3). The warm-up is named in the "What you'll do" heading (`· 6-min warm-up first`) instead of an extra row, so Today still fits one screen.
+- **Pain check:** only a 0 closes the sheet by itself; 1 and up keep Done because the sheet then asks where it hurts (§5.10 item 2 updated).
+- **Schedule:** only its link on Plan is gone; the `plan` view stays in code for the move flow. Its cards now use the workout name, no plyo counts, and youth drops "(adult test)" gear (`eqFor`).
+- **Progress segments** in the workout are display-only (`span`), no longer tap targets; the `plgo` handler is unused.
+- **IDEAL** (data.js) is keyed by title, so it was re-keyed to the new titles; the engine classes are unchanged.
+- **Ribbon:** `ribbonModel().count` reads `Workout n of N`; the dots stay in the model but are no longer drawn.
+- Checks: `tests/engine.test.html` and `tests/data.test.html` updated and extended (new day names, filter groups, video page toggle, How to do it sheet, Skip rest, Me Advanced, planned stop). `tools/screens.js` updated for the new Plan, Week, Me and workout behaviour. These ran headless under jsdom in the build environment (no browser available there); the Playwright runs happen in CI.

@@ -22,14 +22,14 @@ Section numbers below are the old `CLAUDE.md` numbers. Where this file and a num
 
 ## 2. Program overview
 
-Athlete-facing language: **Shock Absorbers** (tendons, landing) · **Bounce** (reactive, approach) · **Engine** (strength) · **Core Link**.
+Athlete-facing language (spec 14): **Landing** (tendons, landing) · **Takeoff** (reactive, approach) · **Strength** · **Core**. Days are named by the kind of jump they train (Landing Day, Run-Up Day, Layup Day…).
 Each exercise carries one quality tag (`ql`), not each superset.
 
 | Phase / Block | Weeks | Days (default slots) | Week themes |
 |---|---|---|---|
 | Phase 1 · Block 1 | 1–4 | Mon **Brake** · Wed **Approach** · Fri **Link It** (≈22 min youth / 25 adult) | Walk-In Jumps · Own the Brake · Add Speed · Lock It In + Retest |
 | Phase 1 · Block 2 | 5–8 | Mon **Brake & Bounce** · Wed **Launch** · Fri **Game Speed** (with ball) | One-Leg Takeoff · Build the Approach · Max Rim Touch · Peak Week + Retest |
-| Phase 2 · In-season | repeating | **Micro A** "Keep the Engine" (≈15 min) · **Micro B** "Prime" (≈13 min, pre-practice) | Season week N; Max weeks (every 2nd week, both profiles) |
+| Phase 2 · In-season | repeating | **Micro A** "Full Workout" (≈15 min) · **Micro B** "Pre-Practice" (≈13 min, pre-practice) | Season week N; Max weeks (every 2nd week, both profiles) |
 
 - **Progression is earned, never scheduled:** speed stages 1 walk-in → 2 jog/2-step → 3 controlled 3-step → 4 game-pace 3-step →
   5 full approach. Advance only after a clean session (every plant ahead and stuck/quiet, Pain Green, no growth deload, `FULL`/`MOD` day).

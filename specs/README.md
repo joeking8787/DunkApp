@@ -18,7 +18,7 @@ Numbered, in reading order. These are the source of truth for program content an
 | 11 | `11_today_day_stepper.md` | Approved and implemented 19 Dec 2026: Today day stepper (‹ › workout days, swipe, TODAY pill), past REVIEW, planned previews, DO IT TODAY with logged override; amends 10 §6.1/6.2 |
 | 12 | `12_workout_mode.md` | Approved and implemented 21 Dec 2026: workout mode for the Fold cover screen (9:16 video slot + expand, set rows, timer strip, `Complete Set n`, tap guard + Undo, How to do it collapsed); amends 05 §3.6/3.7 |
 | 13 | `13_core_movements.md` | Approved and implemented 21 Dec 2026: 11 core movements + Jump Test, variants (`mv`/`vr`) under one log record; Swing and Dead Bug retired, strength sets raised; amends 02–08 (evidence: `../docs/program-review.md`) |
-| 14 | `14_declutter_and_plain_names.md` | Approved 22 Dec 2026: declutter (one gold action per screen, video page, filters, Me, Plan, workout How to do it and rest) and plain names (days by jump type, e.g. Landing Day); amends 00, 02–05, 08, 10, 12 |
+| 14 | `14_declutter_and_plain_names.md` | Approved and implemented 22 Dec 2026: declutter (one gold action per screen, video page, filters, Me, Plan, workout How to do it and rest) and plain names (days by jump type, e.g. Landing Day); amends 00, 02–05, 08, 10, 12 |
 
 Rules
 - One topic per spec; new specs take the next number.

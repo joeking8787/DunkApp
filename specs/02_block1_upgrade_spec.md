@@ -2,6 +2,7 @@
 **Program:** Dunk Plan · Phase 1 · Block 1 (Weeks 1–4)
 **Builds on:** `research/01_liu_scientific_synthesis.md` (Liu & Zaferiou, 2025)
 **Status:** Proposal, decisions applied 17 Dec 2026 (see §7). No app code changed.
+**Amended by:** spec 14 (22 Dec 2026): session titles are now Landing Day, Run-Up Day, Test Day / Full Jump Day; quality names Landing · Takeoff · Strength · Core.
 **Date:** 17 Dec 2026
 
 > **Amended by spec 13 (21 Dec 2026, implemented): core movements.** Exercises are grouped as 11 movements + the Jump Test with variants under one record; Swing and Dead Bug are retired; strength sets rise (B1 Mon Squat 3 sets from Wk 3, B1 Wed Hinge 3 sets from Wk 2). See `13_core_movements.md`.

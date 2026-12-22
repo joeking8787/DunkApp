@@ -2,6 +2,7 @@
 **Program:** Dunk Plan · Phase 1 · Block 2 (Weeks 5–8)
 **Builds on:** `01_liu_scientific_synthesis.md` (mechanics) · `02_block1_upgrade_spec.md` (Block 1, profiles, Dynamic Scheduling Engine)
 **Status:** Approved 17 Dec 2026 (see §7). Built 17 Dec 2026 (§6.8 steps 1–6; sprites pending).
+**Amended by:** spec 14 (22 Dec 2026): session titles are now Quick Jump Day, Layup Day, Ball Day (Test Day in week 8).
 **Date:** 17 Dec 2026
 
 > **Amended by spec 13 (21 Dec 2026, implemented): core movements.** Exercises are grouped as 11 movements + the Jump Test with variants under one record; Swing and Dead Bug are retired; B2 Wed gets a Squat in Swing's slot and B2 Fri Hinge goes to 3 sets. See `13_core_movements.md`.

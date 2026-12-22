@@ -29,7 +29,7 @@ change the spec first (and get approval), then the code.** The repo is the only 
 | `specs/11_today_day_stepper.md` | **Today day stepper**: ‹ › (and swipe) between workout days, TODAY pill back; past = REVIEW, future = planned preview + DO IT TODAY (Start early sheet, Full = logged override) | Approved · implemented |
 | `specs/12_workout_mode.md` | **Workout mode** (Fold cover first): 9:16 video slot for Shorts + Expand, set rows, timer strip (rest −15/+15/Skip), `Complete Set n` → `Next exercise`, 600 ms tap guard + Undo, How to do it collapsed; amends 05 §3.6–3.7 | Approved · implemented |
 | `specs/13_core_movements.md` | **Core movements**: 11 movements + Jump Test, variants (`mv`/`vr`) under one log record; Swing and Dead Bug retired; strength sets raised; evidence in `docs/program-review.md`; amends 02–08 | Approved · implemented |
-| `specs/14_declutter_and_plain_names.md` | **Declutter and plain names**: one gold action per screen; video page, filters, Me, Plan, Week, How to do it and rest trimmed; days named by jump type (Landing Day, Run-Up Day, Layup Day…); amends 00, 02–05, 08, 10, 12 | Approved |
+| `specs/14_declutter_and_plain_names.md` | **Declutter and plain names**: one gold action per screen; video page, filters, Me, Plan, Week, How to do it and rest trimmed; days named by jump type (Landing Day, Run-Up Day, Layup Day…); amends 00, 02–05, 08, 10, 12 | Approved · implemented |
 
 ## Commands
 

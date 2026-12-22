@@ -1,6 +1,7 @@
 # 12 · Workout Mode: Video First, Sets as Rows, One Thumb Button
 
 **Status:** Approved by the owner 21 Dec 2026 (brief "Part 2: Dedicated workout mode: redesign"; layout **Option A, video first**, chosen in chat). · built 21 Dec 2026
+**Amended by:** spec 14 (22 Dec 2026): How to do it opens as a sheet; Skip exercise sits in a ⋯ menu; while resting the button reads Skip rest and the video shrinks.
 **Amends:** spec 05 §3.6 (Player v2) and §3.7 (video-first Player); CLAUDE.md §7 (Player). The Video Library (spec 08) and every other screen are unchanged.
 
 ---

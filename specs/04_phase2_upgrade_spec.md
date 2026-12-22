@@ -2,6 +2,7 @@
 **Program:** Dunk Plan · Phase 2 (in-season, repeating weekly)
 **Builds on:** `01` (mechanics) · `02` (profiles, Dynamic Scheduling Engine §6.10) · `03` (speed stages 4–5, Plant & Go, gated Max Touch, `touches`)
 **Status:** Approved 17 Dec 2026 (see §7). Implemented 17 Dec 2026 (§6.5 steps 1–6; build decisions in §7.4).
+**Amended by:** spec 14 (22 Dec 2026): Micro A is shown as "Full Workout", Micro B as "Pre-Practice".
 **Date:** 17 Dec 2026
 
 > **Amended by spec 13 (21 Dec 2026, implemented): core movements.** Exercises are grouped as 11 movements + the Jump Test with variants under one record; Swing is retired from Micro B; Micro A Hinge / Single-Leg Squat goes to 3 sets. See `13_core_movements.md`.
