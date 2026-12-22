@@ -5,6 +5,7 @@
 > **Amended by spec 09 (18 Dec 2026): no form-only drills.** Plant-Position Iso, Drop to Stick and In-Place Snap-Down to Stick are retired; every skill rep is the whole jump (see `09_no_form_only_drills.md`).
 
 **Status:** Draft 18 Dec 2026 · **approved by owner 18 Dec 2026** ("Approve all proposals as written, build it"): D1–D9 as proposed · **built 18 Dec 2026** (§13 build record).
+**Amended by:** spec 14 (22 Dec 2026): the entry shows today's Modify line and the guide first, the rest under "More about this move"; the filter sheet keeps Type and Equipment.
 **Builds on:** spec 05 §3.7 (video slot), §7.6 (guide format), §8 (offline) · spec 06 (purpose, P1–P8) · spec 07 (one exercise per movement, Modify lines).
 **Replaces for athletes:** nothing. `tests/videos.html` stays a dev page (§8).
 

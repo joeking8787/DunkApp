@@ -563,7 +563,8 @@
   t("Holds runtime session resolves (3 ISO holds)", D.runDef("P2-W3-Holds").ex.length === 3 && D.runDef("P2-W3-Holds").ex.every((e) => e.lc === "ISO" && !e.c));
   fresh({ started: true });
   sv = html(V.viewSettings);
-  t("Phase 1 Settings offers switch to in-season", /switch to in-season now/.test(sv));
+  t("Phase 1 Settings offers switch to in-season", /switch to in-season now/i.test(sv));
+  t("spec14 §5.3: Me keeps rare tools in Advanced and recovery in a sheet", /<details class="me-adv"><summary>Advanced<\/summary>/.test(sv) && sv.indexOf("me-adv") < sv.indexOf("Program position") && /data-act="recov"/.test(sv) && !/RPE|RIR|65 kg/.test(V.recoverySheet()));
 
   /* ---- Player v2: one-button flow (spec 05 §3.6) ---- */
   fresh({ started: true });
@@ -580,7 +581,7 @@
   D.getState().pain[M] = { v: 0, d: td };
   t("reps → Complete Set 1 (spec 12 §3)", pa("AJ").t === "Complete Set 1" && pa("AJ").act === "plset");
   t("timed hold → Start hold · Set 1", pa("1A").t === "Start hold · Set 1" && pa("1A").act === "plhold");
-  t("resting never blocks: the button shows the next action", pa("AJ", "rest").t === "Complete Set 1" && pa("AJ", "rest").act === "plset");
+  t("spec14 §5.5: resting → the button skips the rest", pa("AJ", "rest").t === "Skip rest" && pa("AJ", "rest").act === "plskiprest");
   D.getState().sets[M] = { "AJ": [3] };
   t("label counts up: Complete Set 2", pa("AJ").t === "Complete Set 2");
   delete D.getState().sets[M];
@@ -617,9 +618,9 @@
   D.getState().sets[M] = {};
   pv2 = html(V.viewPlayer);
   t("How to do it is collapsed: no Modify line until opened (spec 12 §2.5)", /data-act="plhow"/.test(pv2) && !/Modify · Youth safety/.test(pv2) && /aria-expanded="false"/.test(pv2));
-  D.ui.pl.how = true;
   pv2 = html(V.viewPlayer);
-  t("How to do it opened shows the Modify line + Skip exercise", /class="g-row g-mod"><b>Modify · Youth safety/.test(pv2) && /data-act="plskip"/.test(pv2));
+  const hs = html(V.howSheet);
+  t("spec14 §5.4: How to do it sheet = Modify line, steps, Avoid (no Setup/Next/On court); Skip in the ⋯ menu", /class="g-row g-mod"><b>Modify · Youth safety/.test(hs) && /class="gsteps"/.test(hs) && /Avoid/.test(hs) && !/Setup|On court|<b>Next/.test(hs) && /data-act="plmore"/.test(pv2) && /data-act="plskip"/.test(html(V.plMoreSheet)) && !/data-act="plskip"/.test(pv2));
   t("Approach Jump (a Short) → vertical 9:16 slot, bare Demo embed", /class="yt-wrap yt-vert"/.test(pv2) && /controls=0&disablekb=1&fs=0&iv_load_policy=3/.test(pv2) && /data-act="plfull"/.test(pv2));
   t("set rows: current row + kg-free reps target, no dots", /class="srow srow-cur"/.test(pv2) && !/class="sdot/.test(pv2) && (pv2.match(/class="srow /g) || []).length >= 2);
   D.ui.pl.idx = ix("2A");
@@ -674,11 +675,13 @@
     D.ui.view = "library";
     const lst = html(V.viewLibrary);
     t("Library list renders 12 videos, grouped by quality", /12 videos/.test(lst) && (lst.match(/class="lib-sec"/g) || []).length === 4, lst.slice(0, 200));
-    t("Library filter sheet renders every group", ["Quality", "Muscle", "Equipment", "Type", "Fixes", "Where"].every((g) => html(V.libFilterSheet).includes(">" + g + "<")));
+    t("spec14: filter sheet has Type and Equipment only, no zero-count chips", ["Equipment", "Type"].every((g) => html(V.libFilterSheet).includes(">" + g + "<")) && !["Quality", "Muscle", "Fixes", "Where"].some((g) => html(V.libFilterSheet).includes(">" + g + "<")) && !/<i class="tnum">0<\/i>/.test(html(V.libFilterSheet)));
+    t("spec14: list has no quality chips or eyebrow", !/data-g="ql"/.test(lst) && !/class="eyebrow">Videos/.test(lst));
     D.ui.lib.ent = "Approach Jump";
     D.ui.view = "libent";
     const ent = html(V.viewLibEntry);
     t("Library detail: video slot, Modify lines, Max week gate, In your program", /id="pv"/.test(ent) && /Modify · Youth safety/.test(ent) && /Unlocks with Stage 5/.test(ent) && /data-act="libweek"/.test(ent), ent.slice(0, 200));
+    t("spec14: other versions, setup and reference lists sit in one toggle", /<details class="lib-more-d"><summary>More about this move<\/summary>/.test(ent) && ent.indexOf("lib-more-d") < ent.indexOf("Setup") && ent.indexOf("lib-more-d") < ent.indexOf("In your program") && ent.indexOf("Key cue") < ent.indexOf("lib-more-d"));
     t("Library is watch-only (no Begin, set, kg or progression controls)", !/data-act="(begin|plset|plhold|kg|clean|touch|dot)"/.test(lst + ent));
     t("jump entry shows the pain-check note; no Red banner when pain is not Red", /pain check comes first/.test(ent) && !/lib-red/.test(ent));
     const td = (() => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); })();
@@ -747,7 +750,7 @@
   // Phase 1 ribbon
   fresh({ started: true });
   const rb = D.ribbonModel(D.curItems()[0]);
-  t("Phase 1 ribbon", rb.eyebrow === "PHASE 1 · PRE-SEASON" && rb.line === "Week 1: Walk-In Jumps" && rb.dots.length === 3 && rb.count === "1 of 3", rb);
+  t("Phase 1 ribbon", rb.eyebrow === "PHASE 1 · PRE-SEASON" && rb.line === "Week 1: Walk-In Jumps" && rb.dots.length === 3 && rb.count === "Workout 1 of 3", rb);
 
   /* ---- spec10 §5 dock ---- */
   fresh({ started: true });
@@ -843,7 +846,7 @@
     D.ui.view = "home"; D.stepDay(1); D.render();
     const m = document.getElementById("main");
     t("planned stop: TODAY pill, no gold primary", !!m.querySelector('[data-act="day0"]') && !m.querySelector(".cta:not(.cta-2)"), m.innerHTML.slice(0, 200));
-    t("planned stop: PLANNED eyebrow", /Planned/.test(m.querySelector(".td-eb").textContent));
+    t("spec14 §5.11: planned stop says Planned once, on the date line", !/Planned/.test(m.querySelector(".td-eb").textContent) && /Planned/.test(m.querySelector(".td-date").textContent));
     D.ui.day = null; D.render();
     t("today: no TODAY pill, arrows present", !m.querySelector('[data-act="day0"]') && m.querySelectorAll(".td-step").length === 2);
     // past stop render: REVIEW

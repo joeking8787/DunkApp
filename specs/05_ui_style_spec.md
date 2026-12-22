@@ -5,6 +5,7 @@
 > **Amended by spec 09 (18 Dec 2026): no form-only drills.** Plant-Position Iso, Drop to Stick and In-Place Snap-Down to Stick are retired; every skill rep is the whole jump (see `09_no_form_only_drills.md`).
 
 **Status:** Approved, 17 Dec 2026 (D1–D5 accepted; offline §8 added).
+**Amended by:** spec 14 (22 Dec 2026): quality names Landing · Takeoff · Strength · Core; one gold fill per screen, selected options use an outline and a tick.
 **Covers:** the black/gold restyle, Home / Program Map / Player / Week sheet layouts, sprite-sheet art briefs, and the YouTube demo register.
 **Source of truth:** this spec is the single source for styling. CLAUDE.md §7 summarises it. The UX canvas
 (https://claude.ai/artifact/USwhaMpvjUQi6983EhpmP1: Style tile, Home, Player, Program Map, Week detail) is the visual reference.

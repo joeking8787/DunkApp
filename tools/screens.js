@@ -116,7 +116,7 @@ async function dayChecks(browser) {
   let { ctx, page } = await athlete(browser, "youth", "basic");
   check("stepper: two arrows, ‹ disabled on the first day", (await page.locator(".td-step").count()) === 2 && (await page.locator('.td-step[data-k="-1"]').isDisabled()));
   await page.click('.td-step[data-k="1"]');
-  check("stepper › : PLANNED stop", /PLANNED/i.test(await text(page, ".td-eb")) && /PLANNED/i.test(await text(page, ".td-date")), await text(page, ".td-top"));
+  check("stepper › : PLANNED stop, said once (spec 14 §5.11)", !/PLANNED/i.test(await text(page, ".td-eb")) && /PLANNED/i.test(await text(page, ".td-date")), await text(page, ".td-top"));
   check("planned: TODAY pill, no gold button", (await page.locator(".td-back").count()) === 1 && (await page.locator("#main .cta:not(.cta-2)").count()) === 0);
   check("planned: no scroll", await noScroll(page));
   check("planned: today's workout comes first", /One workout a day/.test(await page.locator("#main").innerText()));
@@ -185,7 +185,8 @@ async function planChecks(browser) {
   const act = await text(page, ".pl-active");
   check("Plan: active Phase 1 card", /PHASE 1/.test(act) && /PRE-SEASON/.test(act), act.slice(0, 120));
   check("Plan: 8 week rows", (await page.locator(".pl-wk").count()) === 8, await page.locator(".pl-wk").count());
-  check("Plan: next program card", /PHASE 2 · IN-SEASON/.test(await text(page, ".pl-next")));
+  check("Plan: next program row, collapsed (spec 14 §5.6)", /IN-SEASON/i.test(await text(page, ".pl-next")) && !(await page.locator("details.pl-next[open]").count()));
+  check("Plan: other block collapsed, no Day-by-day link", (await page.locator("details.pl-blk-d:not([open])").count()) === 1 && !/Day-by-day/i.test(await page.locator("#main").innerText()));
   const all = await page.locator("#main").innerText();
   check("Plan: no height or recovery cards", !/Height tracker|Recovery targets/i.test(all));
   check("Plan: tracking section", (await page.locator(".pl-track").count()) === 1);
@@ -204,10 +205,11 @@ async function weekChecks(browser) {
   await page.locator(".pl-wk").first().click();
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + "/week.png", fullPage: true });
   const rows = await page.locator(".pw-row").allInnerTexts();
-  const want = await page.evaluate(() => window.__dunk.curItems().map((it) => it.def.day + " · " + window.__dunk.todayGroups(it.sid).map((g) => g.label).join(" · ")));
+  const want = await page.evaluate(() => window.__dunk.curItems().map((it) => it.def.sub));
   check("Week: 3 workout rows", rows.length === 3, rows.length);
-  check("Week: row sublines = weekday + groups", want.every((w, k) => rows[k] && rows[k].includes(w)), [rows, want]);
+  check("Week: row sublines = date + the day's sub-line (spec 14 §5.8)", want.every((w, k) => rows[k] && rows[k].includes(w)) && /Mon/.test(rows[0] || ""), [rows, want]);
   check("Week: unlock milestone", /Unlock jog-in speed/.test(await page.locator("#main").innerText()));
+  await page.locator(".pw-more > summary").click();
   const more = await text(page, ".pw-more");
   check("Week: more about this week", /What changes/i.test(more) && /On court/i.test(more));
   await page.click(".pw-back");
@@ -216,7 +218,7 @@ async function weekChecks(browser) {
   await page.locator(".pl-wk").first().click();
   await page.click(".pw-row-on");
   const td = await page.locator("#main").innerText();
-  check("Week: next workout opens on Today", (await page.evaluate(() => window.__dunk.ui.view)) === "home" && /APPROACH DAY/.test(td) && !/REST DAY/.test(td) && (await ctaCount(page)) === 1, td.slice(0, 160));
+  check("Week: next workout opens on Today", (await page.evaluate(() => window.__dunk.ui.view)) === "home" && /RUN-UP DAY/.test(td) && !/REST DAY/.test(td) && (await ctaCount(page)) === 1, td.slice(0, 160));
   await ctx.close();
 }
 
@@ -270,8 +272,12 @@ async function meChecks(browser) {
   await patch(page, {}, { view: "settings" });
   const all = await page.locator("#main").innerText();
   check("Me: heading ME", /^\s*ME\b/.test(all), all.slice(0, 40));
-  const order = ["Games & practices", "Height tracker", "Recovery targets", "Program position", "History", "Backup"].map((h) => all.toUpperCase().indexOf(h.toUpperCase()));
-  check("Me: sections in order", order.every((x, k) => x >= 0 && (k === 0 || x > order[k - 1])), order);
+  const order = ["Games & practices", "Height tracker", "Recovery tips", "Advanced"].map((h) => all.toUpperCase().indexOf(h.toUpperCase()));
+  check("Me: sections in order (spec 14 §5.3)", order.every((x, k) => x >= 0 && (k === 0 || x > order[k - 1])), order);
+  check("Me: at most one gold button", (await page.locator("#main .bg-gold, #main .btn-p, #main .cta").count()) <= 1);
+  await page.locator(".me-adv > summary").click();
+  const adv = await page.locator(".me-adv").innerText();
+  check("Me: Advanced holds position, history, backup and erase", ["Program position", "History", "Backup", "Erase all data"].every((h) => adv.toUpperCase().includes(h.toUpperCase())), adv.slice(0, 120));
   check("Me: no games summary", /No games set · No practices set/.test(all));
   await page.evaluate(() => { const D = window.__dunk; D.switchToSeason(); D.ui.view = "settings"; D.render(); });
   check("Me: in-season summary", /Games Sat, Sun · Practice Wed, Fri/.test(await page.locator("#main").innerText()));
@@ -309,7 +315,7 @@ async function playerChecks(browser, vp) {
   check(tag + " player: label Complete Set 1", (await label()) === "Complete Set 1", await label());
   await page.evaluate(() => { const b = () => document.querySelector("#plBar .bar-p"); b().click(); b().click(); });
   check(tag + " player: double tap logs one set", (await setsDone()) === 1, await setsDone());
-  check(tag + " player: label Complete Set 2 + rest strip", (await label()) === "Complete Set 2" && (await page.locator("#tmr").count()) === 1, await label());
+  check(tag + " player: resting → Skip rest + rest strip, video shrinks (spec 14 §5.5)", (await label()) === "Skip rest" && (await page.locator("#tmr").count()) === 1 && (await page.evaluate(() => document.body.classList.contains("pl-rest"))), await label());
   check(tag + " player: still no page scroll while resting", await page.evaluate((h) => document.scrollingElement.scrollHeight <= h, vp.height));
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + "/player_" + tag + "_rest.png" });
   await page.locator('#toast [data-act="plundo"]').click();
@@ -321,10 +327,13 @@ async function playerChecks(browser, vp) {
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + "/player_" + tag + "_full.png" });
   await page.locator(".pv-x").click();
   check(tag + " player: close returns", (await page.locator("#pv.pv-full").count()) === 0 && (await page.evaluate(() => document.querySelector("#pv iframe").__mark === 1)));
-  check(tag + " player: How to do it collapsed", (await page.locator(".how-b").count()) === 0);
+  check(tag + " player: How to do it closed", (await page.locator("#sheet .gsteps").count()) === 0);
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + "/player_" + tag + ".png" });
   await page.locator(".how-t").click();
-  check(tag + " player: How to do it opens inline, page still fixed", (await page.locator(".how-b").count()) === 1 && (await page.evaluate((h) => document.scrollingElement.scrollHeight <= h, vp.height)));
+  check(tag + " player: How to do it opens as a sheet, no Setup (spec 14 §5.4)", (await page.locator("#sheet .gsteps").count()) === 1 && !/Setup/.test(await page.locator("#sheet").innerText()));
+  await page.locator('#sheet [data-act="close"]').first().click();
+  await page.locator(".pl-more").click();
+  check(tag + " player: ⋯ menu has Skip this exercise", (await page.locator('#sheet [data-act="plskip"]').count()) === 1);
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + "/player_" + tag + "_how.png" });
   await ctx.close();
 }

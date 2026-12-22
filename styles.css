@@ -3765,3 +3765,71 @@ body.pv-open #plBar {
   color: var(--gold-hi);
   font-weight: 700;
 }
+
+/* spec14 §2: one gold fill per screen. A gold fill means "do this next"; a selected option is
+   an outline, a faint wash and a tick, so it never looks like the next action. */
+.opt-on {
+  background: rgb(var(--gold-rgb) / 0.12);
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold) inset;
+  color: var(--bone);
+}
+.opt-on .ic { color: var(--gold-hi); }
+.pbtn-on,
+.pv-tab-on,
+.lib-chip-on {
+  background: rgb(var(--gold-rgb) / 0.14);
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold) inset;
+  color: var(--gold-hi);
+}
+.lib-chip-on .ic,
+.lib-chip-on i { color: var(--gold-hi); }
+
+/* spec14 §5.1–§5.2: video page toggle and "not this week" mark */
+.lib-more-d { margin-top: 16px; border-top: 1px solid var(--trim-soft); padding-top: 12px; }
+.lib-more-d > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; color: var(--gold-hi); list-style: none; }
+.lib-more-d > summary::-webkit-details-marker { display: none; }
+.lib-more-d > summary::after { content: "▾"; margin-left: 6px; font-size: 12px; }
+.lib-more-d[open] > summary::after { content: "▴"; }
+.lib-nwk { font-style: normal; font-size: 11px; color: var(--ash); white-space: nowrap; }
+
+/* spec14 §5.4–§5.5: workout ⋯ menu, How to do it sheet menu, display-only progress, rest state */
+.pl-more { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; margin: -10px -10px -10px 2px; color: var(--ash); }
+.sh-menu { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.sh-mi { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 14px; border-radius: 14px; background: var(--glass-2); border: 1px solid var(--trim-soft); font-weight: 600; text-align: left; }
+.sh-mi .ic { color: var(--gold-hi); }
+body.pl-rest .pv-pl:not(.pv-full) .yt-wrap,
+body.pl-rest .pv-pl:not(.pv-full) .pv-art { height: 18vh; height: 18dvh; max-height: 18dvh; width: auto; max-width: 100%; margin: 0 auto; }
+body.pl-rest .pv-pl:not(.pv-full) .pv-tabs { display: none; }
+body.pl-rest .tmr { padding-top: 14px; padding-bottom: 14px; }
+body.pl-rest .tmr-v { font-size: 44px; line-height: 1; }
+
+/* spec14 §5.3: Me rows and the Advanced section */
+.me-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 14px; margin-bottom: 8px; border-radius: 16px; background: var(--glass); border: 1px solid var(--trim); text-align: left; }
+.me-row > span { flex: 1; display: flex; flex-direction: column; }
+.me-row > span > span { font-size: 13px; color: var(--ash); }
+.me-row > .ic:first-child { color: var(--gold-hi); }
+.me-adv { margin-top: 8px; }
+.me-adv > summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; font-weight: 700; color: var(--ash); list-style: none; }
+.me-adv > summary::-webkit-details-marker { display: none; }
+.me-adv > summary::after { content: "▾"; margin-left: 6px; font-size: 12px; }
+.me-adv[open] > summary::after { content: "▴"; }
+
+/* spec14 §5.6–§5.8: collapsible block, next program and week notes; ⋯ move button */
+details.pl-blk-d > summary,
+details.pl-next > summary,
+details.pw-more > summary { cursor: pointer; list-style: none; }
+details.pl-blk-d > summary::-webkit-details-marker,
+details.pl-next > summary::-webkit-details-marker,
+details.pw-more > summary::-webkit-details-marker { display: none; }
+details.pl-blk-d > summary::after,
+details.pw-more > summary::after { content: "▾"; margin-left: 6px; font-size: 12px; color: var(--ash); }
+details.pl-blk-d[open] > summary::after,
+details.pw-more[open] > summary::after { content: "▴"; }
+details.pl-blk-d > summary { min-height: 48px; align-items: center; }
+details.pl-next > summary { min-height: 44px; }
+.pw-mv-i { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border-radius: 12px; border: 1px solid var(--trim-soft); color: var(--ash); background: var(--glass); }
+
+/* spec14 §5.11: warm-up note in the Today heading */
+.td-wu { text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--ash); }

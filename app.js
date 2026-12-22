@@ -140,9 +140,11 @@
   /* ---------- athlete profile + namespaced storage ---------- */
   const LEGACY_KEY = "haydyn_dunk_v1";
   const TRACKS = {
-    basic: "Basic (Dumbbells & Bands)",
-    advanced: "Advanced (Kettlebells & Trap-Bar)",
+    basic: "Basic",
+    advanced: "Advanced",
   };
+  // What each gear track needs, shown once under its name (spec 14 §5.9).
+  const TRACKSUB = { basic: "Wall, step, dumbbells, band", advanced: "Kettlebells, trap bar, box, step, band" };
   const TRACKSHORT = { basic: "Basic · DB & Bands", advanced: "Advanced · KB & Trap-Bar" };
   const lsGet = (k) => {
     try {
@@ -640,8 +642,8 @@
   }
   function profileCard() {
     const tb = (t) =>
-      `<button data-act="settrack" data-t="${t}" class="w-full rounded-xl border px-3 py-2 mb-2 font-semibold ${P.track === t ? "bg-gold text-ink border-gold" : "bg-ink border-trim"}" style="text-align:left;min-height:48px">${esc(TRACKS[t])}${P.track === t ? " " + ic("check", 14) : ""}</button>`;
-    return `<section class="rounded-2xl bg-glass border border-trim p-3 mb-3"><h2 class="font-bold mb-2">Athlete name &amp; gear track</h2><div class="flex gap-2"><input id="setName" type="text" maxlength="20" autocomplete="off" autocapitalize="words" value="${esc(P.name)}" placeholder="First name" class="min-w-0 flex-1 rounded-xl bg-ink border border-trim px-3 font-semibold" style="height:48px"><button data-act="rename" class="rounded-xl bg-gold text-ink font-bold px-4">Save</button></div><div class="mt-3">${tb("basic")}${tb("advanced")}</div><p class="text-xs text-ash">Renaming keeps your progress. Each gear track saves its own sets, weights and pain scores.</p></section>`;
+      `<button data-act="settrack" data-t="${t}" class="w-full rounded-xl border px-3 py-2 mb-2 font-semibold ${P.track === t ? "opt-on" : "bg-ink border-trim"}" style="text-align:left;min-height:48px"><div>${esc(TRACKS[t])}${P.track === t ? " " + ic("check", 14) : ""}</div><div class="text-xs font-normal ${P.track === t ? "text-bone2" : "text-ash"}">${TRACKSUB[t]}</div></button>`;
+    return `<section class="rounded-2xl bg-glass border border-trim p-3 mb-3"><h2 class="font-bold mb-2">Athlete name &amp; gear track</h2><div class="flex gap-2"><input id="setName" type="text" maxlength="20" autocomplete="off" autocapitalize="words" value="${esc(P.name)}" placeholder="First name" class="min-w-0 flex-1 rounded-xl bg-ink border border-trim px-3 font-semibold" style="height:48px"><button data-act="rename" class="rounded-xl bg-glass2 border border-trim font-bold px-4">Save</button></div><div class="mt-3">${tb("basic")}${tb("advanced")}</div><p class="text-xs text-ash">Renaming keeps your progress. Each gear track saves its own sets, weights and pain scores.</p></section>`;
   }
 
   /* ---------- program model ---------- */
@@ -1676,7 +1678,7 @@
       eyebrow: p2 ? "PHASE 2 · IN-SEASON" : "PHASE 1 · PRE-SEASON",
       line: p2 ? "Season week " + it.week + " · " + (isMaxWeek(it.week) ? "Max week" : "Sub-max week") : "Week " + it.week + ": " + it.def.theme,
       dots: items.map((x) => (S.done[x.sid] ? "done" : x.sid === it.sid ? "today" : "todo")),
-      count: (k < 0 ? 1 : k + 1) + " of " + items.length,
+      count: "Workout " + (k < 0 ? 1 : k + 1) + " of " + items.length,
     };
   }
 
@@ -1821,8 +1823,8 @@
   const timerRun = () => (T.end || T.left ? T.mode : null); // a paused countdown still counts as running
   function tick() {
     if (T.end && Date.now() >= T.end) {
-      beep();
       const mode = T.mode;
+      if (ui.view === "player") beep();
       T.end = 0;
       clearInterval(T.iv);
       T.iv = null;
@@ -1961,6 +1963,7 @@
     close: '<path d="M6 6l12 12M18 6 6 18"/>',
     back: '<path d="M15 5l-7 7 7 7"/>',
     next: '<path d="M9 5l7 7-7 7"/>',
+    more: '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
     play: '<path d="M8 5v14l11-7z"/>',
     pause: '<path d="M9 5v14M15 5v14"/>',
@@ -2077,8 +2080,10 @@
   function ribbonHTML(it) {
     const r = ribbonModel(it);
     if (!r) return "";
-    return `<button data-act="tab" data-v="program" class="td-ribbon" aria-label="Open your plan"><span class="td-rb-b"><span class="td-rb-e">${esc(r.eyebrow)}</span><span class="td-rb-l">${esc(r.line)}</span></span><span class="td-dots" aria-hidden="true">${r.dots.map((x) => `<i class="td-dot td-dot-${x}"></i>`).join("")}</span><span class="td-cnt">${esc(r.count)}</span>${ic("next", 16)}</button>`;
+    return `<button data-act="tab" data-v="program" class="td-ribbon" aria-label="Open your plan"><span class="td-rb-b"><span class="td-rb-e">${esc(r.eyebrow)}</span><span class="td-rb-l">${esc(r.line)}</span></span><span class="td-cnt">${esc(r.count)}</span>${ic("next", 16)}</button>`;
   }
+  // Youth never runs the adult jump test, so its gear line drops "(adult test)" items (spec 14 §5.7).
+  const eqFor = (eq) => (prof() === "adult" ? eq : String(eq || "").split(" · ").filter((x) => !/adult test/.test(x)).join(" · "));
   const gearWords = (sid, def) => gearList(sid, def).map((x) => x.replace(/\s+[\d–.]+\s*kg$/, "")).join(" · ");
   // "Next workout" card for rest and game days.
   function nextCard(it, line) {
@@ -2095,7 +2100,7 @@
       done = !!S.done[sid],
       started = stats(sid, def).done > 0,
       btn = done ? "REVIEW" : started ? "KEEP GOING" : "LET'S GO",
-      eb = mode === "done" ? "Done" : mode === "plan" ? "Planned" : "Today";
+      eb = mode === "done" ? "Done" : mode === "plan" ? "" : "Today";
     let nx = "";
     if (done && mode === "today") {
       const n = rollPlan().find((x) => !S.done[x.sid] && x.sid !== sid);
@@ -2109,7 +2114,7 @@
       .join("");
     const sub = mode === "plan" ? `<span class="td-plan-s">${esc(note || "")}</span>` : "",
       ft = mode === "plan" ? foot || "" : `${note || ""}<button data-act="begin" data-sid="${sid}" class="cta">${btn}</button>${nx}${links ? `<div class="links">${links}</div>` : ""}`;
-    return `<div class="td-hero"><div class="td-hero-h"><span class="td-eb">${eb}</span>${back || ""}</div><h1 class="td-title">${esc(def.title || "Workout")}</h1><span class="td-mins"><b>${def.mins} min</b>${mode === "today" ? " · then you're done" : ""}</span>${sub}</div><div class="td-sec"><span class="td-h">Get out</span><div class="td-gear">${(gear.length ? gear : ["No gear"]).map((x) => `<span class="chip">${esc(x)}</span>`).join("")}</div></div><div class="td-sec"><span class="td-h">What you'll do</span><ul class="td-groups">${rows}</ul></div><div class="td-foot">${ft}</div>`;
+    return `<div class="td-hero"><div class="td-hero-h"><span class="td-eb">${eb}</span>${back || ""}</div><h1 class="td-title">${esc(def.title || "Workout")}</h1><span class="td-mins"><b>${def.mins} min</b>${mode === "today" ? " · then you're done" : ""}</span>${sub}</div><div class="td-sec"><span class="td-h">You'll need</span><div class="td-gear">${(gear.length ? gear : ["No gear"]).map((x) => `<span class="chip">${esc(x)}</span>`).join("")}</div></div><div class="td-sec"><span class="td-h">What you'll do <span class="td-wu">· ${WU()}-min warm-up first</span></span><ul class="td-groups">${rows}</ul></div><div class="td-foot">${ft}</div>`;
   }
   /* ---------- Day stepper (spec 11) ---------- */
   // The program item of any session id (Phase 1 key, Phase 2 runtime id, Holds).
@@ -2236,7 +2241,7 @@
           def.sc = Object.assign({}, def.sc, { moved: null });
         }
       }
-      return wrapD(workoutHTML(s.sid, def, "Planned for " + wkDay(s.d) + " · dates move with games and missed days", "", "", "plan", planFoot(s.sid)));
+      return wrapD(workoutHTML(s.sid, def, "Dates move with games and missed days", "", "", "plan", planFoot(s.sid)));
     }
     const it = homeSession(),
       st = todayState(it),
@@ -2337,17 +2342,15 @@
         `<button data-act="clean" data-sid="${sid}" data-o="${esc(i.e.o)}" data-y="${y}" class="pbtn${on ? " pbtn-on" : ""}">${t}</button>`;
     return `<div class="tap"><b>Every plant ahead, sunk, landed quiet?</b><span class="tap-s">No stutter, no extra step, knees over toes.</span><div class="tap-row">${b(1, ic("check", 16) + " Yes", v === true)}${b(0, ic("close", 16) + " Not yet", v === false)}</div><span class="tap-s">${esc(st)}</span></div>`;
   }
+  const openTaps = (sid, def) =>
+    def.ex.map((ex) => exInfo(sid, ex)).filter((i) => tapOpen(sid, i) && S.clean[bwKey(sid, i.e.o)] === undefined);
   function finishHTML(sid, def) {
     const st = stats(sid, def),
-      taps = def.ex
-        .map((ex) => exInfo(sid, ex))
-        .filter((i) => tapOpen(sid, i) && S.clean[bwKey(sid, i.e.o)] === undefined)
-        .map((i) => cleanCard(sid, i))
-        .join(""),
-      watch = [...new Set(def.ex.map((ex) => exInfo(sid, ex).name).filter((n) => MV_BY_N[n]))]
-        .map((n) => `<button data-act="libopen" data-n="${esc(n)}" class="btn-s">${ic("vid", 14)} ${esc(shortN(n))}</button>`)
-        .join("");
-    return `<div class="pl pl-fin"><div class="fin-ic">${ic("star", 44)}</div><h1 class="h1">Session complete</h1><p class="text-bone2 mt-1">${clockMs(sid) ? fmtDur(clockMs(sid)) + " · " : ""}${st.done}/${st.total} sets${st.cDone ? " · " + st.cDone + " plyo contacts" : ""}</p><p class="text-sm text-ash mt-2">Rest up, eat protein, sleep 8.5+ hours.</p>${taps ? `<div class="mt-4">${taps}</div>` : ""}${watch ? `<div class="fin-lib"><div class="eyebrow">Watch again</div><div class="fin-lib-l">${watch}</div></div>` : ""}<button data-act="finish" class="cta mt-4">Back to Home</button></div>`;
+      open = openTaps(sid, def),
+      // spec 14 §5.11: one clean-rep question for the whole session.
+      taps = open.length === 1 ? cleanCard(sid, open[0]) : open.length ? `<div class="tap"><b>Every plant ahead, sunk, landed quiet?</b><span class="tap-s">On every jump today: no stutter, no extra step, knees over toes.</span><div class="tap-row"><button data-act="cleanall" data-sid="${sid}" data-y="1" class="pbtn">${ic("check", 16)} Yes</button><button data-act="cleanall" data-sid="${sid}" data-y="0" class="pbtn">${ic("close", 16)} Not yet</button></div></div>` : "",
+      watch = "";
+    return `<div class="pl pl-fin"><div class="fin-ic">${ic("star", 44)}</div><h1 class="h1">Session complete</h1><p class="text-bone2 mt-1">${clockMs(sid) ? fmtDur(clockMs(sid)) + " · " : ""}${st.done}/${st.total} sets${st.cDone ? " · " + st.cDone + " jumps" : ""}</p><p class="text-sm text-ash mt-2">Rest up, eat protein, sleep 8.5+ hours.</p>${taps ? `<div class="mt-4">${taps}</div>` : ""}${watch ? `<div class="fin-lib"><div class="eyebrow">Watch again</div><div class="fin-lib-l">${watch}</div></div>` : ""}<button data-act="finish" class="cta mt-4">Back to Home</button></div>`;
   }
   // Max Touch aim line (spec 03 §6.5.4): 2–5 cm above the best touch so far.
   function aimTxt() {
@@ -2391,6 +2394,8 @@
       left = i.n - rec.slice(0, i.n).filter(Boolean).length,
       others = def.ex.some((_, j) => j !== idx && isOpen(sid, def, j));
     if (run === "hold" || run === "switch") return { act: "plstop", t: "Stop" };
+    // spec 14 §5.5: while resting the one button skips the rest; the next set's label comes back when it ends.
+    if (run === "rest" && left > 0 && !i.lock) return { act: "plskiprest", t: "Skip rest" };
     if (i.lock === "red") return { act: "plskip", t: others ? "Skip · no jumping today" : "Finish workout" };
     if (i.lock === "test") return { act: "plskip", t: others ? "Skip · test moves" : "Finish workout" };
     if (i.lock === "gate") return { act: "plset", t: "Log pain check" };
@@ -2473,7 +2478,7 @@
         sub = [];
       if (tempoOf(i)) sub.push(esc(tempoOf(i)));
       if (loaded) sub.push("Target " + esc(wl(ex.l)));
-      if (isPlyo(ex)) sub.push(i.cps + " contacts");
+      if (isPlyo(ex)) sub.push(i.cps + " jumps");
       const rows = Array.from({ length: i.n }, (_, j) => {
         const done = !!rec[j],
           cur = j === k && !all && !done,
@@ -2497,12 +2502,9 @@
         if (i.max && i.e.touch && all) main += touchForm(sid, i.e);
       }
     }
-    // How to do it (spec 12 §2.5): collapsed by default; Modify lines, the guide, On court and Skip exercise.
-    const qk = QUAL[ex.ql] ? ex.ql : QUAL[ex0.ql] ? ex0.ql : "",
-      howBody = pl.how
-        ? `<div class="how-b">${guideBody(i, false) || '<p class="text-sm text-ash">Move smoothly and stop with 2-3 reps left.</p>'}${qk ? `<p class="g-row"><b>On court</b>${esc(QUAL[qk].court)}</p>` : ""}${ex.ss ? `<p class="text-xs text-ash">Superset ${esc(ex.g)}: no rest between partners, rest after the round.</p>` : ""}<button data-act="plskip" class="lnk mt-2">Skip exercise ${ic("next", 14)}</button></div>`
-        : "",
-      how = `<button data-act="plhow" class="how-t" aria-expanded="${!!pl.how}">How to do it ${ic("down", 16, pl.how ? "how-up" : "")}</button>`;
+    // How to do it (spec 14 §5.4): opens a bottom sheet (howSheet) with the Modify line, the steps and Avoid.
+    const howBody = "",
+      how = `<button data-act="plhow" class="how-t" aria-haspopup="dialog" aria-expanded="false">How to do it ${ic("down", 16)}</button>`;
     // Video slot: always on screen. Demo autoplays muted + loops; the Explainer never autoplays. Expand is our own overlay.
     if (pl.vkAt !== pl.idx) {
       pl.vk = 0;
@@ -2525,17 +2527,17 @@
       .map((e, j) => {
         const ij = exInfo(sid, e),
           done = firstOpenSet(setsOf(sid, ij.e), ij.n) < 0;
-        return `<button data-act="plgo" data-k="${j}" class="pseg${done ? " pseg-on" : ""}${j === pl.idx ? " pseg-cur" : ""}" aria-label="Exercise ${j + 1} of ${N}: ${esc(shortN(ij.name))}"><span></span></button>`;
+        return `<span class="pseg${done ? " pseg-on" : ""}${j === pl.idx ? " pseg-cur" : ""}" aria-hidden="true"><span></span></span>`;
       })
       .join("");
     // Timer strip (spec 12 §2.7): drawTimer() fills it; rest has −15 · +15 · Skip.
     const tmr = run
-      ? `<div id="tmr" class="tmr${run === "rest" ? "" : " tmr-hold"}" role="timer" aria-live="off"><div class="tmr-r"><span id="tmrSub" class="tmr-l"></span><span id="tmrTxt" class="tmr-v tnum"></span>${run === "rest" ? `<span class="tmr-b"><button data-act="plminus" class="tmr-btn" aria-label="Rest 15 seconds less">−15</button><button data-act="plplus" class="tmr-btn" aria-label="Rest 15 seconds more">+15</button><button data-act="plskiprest" class="tmr-btn tmr-skip">Skip</button></span>` : ""}</div><div class="tmr-track"><span id="tmrBar"></span></div></div>`
+      ? `<div id="tmr" class="tmr${run === "rest" ? "" : " tmr-hold"}" role="timer" aria-live="off"><div class="tmr-r"><span id="tmrSub" class="tmr-l"></span><span id="tmrTxt" class="tmr-v tnum"></span>${run === "rest" ? `<span class="tmr-b"><button data-act="plminus" class="tmr-btn" aria-label="Rest 15 seconds less">−15</button><button data-act="plplus" class="tmr-btn" aria-label="Rest 15 seconds more">+15</button></span>` : ""}</div><div class="tmr-track"><span id="tmrBar"></span></div></div>`
       : "";
     const pause = pl.paused
       ? `<div class="pl-pause" role="dialog" aria-label="Paused"><div class="eyebrow">Paused</div><div class="pl-pause-t tnum">${fmtDur(clockMs(sid))}</div><p class="text-sm text-ash">Timers are stopped. Your sets are saved.</p><button data-act="plresume" class="cta">Resume</button><button data-act="plback" class="lnk">End workout</button></div>`
       : "";
-    return `<div class="pl pl3"><div id="plTop"><div class="pl-top"><button data-act="plback" class="pl-back" aria-label="Exit workout">${ic("close", 22)}</button><h1 class="pl-name">${esc(shortN(i.name))}</h1><button data-act="plpause" class="pl-clock tnum" aria-label="Pause workout">${ic("pause", 14)}<span id="plClock">${fmtDur(clockMs(sid))}</span></button></div><div class="pl-pos"><span class="pl-of">Exercise ${pl.idx + 1} of ${N}${i.vl ? ` · <b class="pl-vr">${esc(i.vl)}</b>` : ""}</span><div class="pl-prog">${prog}</div></div></div><div id="pv" class="pv pv-pl${vs.vert ? " pv-vert" : ""}${pl.full && live ? " pv-full" : ""}" data-k="${esc(vkey)}">${vs.slot}${vs.tabs}<button data-act="plfull" class="pv-x" aria-label="Close full screen">${ic("close", 22)}</button></div><div id="plBody" class="pl-body3"><div class="pl-cue1"><p>${esc(i.cue)}</p>${live ? `<button data-act="plfull" class="pl-exp" aria-label="Expand video">${ic("expand", 20)}</button>` : ""}</div><div class="pl-scroll"><div class="sets-h">${how}${head}</div>${howBody}${main}</div>${tmr}</div></div><div id="plBar" class="pl-bar pl-bar1 dock-b"><button data-act="${act.act}" class="bar-p${act.off ? " bar-off" : ""}"${act.off ? " disabled" : ""}>${esc(act.t)}</button></div><div id="plPause">${pause}</div>`;
+    return `<div class="pl pl3"><div id="plTop"><div class="pl-top"><button data-act="plback" class="pl-back" aria-label="Exit workout">${ic("close", 22)}</button><h1 class="pl-name">${esc(shortN(i.name))}</h1><button data-act="plpause" class="pl-clock tnum" aria-label="Pause workout">${ic("pause", 14)}<span id="plClock">${fmtDur(clockMs(sid))}</span></button></div><div class="pl-pos"><span class="pl-of">Exercise ${pl.idx + 1} of ${N}${i.vl ? ` · <b class="pl-vr">${esc(i.vl)}</b>` : ""}</span><div class="pl-prog">${prog}</div><button data-act="plmore" class="pl-more" aria-label="More options for this exercise">${ic("more", 18)}</button></div></div><div id="pv" class="pv pv-pl${vs.vert ? " pv-vert" : ""}${pl.full && live ? " pv-full" : ""}" data-k="${esc(vkey)}">${vs.slot}${vs.tabs}<button data-act="plfull" class="pv-x" aria-label="Close full screen">${ic("close", 22)}</button></div><div id="plBody" class="pl-body3"><div class="pl-cue1"><p>${esc(i.cue)}</p>${live ? `<button data-act="plfull" class="pl-exp" aria-label="Expand video">${ic("expand", 20)}</button>` : ""}</div><div class="pl-scroll"><div class="sets-h">${how}${head}</div>${howBody}${main}</div>${tmr}</div></div><div id="plBar" class="pl-bar pl-bar1 dock-b"><button data-act="${act.act}" class="bar-p${act.off ? " bar-off" : ""}"${act.off ? " disabled" : ""}>${esc(act.t)}</button></div><div id="plPause">${pause}</div>`;
   }
 
 
@@ -2594,18 +2596,25 @@
     return `<button data-act="planwk" data-w="${w}" class="pl-wk${cur ? " pl-wk-cur" : ""}${full ? " pl-wk-done" : ""}"><span class="pl-wk-n">${full ? ic("check", 16) : w}</span><span class="pl-wk-b"><b>${esc(ss[0].def.theme)}</b><span>${esc(W.goal || "")}</span></span><span class="pl-wk-s">${esc(stat)}</span></button>`;
   }
   const P1_BLOCKS = [
-    ["Block 1 · Build", "Weeks 1–4", [1, 2, 3, 4]],
-    ["Block 2 · Launch", "Weeks 5–8", [5, 6, 7, 8]],
+    ["Control", "Weeks 1–4", [1, 2, 3, 4]],
+    ["Speed", "Weeks 5–8", [5, 6, 7, 8]],
   ];
-  const blocksHTML = () =>
-    P1_BLOCKS.map((b) => `<section class="pl-blk"><div class="pl-blk-h"><b>${b[0]}</b><span>${b[1]}</span></div>${b[2].map(weekRow).join("")}</section>`).join("");
+  const blocksHTML = (fold) =>
+    P1_BLOCKS.map((b) => {
+      const rows = b[2].map(weekRow).join(""),
+        cur = S.phase === "Phase 1" && b[2].includes(S.week);
+      // spec 14 §5.6: the current block shows its weeks; the other block is one row that opens on tap.
+      return fold && !cur
+        ? `<details class="pl-blk pl-blk-d"><summary class="pl-blk-h"><b>${b[0]}</b><span>${b[1]}</span></summary>${rows}</details>`
+        : `<section class="pl-blk"><div class="pl-blk-h"><b>${b[0]}</b><span>${b[1]}</span></div>${rows}</section>`;
+    }).join("");
   function viewProgram() {
     const m = programModel(),
       p2 = m.phase === "Phase 2",
       pct = m.total ? Math.round((100 * m.done) / m.total) : 0,
       tile = (l, v) => `<div class="pl-tile"><span>${esc(l)}</span><b>${esc(v)}</b></div>`;
     let h = `<h1 class="pl-h1">Plan</h1>`;
-    h += `<section class="pl-active"><div class="pl-a-top"><span class="pl-eb">Your program · active</span><span class="pl-badge">${p2 ? "Season week " + m.week : "Week " + m.week + " of 8"}</span></div><div class="pl-a-t">${p2 ? "Phase 2" : "Phase 1"}</div><div class="pl-a-s">${p2 ? "In-season" : "Pre-season"}</div><p class="pl-a-d">${p2 ? "Every week of the season, around your games and practices. Keep the Engine · 15 min · Prime · 13 min, before practice · Max rim touch every 2nd week." : "8 weeks · 3 workouts a week · about 22 min. Build the brake, then the approach, then your first max rim touches."}</p><div class="pl-prog"><span>Workouts done</span><b class="tnum">${m.done} / ${m.total}</b></div><div class="meter"><i style="width:${pct}%"></i></div><div class="pl-tiles">${tile("Dunk gap", m.gap)}${p2 ? tile("Best touch", m.finish) : tile("Finishes", m.finish)}</div>${p2 ? `<p class="pl-a-d">${streak()} in a row</p>` : ""}</section>`;
+    h += `<section class="pl-active"><div class="pl-a-top"><span class="pl-eb">Your program · active</span><span class="pl-badge">${p2 ? "Season week " + m.week : "Week " + m.week + " of 8"}</span></div><div class="pl-a-t">${p2 ? "Phase 2" : "Phase 1"}</div><div class="pl-a-s">${p2 ? "In-season" : "Pre-season"}</div><p class="pl-a-d">${p2 ? "Every week of the season, around your games and practices. Full Workout · 15 min · Pre-Practice · 13 min, before practice · Max rim touch every 2nd week." : "8 weeks · 3 workouts a week · about 22 min. Build the brake, then the approach, then your first max rim touches."}</p><div class="pl-prog"><span>Workouts done</span><b class="tnum">${m.done} / ${m.total}</b></div><div class="meter"><i style="width:${pct}%"></i></div><div class="pl-tiles">${tile("Dunk gap", m.gap)}${p2 ? tile("Best touch", m.finish) : tile("Finishes", m.finish)}</div>${p2 ? `<p class="pl-a-d">${streak()} in a row</p>` : ""}</section>`;
     if (p2) {
       const t = today(),
         rows = weekSessions("Phase 2", S.week)
@@ -2617,11 +2626,12 @@
       h += seasonMapHTML() + `<section class="pl-blk"><div class="pl-blk-h"><b>This week</b><span>Season week ${S.week}</span></div>${rows}</section>`;
       h += `<details class="pl-done"><summary>Completed · Phase 1 · Pre-season</summary>${blocksHTML()}</details>`;
     } else {
-      h += blocksHTML();
-      h += `<section class="pl-next"><div class="pl-next-h"><span class="pl-eb pl-eb-ash">Next program</span>${ic("lock", 16)}</div><b class="pl-next-t">Phase 2 · In-season</b><p>Starts after Week 8. Repeats every week of the season around your games and practices.</p><ul><li>Keep the Engine · 15 min</li><li>Prime · 13 min, before practice</li><li>Max rim touch every 2nd week</li></ul></section>`;
+      h += blocksHTML(true);
+      h += `<details class="pl-next"><summary class="pl-next-h"><span class="pl-eb pl-eb-ash">After Week 8 · In-season</span>${ic("lock", 16)}</summary><p>Repeats every week of the season around your games and practices.</p><ul><li>Full Workout · 15 min</li><li>Pre-Practice · 13 min, before practice</li><li>Max rim touch every 2nd week</li></ul></details>`;
     }
-    h += `<section class="pl-track"><h2 class="pl-sec-h">How you're tracking</h2><div class="glass p-3 mb-3"><div class="qms">${qualMeters()}</div></div>${jumpCard()}</section>`;
-    h += `<div class="links mb-3"><button data-act="tab" data-v="plan" class="lnk">${ic("cal", 14)} Day-by-day schedule</button></div>`;
+    // spec 14 §5.6: meters only once there is something logged; the dunk gap shows once (the tile above).
+    const logged = Object.keys(S.done).length > 0 || Object.values(S.sets).some((x) => x && Object.keys(x).length);
+    h += `<section class="pl-track"><h2 class="pl-sec-h">How you're tracking</h2>${logged ? `<div class="glass p-3 mb-3"><div class="qms">${qualMeters()}</div></div>${jumpCard()}` : `<p class="text-sm text-ash mb-3">Your progress shows here after your first workout.</p>`}</section>`;
     return h;
   }
   // Week detail (spec 10 §8): the week's workouts, what it unlocks, then the long notes.
@@ -2645,10 +2655,11 @@
           on = it.sid === onSid,
           test = it.def.ex.some((ex) => ex.test),
           status = done ? "Done" : locked ? "Locked" : r && r.eff === t ? "Today" : on ? "Next" : test ? "Test day" : "",
-          sub = it.def.day + " · " + todayGroups(it.sid).map((g) => g.label).join(" · "),
+          on_d = done ? S.done[it.sid] : r ? r.eff : "",
+          sub = (on_d ? fmt(on_d) : it.def.day) + (it.def.sub ? " · " + it.def.sub : ""),
           badge = done ? ic("check", 16) : k + 1,
           body = `<span class="pw-n">${badge}</span><span class="pl-wk-b"><b>${esc(it.def.title)}</b><span>${esc(sub)}</span></span><span class="pl-wk-s">${esc(status)}</span>`;
-        const mv = r && !done && cur ? `<button data-act="move" data-sid="${it.sid}" class="btn-s pw-mv">Move</button>` : "";
+        const mv = r && !done && cur ? `<button data-act="move" data-sid="${it.sid}" class="pw-mv pw-mv-i" aria-label="Move ${esc(it.def.title)} to another day">${ic("more", 18)}</button>` : "";
         return cur || done
           ? `<div class="pw-wrap"><button data-act="open" data-sid="${it.sid}" class="pw-row${on ? " pw-row-on" : ""}${done ? " pl-wk-done" : ""}">${body}</button>${mv}</div>`
           : `<div class="pw-row pw-row-off">${body}</div>`;
@@ -2662,7 +2673,7 @@
     if (tests && !(U && /retest/i.test(U.t))) toward += `<div class="pw-goal">${ic("rise", 18)}<span><b>Jump test this week</b><br><span>Sets your dunk gap. A check, not a contest.</span></span></div>`;
     if (maxes && w !== 7) toward += `<div class="pw-goal">${ic("rise", 18)}<span><b>Max rim touch</b><br><span>${esc(MAXJ.none || "")}</span></span></div>`;
     if (cur) toward += `<div class="pw-goal">${ic("road", 18)}<span><b>Approach speed now</b><br><span>${esc(stageTxt(S.stage.plant))}</span></span></div>`;
-    return `<button data-act="tab" data-v="program" class="pw-back lnk lnk-gold">${ic("back", 16)} Phase 1 · Pre-season</button><div class="pw-head"><span class="pl-eb">${esc(d0.block)} · Week ${w} of 8</span><h1 class="pw-t">${esc(d0.theme)}</h1><p>${esc(W.goal || "")}</p></div><section class="pl-blk"><div class="pl-blk-h"><b>This week's workouts</b></div>${rows}</section>${toward ? `<section class="pl-blk"><div class="pl-blk-h"><b>What you're working towards</b></div><div class="pw-goals">${toward}</div></section>` : ""}<section class="pw-more"><h2 class="pl-sec-h">More about this week</h2><div class="pills mb-3">${qs.map((q) => `<span class="pill">${ic(q, 13)} ${esc(QUAL[q].n)}</span>`).join("")}</div><h3 class="h3">What changes</h3><p class="text-sm text-bone2 mb-3">${esc(W.changes || "")}</p><h3 class="h3">On court</h3><p class="text-sm text-bone2 mb-3">${esc(W.court || "")}</p><button data-act="libwkgo" data-w="${w}" class="lnk lnk-gold">${ic("vid", 14)} Videos for this week</button>${nx ? `<p class="text-sm text-ash mt-3">Next week · <b class="text-bone">${esc(nx.def.theme)}</b></p>` : `<p class="text-sm text-ash mt-3">Next · Phase 2 in-season</p>`}</section>`;
+    return `<button data-act="tab" data-v="program" class="pw-back lnk lnk-gold">${ic("back", 16)} Phase 1 · Pre-season</button><div class="pw-head"><span class="pl-eb">${w <= 4 ? "Control" : "Speed"} · Week ${w} of 8</span><h1 class="pw-t">${esc(d0.theme)}</h1><p>${esc(W.goal || "")}</p></div><section class="pl-blk"><div class="pl-blk-h"><b>This week's workouts</b></div>${rows}</section>${toward ? `<section class="pl-blk"><div class="pl-blk-h"><b>What you're working towards</b></div><div class="pw-goals">${toward}</div></section>` : ""}<details class="pw-more"><summary class="pl-sec-h">More about this week</summary><div class="pills mb-3">${qs.map((q) => `<span class="pill">${ic(q, 13)} ${esc(QUAL[q].n)}</span>`).join("")}</div><h3 class="h3">What changes</h3><p class="text-sm text-bone2 mb-3">${esc(W.changes || "")}</p><h3 class="h3">On court</h3><p class="text-sm text-bone2 mb-3">${esc(W.court || "")}</p><button data-act="libwkgo" data-w="${w}" class="lnk lnk-gold">${ic("vid", 14)} Videos for this week</button>${nx ? `<p class="text-sm text-ash mt-3">Next week · <b class="text-bone">${esc(nx.def.theme)}</b></p>` : `<p class="text-sm text-ash mt-3">Next · Phase 2 in-season</p>`}</details>`;
   }
   // In-season map (spec 04 §6.4.5): this week and the next 2, game ● / practice ◐ / session ★ per day,
   // ⚠ where an override was logged; header = season week · best touch · dunk gap.
@@ -2722,7 +2733,7 @@
             ? ["Ready", "bg-gold/20 text-gold-hi"]
             : ["Planned", "bg-glass text-bone2"];
       const moved = (S.overrides[it.sid] ? " · moved" : "") + (rd.sc.moved ? " · test moved here" : "") + (!done && rm[it.sid] && rm[it.sid].low ? " · low" : "");
-      return `<div class="rounded-xl bg-glass2 border border-trim p-3"><div class="flex items-start justify-between gap-2"><div class="min-w-0"><div class="font-bold leading-tight">${esc(it.phase === "Phase 1" ? it.def.block + " · Wk " + it.week : it.def.title)}</div><div class="text-xs text-ash mt-0.5">${rd.mins} min${ver} · ${it.def.pc} plyo contacts${moved}</div><div class="text-xs text-ash mt-1">${ic("bag", 12)} ${esc(it.def.eq)}</div></div>${chip(s[0], s[1])}</div><div class="flex gap-2 mt-2"><button data-act="open" data-sid="${it.sid}" class="flex-1 btn-p">${done ? "View" : "Open"}</button>${done ? "" : `<button data-act="move" data-sid="${it.sid}" class="flex-1 rounded-xl border border-trim bg-ink font-semibold">Move Day</button>`}</div></div>`;
+      return `<div class="rounded-xl bg-glass2 border border-trim p-3"><div class="flex items-start justify-between gap-2"><div class="min-w-0"><div class="font-bold leading-tight">${esc(it.def.title)}</div><div class="text-xs text-ash mt-0.5">${rd.mins} min${ver}${moved}</div><div class="text-xs text-ash mt-1">${ic("bag", 12)} ${esc(eqFor(it.def.eq))}</div></div>${chip(s[0], s[1])}</div><div class="flex gap-2 mt-2"><button data-act="open" data-sid="${it.sid}" class="flex-1 btn-p">${done ? "View" : "Open"}</button>${done ? "" : `<button data-act="move" data-sid="${it.sid}" class="flex-1 rounded-xl border border-trim bg-ink font-semibold">Move Day</button>`}</div></div>`;
     };
     const row = (off) => {
       const dt = dateOfOff(off),
@@ -2775,8 +2786,7 @@
       ow = owedTest();
     let h = `<section class="glass p-3 mb-3">`;
     if (ow) h += `<div class="note-amber mt-2">Test moved: Week ${ow.wk} test waits for your next full day.</div>`;
-    if (!js)
-      return h + `<div class="eyebrow">Dunk gap</div><p class="text-sm text-ash mt-1">Your first jump-and-reach test is in Week 1. It sets your dunk gap.</p></section>`;
+    if (!js) return ow ? h + `</section>` : "";
     h += `<div class="gap"><div><div class="eyebrow">Dunk gap</div><div class="gap-v tnum">${js.gap <= 0 ? "Reached" : js.gap + "<i> cm</i>"}</div></div><div class="gap-s"><span>Best touch <b class="tnum">${js.best} cm</b></span><span>Approach jump <b class="tnum">${js.appJump == null ? "–" : js.appJump + " cm"}</b></span>${js.last ? `<span>Last test <b>${esc(fmt(js.last.d))}</b></span>` : ""}</div></div>`;
     if (js.gained > 0) h += `<p class="text-sm text-gold-hi mt-2">+${js.gained} cm since your first test</p>`;
     const sg = (x) => (x > 0 ? "+" : "") + x;
@@ -2816,22 +2826,22 @@
         .join("")}</div>`;
     return h + `</section>`;
   }
+  // Recovery (spec 14 §5.3, D3): one row on Me; the tips open in a sheet, in plain words. No body weight asked.
   function recoveryCard() {
-    return `<section class="glass p-3 mb-3"><h2 class="h2 mb-2">Recovery targets</h2>${activeData()
-      .guardrails.filter((g) => g.c === "Recovery")
-      .map(
-        (g) =>
-          `<div class="py-2 border-t border-trim first:border-0"><div class="text-sm font-semibold">${esc(g.t)}</div><div class="text-sm text-bone2">${esc(g.a)}</div></div>`,
-      )
-      .join("")}</section><p class="text-center text-xs text-ash2 mb-2">${totalContacts()} plyo contacts logged · ${streak()} sessions in a row</p>`;
+    return `<button data-act="recov" class="me-row">${ic("info", 18)}<span><b>Recovery tips</b><span>Food, sleep and how hard to lift</span></span>${ic("next", 16)}</button><p class="text-center text-xs text-ash2 mb-2">${totalContacts()} jumps logged · ${streak()} sessions in a row</p>`;
+  }
+  function recoverySheet() {
+    const sleep = (activeData().guardrails.find((g) => g.c === "Recovery" && /sleep/i.test(g.t)) || {}).a || "Aim for 8.5–9.5 hours of sleep a night.",
+      row = (t, a) => `<div class="py-2 border-t border-trim first:border-0"><div class="text-sm font-semibold">${esc(t)}</div><div class="text-sm text-bone2">${esc(a)}</div></div>`;
+    return `<div class="sh-h"><div><div class="eyebrow">Me</div><h2 class="sh-t">Recovery tips</h2></div><button data-act="close" class="sh-x" aria-label="Close">${ic("close", 20)}</button></div>${row("Food", "Have some protein at every meal and snack: eggs, milk, yoghurt, meat, fish or beans.")}${row("Sleep", sleep)}${row("Strength sets", "Stop each set with 2 or 3 reps left in the tank and your back straight. When every set reaches the top of the rep range, add 2 to 4 kg next time.")}`;
   }
 
   /* ---------- SETTINGS ---------- */
   const profBtn = (act, p, on, sub) =>
-    `<button data-act="${act}" data-p="${p}" class="w-full rounded-xl border px-3 py-2 ${on ? "bg-gold text-ink border-gold" : "bg-ink border-trim"}" style="text-align:left;min-height:48px"><div class="font-bold">${p === "adult" ? "Adult / Masters" : "Youth (growing)"}${on ? " " + ic("check", 14) : ""}</div><div class="text-xs ${on ? "text-ink" : "text-ash"}">${sub}</div></button>`;
+    `<button data-act="${act}" data-p="${p}" class="w-full rounded-xl border px-3 py-2 ${on ? "opt-on" : "bg-ink border-trim"}" style="text-align:left;min-height:48px"><div class="font-bold">${p === "adult" ? "Adult / Masters" : "Youth (growing)"}${on ? " " + ic("check", 14) : ""}</div><div class="text-xs ${on ? "text-bone2" : "text-ash"}">${sub}</div></button>`;
   // Me (spec 10 §9): who's training, then the games summary card.
   function whoCard() {
-    return `<section class="rounded-2xl bg-glass border border-trim p-3 mb-3"><h2 class="font-bold mb-2">Who's training?</h2><div class="grid grid-cols-2 gap-2">${profBtn("setprof", "youth", prof() === "youth", "≈13, still growing")}${profBtn("setprof", "adult", prof() === "adult", "Plays weekly games")}</div>${S.phase === "Phase 1" ? `<button data-act="season" class="mt-2 w-full rounded-xl bg-glass2 border border-trim font-semibold" style="min-height:44px">Season started early → switch to in-season now</button>` : ""}</section>`;
+    return `<section class="rounded-2xl bg-glass border border-trim p-3 mb-3"><h2 class="font-bold mb-2">Who's training?</h2><div class="grid grid-cols-2 gap-2">${profBtn("setprof", "youth", prof() === "youth", "≈13, still growing")}${profBtn("setprof", "adult", prof() === "adult", "Plays weekly games")}</div></section>`;
   }
   function gamesCard() {
     const st = S.settings,
@@ -2896,6 +2906,8 @@
     g === "ql" ? QUAL[v].n : g === "mg" ? MG[v] : g === "eq" ? (v === "none" ? "No equipment" : EQ[v]) : g === "mp" ? "P" + v + " " + MP[v].n : v;
   const libVals = (g) =>
     g === "ql" ? Object.keys(QUAL) : g === "mg" ? Object.keys(MG) : g === "eq" ? ["none", ...Object.keys(EQ)] : g === "type" ? LIB_TYPES : g === "mp" ? Object.keys(MP) : LIB_WHERE;
+  // The filter sheet's groups (spec 14 §5.2, D2). Quality stays a filter (Plan meters open it) but is not in the sheet.
+  const LIB_SHEET = ["type", "eq"];
   const LIB_GN = { ql: "Quality", mg: "Muscle", eq: "Equipment", type: "Type", mp: "Fixes", where: "Where" };
   const eqTxt = (e) => (e.eq.length ? e.eq.map((x) => EQ[x]).join(", ") : "No equipment");
   const redToday = () => Object.values(S.pain || {}).some((p) => p && p.d === today() && p.v >= 5);
@@ -2922,7 +2934,7 @@
   const libActive = () => LIB_GROUPS.reduce((a, g) => a + libUi().f[g].length, 0) + (libUi().wk ? 1 : 0);
   function libRow(e, tw) {
     const sub = [e.type, eqTxt(e)];
-    return `<button data-act="libopen" data-n="${esc(e.name)}" class="lib-row">${thumb(e)}<span class="lib-rb"><b>${esc(e.short)}</b><span>${esc(sub.join(" · "))}</span></span><span class="lib-rt">${e.ids.some((x) => x.lab === "Explainer") ? '<em class="lib-badge">Explainer</em>' : ""}${tw.has(e.name) ? '<em class="lib-wk"><i></i>This week</em>' : ""}${ic("next", 14)}</span></button>`;
+    return `<button data-act="libopen" data-n="${esc(e.name)}" class="lib-row">${thumb(e)}<span class="lib-rb"><b>${esc(e.short)}</b><span>${esc(sub.join(" · "))}</span></span><span class="lib-rt">${e.ids.some((x) => x.lab === "Explainer") ? '<em class="lib-badge">Explainer</em>' : ""}${tw.size && !tw.has(e.name) ? '<em class="lib-nwk">Not this week</em>' : ""}${ic("next", 14)}</span></button>`;
   }
   function libResults() {
     const L = libUi(),
@@ -2951,24 +2963,22 @@
     LIB_GROUPS.forEach((g) => L.f[g].forEach((v) => chips.push(`<button data-act="libtog" data-g="${g}" data-v="${esc(v)}" class="lib-on">${esc(libLab(g, v))} ${ic("close", 12)}</button>`)));
     if (L.wk) chips.push(`<button data-act="libwk" class="lib-on">Week ${L.wk} ${ic("close", 12)}</button>`);
     const off = navigator.onLine === false ? `<span class="lib-off">Offline · guides only</span>` : "";
-    return `<div class="eyebrow">Videos</div><h1 class="h1">Video Library</h1><p class="lib-sub"><span id="libN" class="tnum">${libCount()}</span>${off}</p><div class="lib-search">${ic("search", 18)}<input id="libQ" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search drills, muscles, gear" value="${esc(L.q)}" aria-label="Search videos"><button data-act="libqclr" class="lib-x" aria-label="Clear search">${ic("close", 16)}</button></div><div class="lib-chips">${Object.keys(QUAL)
-      .map((q) => `<button data-act="libtog" data-g="ql" data-v="${q}" class="lib-chip${L.f.ql.includes(q) ? " lib-chip-on" : ""}" aria-pressed="${L.f.ql.includes(q)}">${ic(q, 14)}${esc(QUAL[q].n)}</button>`)
-      .join("")}<button data-act="libfilters" class="lib-chip">${ic("filter", 14)}Filters${act ? ` (${act})` : ""}</button><button data-act="libmine" class="lib-chip${L.mine ? " lib-chip-on" : ""}" aria-pressed="${L.mine}">In my program</button></div>${chips.length ? `<div class="lib-act">${chips.join("")}<button data-act="libclear" class="lnk">Clear all</button></div>` : ""}<div id="libRes">${libResults()}</div>`;
+    return `<h1 class="h1">Video Library</h1><p class="lib-sub"><span id="libN" class="tnum">${libCount()}</span>${off}</p><div class="lib-search">${ic("search", 18)}<input id="libQ" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search drills, muscles, gear" value="${esc(L.q)}" aria-label="Search videos"><button data-act="libqclr" class="lib-x" aria-label="Clear search">${ic("close", 16)}</button></div><div class="lib-chips"><button data-act="libfilters" class="lib-chip">${ic("filter", 14)}Filters${act ? ` (${act})` : ""}</button><button data-act="libmine" class="lib-chip${L.mine ? " lib-chip-on" : ""}" aria-pressed="${L.mine}">In my program</button></div>${chips.length ? `<div class="lib-act">${chips.join("")}<button data-act="libclear" class="lnk">Clear all</button></div>` : ""}<div id="libRes">${libResults()}</div>`;
   }
   function libFilterSheet() {
     const L = libUi();
-    const groups = LIB_GROUPS.map((g) => {
+    const groups = LIB_SHEET.map((g) => {
       const base = libList(g);
       const vals = libVals(g)
         .map((v) => {
           const n = libFilter(base, { [g]: [v] }).length,
             on = L.f[g].includes(v);
-          return `<button data-act="libtog" data-g="${g}" data-v="${esc(v)}" class="lib-chip${on ? " lib-chip-on" : ""}${!n && !on ? " lib-chip-dim" : ""}" aria-pressed="${on}">${g === "ql" ? ic(v, 14) : ""}${esc(libLab(g, v))}<i class="tnum">${n}</i></button>`;
+          return !n && !on ? "" : `<button data-act="libtog" data-g="${g}" data-v="${esc(v)}" class="lib-chip${on ? " lib-chip-on" : ""}" aria-pressed="${on}">${esc(libLab(g, v))}<i class="tnum">${n}</i></button>`;
         })
         .join("");
       return `<h3 class="h3 mt-3">${LIB_GN[g]}</h3><div class="lib-fg">${vals}</div>`;
     }).join("");
-    return `<div class="sh-h"><div><div class="eyebrow">Video Library</div><h2 class="sh-t">Filters</h2></div><button data-act="close" class="sh-x" aria-label="Close">${ic("close", 20)}</button></div><p class="text-xs text-ash">Pick any in a group; groups combine.</p>${groups}<div class="lib-fbar"><button data-act="libclear" class="btn-s">Clear all</button><button data-act="close" class="btn-p lib-show">Show ${libCount()}</button></div>`;
+    return `<div class="sh-h"><div><div class="eyebrow">Video Library</div><h2 class="sh-t">Filters</h2></div><button data-act="close" class="sh-x" aria-label="Close">${ic("close", 20)}</button></div>${groups}<div class="lib-fbar"><button data-act="libclear" class="btn-s">Clear all</button><button data-act="close" class="btn-p lib-show">Show ${libCount()}</button></div>`;
   }
   const DAY_IX = (d) => DAYS.indexOf(d);
   function libSessRows(e) {
@@ -2979,6 +2989,14 @@
       );
     const more = rows.length > 6 ? `<p class="text-xs text-ash lib-more">+ ${rows.length - 6} more</p>` : "";
     return `<div class="lib-sess">${rows.slice(0, 6).join("")}</div>${more}`;
+  }
+  // The Modify lines this movement carries in the athlete's next workout (spec 14 §5.1).
+  function libNowMods(e) {
+    const it = curItems().find((x) => !S.done[x.sid]) || curItems()[0];
+    if (!it) return [];
+    const def = runDef(it.sid),
+      ex = (def.ex || []).find((x) => x.mv === e.mv);
+    return ex ? exInfo(it.sid, ex).mods || [] : [];
   }
   function viewLibEntry() {
     const L = libUi(),
@@ -2998,27 +3016,28 @@
     chips.push(chip(esc(eqTxt(e))));
     if (e.adultOnly) chips.push(chip("Adults", "bg-gold/20 text-gold-hi"));
     const red = e.jump && redToday() ? `<div class="stop lib-red"><b>${ic("stop", 16)} Pain Red</b><span>No jumping until a physio clears you. Watch only.</span></div>` : "";
-    const mods = e.mds
-      .map((m) => `<p class="g-row g-mod"><b>Modify · ${esc(m.why)}</b>${esc(m.t)}${m.gate ? `<span class="lib-gate">${ic("lock", 12)} ${esc(MAX_GATE)}</span>` : ""}</p>`)
-      .join("");
+    // spec 14 §5.1: only the Modify line that applies to this athlete's next workout shows up front;
+    // every other version, the setup, the progression and the reference lists sit in one toggle.
+    const modRow = (m) => `<p class="g-row g-mod"><b>Modify · ${esc(m.why)}</b>${esc(m.t)}${m.gate ? `<span class="lib-gate">${ic("lock", 12)} ${esc(MAX_GATE)}</span>` : ""}</p>`,
+      nowMods = libNowMods(e),
+      nowKeys = new Set(nowMods.map((m) => m.why + "|" + m.t)),
+      otherMods = e.mds.filter((m) => !nowKeys.has(m.why + "|" + m.t));
     const steps = g.r ? stepsOf(g.r) : [];
     const guide =
-      mods +
-      (g.set ? `<p class="g-row"><b>Setup</b>${esc(g.set)}</p>` : "") +
+      nowMods.map(modRow).join("") +
       (steps.length ? `<ol class="gsteps">${steps.map((t, n) => `<li><span>${n + 1}</span>${esc(t)}</li>`).join("")}</ol>` : "") +
       (g.k ? `<p class="g-row g-key"><b>Key cue</b>${esc(g.k)}</p>` : "") +
-      (g.x ? `<p class="g-row g-not"><b>Avoid</b>${esc(g.x)}</p>` : "") +
-      (g.nx ? `<p class="g-row g-nx"><b>Next</b>${esc(g.nx)}</p>` : "");
+      (g.x ? `<p class="g-row g-not"><b>Avoid</b>${esc(g.x)}</p>` : "");
     const notes = [];
     if (e.jump) notes.push(`${ic("info", 14)} In a workout, the pain check comes first.`);
-    const fixes = e.mp.length
+    const fixes = e.mp.length && e.mp.length < Object.keys(MP).length
       ? `<h3 class="h3 mt-3">Fixes</h3><ul class="lib-mp">${e.mp.map((n) => `<li><b>P${n} ${esc(MP[n].n)}</b><span>${esc(MP[n].t)}</span></li>`).join("")}</ul>`
       : "";
     let inProg;
     if (e.sessions.length) inProg = libSessRows(e);
     else inProg = `<p class="text-sm text-ash">Not in your program right now.</p>`;
     const qk = QUAL[e.ql] ? e.ql : "";
-    return `<div id="libHead"><button data-act="libback" class="lnk mb-2">${ic("back", 14)} Video Library</button></div><div id="pv" class="pv" data-k="${esc(e.name + "|" + vs.key)}">${vs.slot}${vs.tabs}${yt}</div><div id="libBody" class="lib-body">${qk ? `<div class="pl-q">${ic(qk, 14)}<span>${esc(QUAL[qk].n)}</span></div>` : ""}<h1 class="h1 lib-t">${esc(e.short)}</h1><div class="flex flex-wrap gap-1.5 mb-2">${chips.join("")}</div>${red}<p class="lib-why">${esc(e.why)}</p>${guide ? `<div class="lib-guide">${guide}</div>` : ""}${notes.map((n) => `<p class="lib-note">${n}</p>`).join("")}<h3 class="h3 mt-3">Works</h3><div class="pills">${e.mg.map((m) => `<span class="pill">${esc(MG[m])}</span>`).join("")}</div>${fixes}<h3 class="h3 mt-3">In your program</h3>${inProg}</div>`;
+    return `<div id="libHead"><button data-act="libback" class="lnk mb-2">${ic("back", 14)} Video Library</button></div><div id="pv" class="pv" data-k="${esc(e.name + "|" + vs.key)}">${vs.slot}${vs.tabs}${yt}</div><div id="libBody" class="lib-body">${qk ? `<div class="pl-q">${ic(qk, 14)}<span>${esc(QUAL[qk].n)}</span></div>` : ""}<h1 class="h1 lib-t">${esc(e.short)}</h1><div class="flex flex-wrap gap-1.5 mb-2">${chips.join("")}</div>${red}<p class="lib-why">${esc(e.why)}</p>${guide ? `<div class="lib-guide">${guide}</div>` : ""}${notes.map((n) => `<p class="lib-note">${n}</p>`).join("")}<details class="lib-more-d"><summary>More about this move</summary>${otherMods.length || g.set || g.nx ? `<div class="lib-guide">${otherMods.map(modRow).join("")}${g.set ? `<p class="g-row"><b>Setup</b>${esc(g.set)}</p>` : ""}${g.nx ? `<p class="g-row g-nx"><b>Next</b>${esc(g.nx)}</p>` : ""}</div>` : ""}<h3 class="h3 mt-3">Works</h3><div class="pills">${e.mg.map((m) => `<span class="pill">${esc(MG[m])}</span>`).join("")}</div>${fixes}<h3 class="h3 mt-3">In your program</h3>${inProg}</details></div>`;
   }
 
   function viewSettings() {
@@ -3034,13 +3053,16 @@
       profileCard() +
       whoCard() +
       gamesCard() +
-      heightCard() +
+      (prof() === "youth" || deload().active ? heightCard() : "") +
       recoveryCard() +
+      // spec 14 §5.3: tools used rarely sit in one collapsed section.
+      `<details class="me-adv"><summary>Advanced</summary>` +
+      (S.phase === "Phase 1" ? `<section class="rounded-2xl bg-glass border border-trim p-3 mb-3"><h2 class="font-bold mb-2">Season started early?</h2><button data-act="season" class="w-full rounded-xl bg-glass2 border border-trim font-semibold" style="min-height:44px">Switch to in-season now</button></section>` : "") +
       `<section class="rounded-2xl bg-glass border border-trim p-3 mb-3"><h2 class="font-bold mb-2">Program position</h2><div class="grid grid-cols-2 gap-2"><select id="selPhase" class="${sel}" style="height:48px"><option value="Phase 1" ${S.phase === "Phase 1" ? "selected" : ""}>Phase 1</option><option value="Phase 2" ${S.phase === "Phase 2" ? "selected" : ""}>Phase 2 In-Season</option></select><select id="selWeek" class="${sel}" style="height:48px">${weeks}</select></div><button data-act="setpos" class="mt-2 w-full rounded-xl bg-glass2 border border-trim font-semibold">Jump here (week starts this Monday)</button><p class="text-xs text-ash mt-2">Week runs ${fmt(S.weekStart)} – ${fmt(addDays(S.weekStart, 6))}. Your logged sets are kept.</p></section>` +
       moveHistCard() +
       historyCard() +
-      `<section class="rounded-2xl bg-glass border border-trim p-3 mb-3"><h2 class="font-bold mb-2">Backup</h2><div class="grid grid-cols-2 gap-2"><button data-act="export" class="rounded-xl bg-gold text-ink font-bold">Export</button><button data-act="copy" class="rounded-xl bg-glass2 border border-trim font-semibold">Copy</button></div><label class="mt-2 flex items-center justify-center rounded-xl bg-glass2 border border-trim font-semibold" style="min-height:44px">Import file<input id="impFile" type="file" accept="application/json,.json" class="hidden"></label><textarea id="impTxt" rows="3" placeholder="…or paste backup JSON here" class="mt-2 w-full rounded-xl bg-ink border border-trim p-2 text-sm"></textarea><button data-act="import" class="mt-2 w-full rounded-xl bg-glass2 border border-trim font-semibold">Import pasted backup</button></section>` +
-      `<section class="rounded-2xl bg-glass border border-pred/40 p-3 mb-3"><button data-act="reset" class="w-full rounded-xl bg-pred/20 text-pred font-bold">Erase all data</button></section><p class="text-center text-xs text-ash2">Data lives on this device (${curKey()}).</p>`
+      `<section class="rounded-2xl bg-glass border border-trim p-3 mb-3"><h2 class="font-bold mb-2">Backup</h2><div class="grid grid-cols-2 gap-2"><button data-act="export" class="rounded-xl bg-glass2 border border-trim font-bold">Export</button><button data-act="copy" class="rounded-xl bg-glass2 border border-trim font-semibold">Copy</button></div><label class="mt-2 flex items-center justify-center rounded-xl bg-glass2 border border-trim font-semibold" style="min-height:44px">Import file<input id="impFile" type="file" accept="application/json,.json" class="hidden"></label><textarea id="impTxt" rows="3" placeholder="…or paste backup JSON here" class="mt-2 w-full rounded-xl bg-ink border border-trim p-2 text-sm"></textarea><button data-act="import" class="mt-2 w-full rounded-xl bg-glass2 border border-trim font-semibold">Import pasted backup</button></section>` +
+      `<section class="rounded-2xl bg-glass border border-pred/40 p-3 mb-3"><button data-act="reset" class="w-full rounded-xl bg-pred/20 text-pred font-bold">Erase all data</button></section><p class="text-center text-xs text-ash2">Data lives on this device (${curKey()}).</p></details>`
     );
   }
 
@@ -3129,8 +3151,8 @@
       return `<button ${past ? "disabled" : ""} data-act="gameday" data-dt="${dt}" class="rounded-xl border flex flex-col items-center justify-center ${g ? "bg-gold text-ink border-gold" : dt === t ? "border-gold bg-ink" : "border-trim bg-ink"} ${past ? "opacity-30" : ""}" style="min-height:52px"><span class="text-[10px]">${DAYS[k % 7]}</span><span class="text-lg font-extrabold leading-none">${parse(dt).getDate()}</span><span class="text-[9px] leading-tight h-3">${g ? lbl : bye ? "Bye" : other ? (G ? "Prac" : "Game") : ""}</span></button>`;
     }).join("");
     const seg = (k, l) =>
-      `<button data-act="evkind" data-k="${k}" class="flex-1 rounded-lg font-semibold ${kind === k ? "bg-gold text-ink" : "text-bone2"}" style="min-height:36px">${l}</button>`;
-    return `<div class="flex items-center justify-between mb-2"><h2 class="text-lg font-extrabold">Games &amp; practices</h2><button data-act="close" class="sh-x" aria-label="Close">${ic("close", 20)}</button></div><div class="flex gap-1 p-1 rounded-xl bg-ink mb-3">${seg("game", "Games")}${seg("practice", "Practices")}</div><p class="text-sm text-ash mb-2">${lbl}s every week</p><div class="grid grid-cols-7 gap-1.5 mb-3">${wk}</div><p class="text-sm text-ash mb-2">Tap a day to add a one-off ${lbl.toLowerCase()} or a bye</p><div class="grid grid-cols-7 gap-1.5">${grid}</div><p class="text-xs text-ash mt-3">${G ? "Your sessions move and scale around games: nothing heavy the day before or after." : "Practice days only take a short primer before practice; the day after stays moderate."}</p><button data-act="close" class="cta mt-3">Done</button>`;
+      `<button data-act="evkind" data-k="${k}" class="flex-1 rounded-lg font-semibold ${kind === k ? "opt-on" : "text-bone2"}" style="min-height:36px">${l}</button>`;
+    return `<div class="flex items-center justify-between mb-2"><h2 class="text-lg font-extrabold">Games &amp; practices</h2><button data-act="close" class="sh-x" aria-label="Close">${ic("close", 20)}</button></div><div class="flex gap-1 p-1 rounded-xl bg-ink mb-3">${seg("game", "Games")}${seg("practice", "Practices")}</div><p class="text-sm font-semibold text-bone2 mb-2">1 · ${lbl}s every week</p><div class="grid grid-cols-7 gap-1.5 mb-3">${wk}</div><p class="text-sm font-semibold text-bone2 mb-1">2 · One-offs and byes</p><p class="text-xs text-ash mb-2">Tap a date for a one-off ${lbl.toLowerCase()} or to skip a weekly one.</p><div class="grid grid-cols-7 gap-1.5">${grid}</div><p class="text-xs text-ash mt-3">${G ? "Your sessions move and scale around games: nothing heavy the day before or after." : "Practice days only take a short primer before practice; the day after stays moderate."}</p><button data-act="close" class="cta mt-3">Done</button>`;
   }
   function showMove() {
     ui.sheet = { type: "move" };
@@ -3145,14 +3167,19 @@
       nm = cleanName(w.name),
       mon = mondayOf(today()),
       nxt = addDays(mon, 7);
+    if (!w.start || (w.start !== mon && w.start !== nxt)) w.start = mon;
+    const sb = (v, t, sub) =>
+      `<button data-act="welstart" data-w="${v}" class="w-full rounded-xl border px-3 py-2 ${w.start === v ? "opt-on" : "bg-ink border-trim"}" style="text-align:left;min-height:56px" aria-pressed="${w.start === v}"><div class="font-bold">${t}${w.start === v ? " " + ic("check", 14) : ""}</div><div class="text-xs ${w.start === v ? "text-bone2" : "text-ash"}">${sub}</div></button>`;
     const tb = (t, d) =>
-      `<button data-act="weltrack" data-t="${t}" class="w-full rounded-xl border px-3 py-2 mb-2 ${w.track === t ? "bg-gold text-ink border-gold" : "bg-ink border-trim"}" style="text-align:left;min-height:56px"><div class="font-bold">${esc(TRACKS[t])}</div><div class="text-xs ${w.track === t ? "text-ink" : "text-ash"}">${d}</div></button>`;
+      `<button data-act="weltrack" data-t="${t}" class="w-full rounded-xl border px-3 py-2 mb-2 ${w.track === t ? "opt-on" : "bg-ink border-trim"}" style="text-align:left;min-height:56px"><div class="font-bold">${esc(TRACKS[t])}${w.track === t ? " " + ic("check", 14) : ""}</div><div class="text-xs ${w.track === t ? "text-bone2" : "text-ash"}">${d}</div></button>`;
     openSheet(
       `<div class="text-center"><div class="big-ic">${ic("ball", 48)}</div><h2 id="welHey" class="text-2xl font-extrabold">Hey ${esc(nm || "there")}!</h2><p class="text-bone2 mt-1 mb-4">Let’s set up your dunk plan.</p></div>` +
         `<div class="text-sm font-semibold text-bone2 mb-2">Enter your first name</div><input id="welName" type="text" maxlength="20" autocomplete="off" autocapitalize="words" placeholder="First name" value="${esc(w.name)}" class="w-full rounded-xl bg-ink border border-trim px-3 font-semibold" style="height:48px">` +
-        `<div class="text-sm font-semibold text-bone2 mt-4 mb-2">Choose your gear track</div>${tb("basic", "Wall, step/bench, dumbbells, resistance band")}${tb("advanced", "Kettlebells, trap bar, box, step, band")}` +
+        `<div class="text-sm font-semibold text-bone2 mt-4 mb-2">Choose your gear track</div>${tb("basic", TRACKSUB.basic)}${tb("advanced", TRACKSUB.advanced)}` +
         `<div class="text-sm font-semibold text-bone2 mt-4 mb-2">Who's training?</div><div class="grid grid-cols-2 gap-2">${profBtn("welprof", "youth", w.profile !== "adult", "≈13, still growing")}${profBtn("welprof", "adult", w.profile === "adult", "Plays weekly games")}</div>` +
-        `<div class="text-sm font-semibold text-bone2 mt-4 mb-2">When does Week 1 start?</div><button data-act="start" data-w="${mon}" class="w-full rounded-xl bg-gold text-ink font-extrabold text-lg">This week (from ${fmt(mon)})</button><button data-act="start" data-w="${nxt}" class="mt-2 w-full rounded-xl bg-glass2 border border-trim font-bold">Next Monday (${fmt(nxt)})</button>`,
+        `<div class="text-sm font-semibold text-bone2 mt-4 mb-2">When does Week 1 start?</div><div class="grid grid-cols-2 gap-2">${sb(mon, "This week", "From " + fmt(mon))}${sb(nxt, "Next week", "From " + fmt(nxt))}</div>` +
+        // spec 14 §5.9: the one gold button on the sheet.
+        `<button data-act="start" class="cta mt-4">Start</button>`,
       false,
     );
   }
@@ -3179,8 +3206,7 @@
     const amberTxt =
       (activeData().guardrails.find((g) => g.l === "Amber" && g.c === "Pain") || {}).a || "";
     let msg;
-    if (!lv)
-      msg = `<p class="text-sm text-bone2 mt-3">How do your knees, ankles and feet feel right now? Jumps unlock after this.</p>`;
+    if (!lv) msg = "";
     else if (lv === "green")
       msg = `<p class="text-sm text-pgreen mt-3 font-semibold">Green — good to go. Tell a coach if it gets worse.</p>`;
     else if (lv === "amber")
@@ -3190,7 +3216,7 @@
     const LOCS = [["knee", "Knee bump"], ["heel", "Heel"], ["achilles", "Achilles"], ["other", "Other"]];
     if (p && p.v >= 1 && p.v < 5)
       msg += `<p class="text-sm text-bone2 mt-3">Where is it?</p><div class="flex flex-wrap gap-2 mt-1">${LOCS.map((l) => `<button data-act="painloc" data-sid="${sid}" data-v="${l[0]}" class="pbtn${p.loc === l[0] ? " pbtn-on" : ""}">${l[1]}</button>`).join("")}</div>${prof() === "youth" ? `<p class="text-xs text-ash mt-1">Heel or knee-bump pain: Amber, no single-leg pogos, bodyweight heel drops for a week.</p>` : `<p class="text-xs text-ash mt-1">Achilles stiff (3+) this morning: no max jumps today.</p>`}`;
-    return `<div class="flex items-center justify-between mb-2"><h2 class="text-lg font-extrabold">Pain check <span class="text-ash font-normal text-sm">0–10</span></h2><button data-act="close" class="sh-x" aria-label="Close">${ic("close", 20)}</button></div><div class="grid grid-cols-6 gap-2" style="grid-auto-rows:44px">${chips}</div>${msg}<button data-act="close" class="mt-3 w-full rounded-xl font-extrabold text-lg ${lv ? "bg-gold text-ink" : "bg-glass2 text-bone2"}">${lv ? "Done" : "Skip for now"}</button>`;
+    return `<div class="flex items-center justify-between mb-2"><h2 class="text-lg font-extrabold">Pain check <span class="text-ash font-normal text-sm">0–10</span></h2><button data-act="close" class="sh-x" aria-label="Close">${ic("close", 20)}</button></div><p class="text-sm text-bone2 mb-3">How do your knees, ankles and feet feel right now? 0 is no pain. Jumps unlock after this.</p><div class="grid grid-cols-6 gap-2" style="grid-auto-rows:44px">${chips}</div>${msg}<button data-act="close" class="mt-3 w-full rounded-xl font-extrabold text-lg ${lv ? "bg-gold text-ink" : "bg-glass2 text-bone2"}">${lv ? "Done" : "Skip for now"}</button>`;
   }
   // The guide's body (Modify · Setup · steps · Key cue · Avoid · Next), shared by the Guide sheet and the Player's
   // "How to do it" panel (spec 12 §2.5, which has no Demo buttons: the video is already on screen).
@@ -3204,6 +3230,27 @@
           `${multi ? `<div class="font-bold text-sm mt-2">${esc(g.id)}</div>` : ""}${g.set ? `<p class="g-row"><b>Setup</b>${esc(g.set)}</p>` : ""}${how}<ol class="gsteps">${g.steps.map((s, n) => `<li><span>${n + 1}</span>${esc(s)}</li>`).join("")}</ol>${g.k ? `<p class="g-row g-key"><b>Key cue</b>${esc(g.k)}</p>` : ""}${g.x ? `<p class="g-row g-not"><b>Avoid</b>${esc(g.x)}</p>` : ""}${g.nx ? `<p class="g-row g-nx"><b>Next</b>${esc(g.nx)}</p>` : ""}${demoBtns && g.url ? `<button data-act="demo" data-k="${gs.indexOf(g)}" class="pbtn mt-2">${ic("play", 14)} Demo${multi ? ": " + esc(g.id) : ""}</button>` : ""}`,
       )
       .join("");
+  }
+  // How to do it during a workout (spec 14 §5.4): the Modify line, the steps and Avoid. Setup, Next and On court
+  // stay on the video page; the cue line on screen already carries the key cue.
+  function howSheet() {
+    const pl = ui.pl;
+    if (!pl) return "";
+    const def = runDef(pl.sid),
+      i = exInfo(pl.sid, def.ex[pl.idx]),
+      gs = guideOf(i),
+      multi = gs.length > 1,
+      body = gs
+        .map((g) => `${multi ? `<div class="font-bold text-sm mt-2">${esc(g.id)}</div>` : ""}<ol class="gsteps">${g.steps.map((t, n) => `<li><span>${n + 1}</span>${esc(t)}</li>`).join("")}</ol>${g.x ? `<p class="g-row g-not"><b>Avoid</b>${esc(g.x)}</p>` : ""}`)
+        .join("");
+    return `<div class="sh-h"><div><div class="eyebrow">How to do it</div><h2 class="sh-t">${esc(shortN(i.name))}</h2></div><button data-act="close" class="sh-x" aria-label="Close">${ic("close", 20)}</button></div>${modsHTML(i, "g-row g-mod")}${body || '<p class="text-sm text-ash">Move smoothly and stop with 2-3 reps left.</p>'}${i.e.ss ? `<p class="text-xs text-ash mt-2">Superset ${esc(i.e.g)}: no rest between partners, rest after the round.</p>` : ""}`;
+  }
+  // The ⋯ menu next to the exercise (spec 14 §5.4): how to do it, skip.
+  function plMoreSheet() {
+    const pl = ui.pl;
+    if (!pl) return "";
+    const i = exInfo(pl.sid, runDef(pl.sid).ex[pl.idx]);
+    return `<div class="sh-h"><div><div class="eyebrow">Exercise</div><h2 class="sh-t">${esc(shortN(i.name))}</h2></div><button data-act="close" class="sh-x" aria-label="Close">${ic("close", 20)}</button></div><div class="sh-menu"><button data-act="plhow" class="sh-mi">${ic("info", 18)} How to do it</button><button data-act="plskip" class="sh-mi">${ic("next", 18)} Skip this exercise</button></div>`;
   }
   function guideSheet(sid, o) {
     const def = defOf(sid),
@@ -3259,6 +3306,9 @@
     else if (s.type === "guide") openSheet(guideSheet(s.sid, s.o), true);
     else if (s.type === "demo") openSheet(demoSheet(s.sid, s.o, s.k), true);
     else if (s.type === "libf") openSheet(libFilterSheet(), true);
+    else if (s.type === "how") openSheet(howSheet(), true);
+    else if (s.type === "recov") openSheet(recoverySheet(), true);
+    else if (s.type === "plmore") openSheet(plMoreSheet(), true);
   }
 
   /* ---------- render ---------- */
@@ -3268,6 +3318,7 @@
     updateMeta();
     const v = ui.view;
     document.body.classList.toggle("is-player", v === "player");
+    document.body.classList.toggle("pl-rest", v === "player" && timerRun() === "rest");
     const html =
       v === "player"
         ? viewPlayer()
@@ -3333,7 +3384,14 @@
   });
   function leavePlayer(view) {
     document.body.classList.remove("pv-open");
-    stopTimer();
+    const tt = $("#toast");
+    if (tt && tt.querySelector('[data-act="plundo"]')) {
+      tt.classList.add("opacity-0");
+      tt.textContent = "";
+    }
+    // A rest keeps counting (spec 14 §5.5); holds stop.
+    if (T.end && T.mode === "rest" && ui.pl) T.sid = ui.pl.sid;
+    else stopTimer();
     clockStop();
     wakeOff();
     ui.view = view || "home";
@@ -3553,12 +3611,14 @@
     if (early && LC_RANK[c] < LC_RANK[idealOf(sid)])
       toast("Starting early · " + allowance(today()).why + ": " + ALLOW_TXT[c] + " version");
     if (rq && (rq.phase !== S.phase || rq.week !== S.week)) advanceTo(rq.phase, rq.week);
+    if (timerRun() && !(T.mode === "rest" && T.sid === sid)) stopTimer();
     ui.pl = { sid, idx: 0, fin: false };
     const def = runDef(sid);
     if (!S.done[sid]) ui.pl.idx = firstOpenEx(sid, def);
     ui.view = "player";
     if (!S.done[sid]) {
-      clockStart(sid);
+      // spec 14 §5.10: when the pain check opens first, the clock waits for it.
+      if (exInfo(sid, def.ex[ui.pl.idx]).lock !== "gate") clockStart(sid);
       wakeOn();
       unlockAudio();
     }
@@ -3642,8 +3702,16 @@
         break;
       }
       case "plhow":
-        ui.pl.how = !ui.pl.how;
-        render(true);
+        ui.sheet = { type: "how" };
+        drawSheet();
+        break;
+      case "plmore":
+        ui.sheet = { type: "plmore" };
+        drawSheet();
+        break;
+      case "recov":
+        ui.sheet = { type: "recov" };
+        drawSheet();
         break;
       case "plfull": {
         // Our own full-screen view (spec 12 §2.4): the same element, so the video keeps playing.
@@ -3754,6 +3822,14 @@
         save();
         render(true);
         break;
+      case "cleanall": {
+        let m = "";
+        openTaps(d.sid, runDef(d.sid)).forEach((i) => (m = answerClean(d.sid, i.e.o, d.y === "1")));
+        if (m) toast(m);
+        save();
+        render(true);
+        break;
+      }
       case "bw": {
         const pl = ui.pl,
           sid = pl.sid,
@@ -3803,6 +3879,18 @@
         if (S.done[d.sid]) ui.focus = d.sid;
         save();
         render(true);
+        if (ui.view === "player" && ui.pl && ui.pl.sid === d.sid && !S.done[d.sid]) clockStart(d.sid);
+        // A 0 closes by itself; 1 and up stay open, because the sheet asks where it hurts (heel or knee bump → Amber).
+        if (+d.v === 0) {
+          const sid = d.sid, at = S.pain[sid].d;
+          setTimeout(() => {
+            const p = S.pain[sid];
+            if (ui.sheet && ui.sheet.type === "pain" && ui.sheet.sid === sid && p && p.v === 0 && p.d === at) {
+              closeSheet();
+              if (ui.view === "player") render(true);
+            }
+          }, 1200);
+        }
         break;
       case "planwk":
         ui.view = "planweek";
@@ -3860,10 +3948,14 @@
         toast("Back on original day");
         render(true);
         break;
-      case "close":
+      case "close": {
+        const pain = ui.sheet && ui.sheet.type === "pain" ? ui.sheet.sid : null;
         closeSheet();
         if (ui.view === "library") render(true);
+        // Skip for now still starts the workout clock (spec 14 §5.10).
+        if (pain && ui.view === "player" && ui.pl && ui.pl.sid === pain && !S.done[pain] && !(S.clock && S.clock.sid === pain && S.clock.at)) clockStart(pain);
         break;
+      }
       case "libtog": {
         const f = libUi().f[d.g];
         if (!f) break;
@@ -4010,6 +4102,10 @@
         ui.wel.track = d.t;
         drawWelcome();
         break;
+      case "welstart":
+        ui.wel.start = d.w;
+        drawWelcome();
+        break;
       case "start": {
         const w = ui.wel || {},
           nm = cleanName(w.name);
@@ -4021,7 +4117,7 @@
           toast("Choose your gear track");
           break;
         }
-        applyProfile(nm, w.track, d.w, w.profile);
+        applyProfile(nm, w.track, d.w || w.start || mondayOf(today()), w.profile);
         break;
       }
       case "rename":
@@ -4284,7 +4380,7 @@
       seedSeason,
       forced,
       withAlt,
-      views: { viewHome, viewPlan, viewSettings, viewProgram, viewPlayer, viewPlanWeek, gamesSheet, overrideSheet, earlySheet, viewLibrary, viewLibEntry, libFilterSheet },
+      views: { howSheet, plMoreSheet, recoverySheet, viewHome, viewPlan, viewSettings, viewProgram, viewPlayer, viewPlanWeek, gamesSheet, overrideSheet, earlySheet, viewLibrary, viewLibEntry, libFilterSheet },
       ui,
       getState: () => S,
       setState: (o) => {
