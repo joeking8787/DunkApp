@@ -1,4 +1,4 @@
-// Headless runner for tests/engine.test.html and tests/data.test.html.
+// Headless runner for tests/engine.test.html and tests/data.test.html, plus a page-scroll check.
 // Usage: node tools/run-tests.js   (serves the repo root on port 8765 itself; exits 1 on any failure)
 const { spawn } = require("child_process");
 const path = require("path");
@@ -42,6 +42,45 @@ async function waitForServer(url, tries = 50) {
   throw new Error("server did not start on " + url);
 }
 
+// Page scrolling (bug: mouse-wheel and thumb scrolls often did nothing). A long screen must move on the
+// first wheel and on the first touch swipe, at phone width.
+async function scrollCheck(browser) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(4000);
+  await page.route(/youtube|ytimg/, (r) => r.abort());
+  await page.goto(`http://127.0.0.1:${PORT}/index.html?test`);
+  await page.fill("#welName", "Sam");
+  await page.click('[data-act="weltrack"][data-t="basic"]');
+  await page.click('[data-act="welprof"][data-p="youth"]');
+  await page.click('[data-act="start"]');
+  await page.waitForTimeout(200);
+  await page.click('#dock [data-v="library"]');
+  await page.waitForTimeout(200);
+  const tall = await page.evaluate(() => document.scrollingElement.scrollHeight - innerHeight);
+  const top = () => page.evaluate(() => { scrollTo(0, 0); return new Promise((r) => setTimeout(r, 100)); });
+  const y = () => page.evaluate(() => scrollY);
+  const res = [];
+  res.push(["screen is taller than the phone", tall > 200, tall]);
+  await top();
+  await page.mouse.move(195, 420);
+  await page.mouse.wheel(0, 600);
+  await page.waitForTimeout(500);
+  const wy = await y();
+  res.push(["one mouse-wheel turn scrolls the page", wy > 0, wy]);
+  await top();
+  const cdp = await ctx.newCDPSession(page);
+  await cdp.send("Input.synthesizeScrollGesture", { x: 195, y: 600, yDistance: -400, gestureSourceType: "touch", speed: 1200 });
+  await page.waitForTimeout(500);
+  const ty = await y();
+  res.push(["one thumb swipe scrolls the page", ty > 0, ty]);
+  await ctx.close();
+  const bad = res.filter((r) => !r[1]);
+  console.log(`scroll ${res.length - bad.length} passed, ${bad.length} failed`);
+  bad.forEach((r) => console.log(`  ${r[0]} (got ${r[2]})`));
+  return bad.length;
+}
+
 (async () => {
   const srv = spawn("python3", ["-m", "http.server", String(PORT), "--bind", "127.0.0.1"], { cwd: ROOT, stdio: "ignore" });
   let failed = cssClassCheck() ? 1 : 0;
@@ -65,6 +104,7 @@ async function waitForServer(url, tries = 50) {
       errs.forEach((e) => console.log("  page error: " + e));
       if (res.fail || errs.length) failed++;
     }
+    if (await scrollCheck(browser)) failed++;
     await browser.close();
   } finally {
     srv.kill();
