@@ -3785,3 +3785,11 @@ body.pv-open #plBar {
 }
 .lib-chip-on .ic,
 .lib-chip-on i { color: var(--gold-hi); }
+
+/* spec14 §5.1–§5.2: video page toggle and "not this week" mark */
+.lib-more-d { margin-top: 16px; border-top: 1px solid var(--trim-soft); padding-top: 12px; }
+.lib-more-d > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; color: var(--gold-hi); list-style: none; }
+.lib-more-d > summary::-webkit-details-marker { display: none; }
+.lib-more-d > summary::after { content: "▾"; margin-left: 6px; font-size: 12px; }
+.lib-more-d[open] > summary::after { content: "▴"; }
+.lib-nwk { font-style: normal; font-size: 11px; color: var(--ash); white-space: nowrap; }

@@ -2898,6 +2898,8 @@
     g === "ql" ? QUAL[v].n : g === "mg" ? MG[v] : g === "eq" ? (v === "none" ? "No equipment" : EQ[v]) : g === "mp" ? "P" + v + " " + MP[v].n : v;
   const libVals = (g) =>
     g === "ql" ? Object.keys(QUAL) : g === "mg" ? Object.keys(MG) : g === "eq" ? ["none", ...Object.keys(EQ)] : g === "type" ? LIB_TYPES : g === "mp" ? Object.keys(MP) : LIB_WHERE;
+  // The filter sheet's groups (spec 14 §5.2, D2). Quality stays a filter (Plan meters open it) but is not in the sheet.
+  const LIB_SHEET = ["type", "eq"];
   const LIB_GN = { ql: "Quality", mg: "Muscle", eq: "Equipment", type: "Type", mp: "Fixes", where: "Where" };
   const eqTxt = (e) => (e.eq.length ? e.eq.map((x) => EQ[x]).join(", ") : "No equipment");
   const redToday = () => Object.values(S.pain || {}).some((p) => p && p.d === today() && p.v >= 5);
@@ -2924,7 +2926,7 @@
   const libActive = () => LIB_GROUPS.reduce((a, g) => a + libUi().f[g].length, 0) + (libUi().wk ? 1 : 0);
   function libRow(e, tw) {
     const sub = [e.type, eqTxt(e)];
-    return `<button data-act="libopen" data-n="${esc(e.name)}" class="lib-row">${thumb(e)}<span class="lib-rb"><b>${esc(e.short)}</b><span>${esc(sub.join(" · "))}</span></span><span class="lib-rt">${e.ids.some((x) => x.lab === "Explainer") ? '<em class="lib-badge">Explainer</em>' : ""}${tw.has(e.name) ? '<em class="lib-wk"><i></i>This week</em>' : ""}${ic("next", 14)}</span></button>`;
+    return `<button data-act="libopen" data-n="${esc(e.name)}" class="lib-row">${thumb(e)}<span class="lib-rb"><b>${esc(e.short)}</b><span>${esc(sub.join(" · "))}</span></span><span class="lib-rt">${e.ids.some((x) => x.lab === "Explainer") ? '<em class="lib-badge">Explainer</em>' : ""}${tw.size && !tw.has(e.name) ? '<em class="lib-nwk">Not this week</em>' : ""}${ic("next", 14)}</span></button>`;
   }
   function libResults() {
     const L = libUi(),
@@ -2953,24 +2955,22 @@
     LIB_GROUPS.forEach((g) => L.f[g].forEach((v) => chips.push(`<button data-act="libtog" data-g="${g}" data-v="${esc(v)}" class="lib-on">${esc(libLab(g, v))} ${ic("close", 12)}</button>`)));
     if (L.wk) chips.push(`<button data-act="libwk" class="lib-on">Week ${L.wk} ${ic("close", 12)}</button>`);
     const off = navigator.onLine === false ? `<span class="lib-off">Offline · guides only</span>` : "";
-    return `<div class="eyebrow">Videos</div><h1 class="h1">Video Library</h1><p class="lib-sub"><span id="libN" class="tnum">${libCount()}</span>${off}</p><div class="lib-search">${ic("search", 18)}<input id="libQ" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search drills, muscles, gear" value="${esc(L.q)}" aria-label="Search videos"><button data-act="libqclr" class="lib-x" aria-label="Clear search">${ic("close", 16)}</button></div><div class="lib-chips">${Object.keys(QUAL)
-      .map((q) => `<button data-act="libtog" data-g="ql" data-v="${q}" class="lib-chip${L.f.ql.includes(q) ? " lib-chip-on" : ""}" aria-pressed="${L.f.ql.includes(q)}">${ic(q, 14)}${esc(QUAL[q].n)}</button>`)
-      .join("")}<button data-act="libfilters" class="lib-chip">${ic("filter", 14)}Filters${act ? ` (${act})` : ""}</button><button data-act="libmine" class="lib-chip${L.mine ? " lib-chip-on" : ""}" aria-pressed="${L.mine}">In my program</button></div>${chips.length ? `<div class="lib-act">${chips.join("")}<button data-act="libclear" class="lnk">Clear all</button></div>` : ""}<div id="libRes">${libResults()}</div>`;
+    return `<h1 class="h1">Video Library</h1><p class="lib-sub"><span id="libN" class="tnum">${libCount()}</span>${off}</p><div class="lib-search">${ic("search", 18)}<input id="libQ" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search drills, muscles, gear" value="${esc(L.q)}" aria-label="Search videos"><button data-act="libqclr" class="lib-x" aria-label="Clear search">${ic("close", 16)}</button></div><div class="lib-chips"><button data-act="libfilters" class="lib-chip">${ic("filter", 14)}Filters${act ? ` (${act})` : ""}</button><button data-act="libmine" class="lib-chip${L.mine ? " lib-chip-on" : ""}" aria-pressed="${L.mine}">In my program</button></div>${chips.length ? `<div class="lib-act">${chips.join("")}<button data-act="libclear" class="lnk">Clear all</button></div>` : ""}<div id="libRes">${libResults()}</div>`;
   }
   function libFilterSheet() {
     const L = libUi();
-    const groups = LIB_GROUPS.map((g) => {
+    const groups = LIB_SHEET.map((g) => {
       const base = libList(g);
       const vals = libVals(g)
         .map((v) => {
           const n = libFilter(base, { [g]: [v] }).length,
             on = L.f[g].includes(v);
-          return `<button data-act="libtog" data-g="${g}" data-v="${esc(v)}" class="lib-chip${on ? " lib-chip-on" : ""}${!n && !on ? " lib-chip-dim" : ""}" aria-pressed="${on}">${g === "ql" ? ic(v, 14) : ""}${esc(libLab(g, v))}<i class="tnum">${n}</i></button>`;
+          return !n && !on ? "" : `<button data-act="libtog" data-g="${g}" data-v="${esc(v)}" class="lib-chip${on ? " lib-chip-on" : ""}" aria-pressed="${on}">${esc(libLab(g, v))}<i class="tnum">${n}</i></button>`;
         })
         .join("");
       return `<h3 class="h3 mt-3">${LIB_GN[g]}</h3><div class="lib-fg">${vals}</div>`;
     }).join("");
-    return `<div class="sh-h"><div><div class="eyebrow">Video Library</div><h2 class="sh-t">Filters</h2></div><button data-act="close" class="sh-x" aria-label="Close">${ic("close", 20)}</button></div><p class="text-xs text-ash">Pick any in a group; groups combine.</p>${groups}<div class="lib-fbar"><button data-act="libclear" class="btn-s">Clear all</button><button data-act="close" class="btn-p lib-show">Show ${libCount()}</button></div>`;
+    return `<div class="sh-h"><div><div class="eyebrow">Video Library</div><h2 class="sh-t">Filters</h2></div><button data-act="close" class="sh-x" aria-label="Close">${ic("close", 20)}</button></div>${groups}<div class="lib-fbar"><button data-act="libclear" class="btn-s">Clear all</button><button data-act="close" class="btn-p lib-show">Show ${libCount()}</button></div>`;
   }
   const DAY_IX = (d) => DAYS.indexOf(d);
   function libSessRows(e) {
@@ -2981,6 +2981,14 @@
       );
     const more = rows.length > 6 ? `<p class="text-xs text-ash lib-more">+ ${rows.length - 6} more</p>` : "";
     return `<div class="lib-sess">${rows.slice(0, 6).join("")}</div>${more}`;
+  }
+  // The Modify lines this movement carries in the athlete's next workout (spec 14 §5.1).
+  function libNowMods(e) {
+    const it = curItems().find((x) => !S.done[x.sid]) || curItems()[0];
+    if (!it) return [];
+    const def = runDef(it.sid),
+      ex = (def.ex || []).find((x) => x.mv === e.mv);
+    return ex ? exInfo(it.sid, ex).mods || [] : [];
   }
   function viewLibEntry() {
     const L = libUi(),
@@ -3000,27 +3008,28 @@
     chips.push(chip(esc(eqTxt(e))));
     if (e.adultOnly) chips.push(chip("Adults", "bg-gold/20 text-gold-hi"));
     const red = e.jump && redToday() ? `<div class="stop lib-red"><b>${ic("stop", 16)} Pain Red</b><span>No jumping until a physio clears you. Watch only.</span></div>` : "";
-    const mods = e.mds
-      .map((m) => `<p class="g-row g-mod"><b>Modify · ${esc(m.why)}</b>${esc(m.t)}${m.gate ? `<span class="lib-gate">${ic("lock", 12)} ${esc(MAX_GATE)}</span>` : ""}</p>`)
-      .join("");
+    // spec 14 §5.1: only the Modify line that applies to this athlete's next workout shows up front;
+    // every other version, the setup, the progression and the reference lists sit in one toggle.
+    const modRow = (m) => `<p class="g-row g-mod"><b>Modify · ${esc(m.why)}</b>${esc(m.t)}${m.gate ? `<span class="lib-gate">${ic("lock", 12)} ${esc(MAX_GATE)}</span>` : ""}</p>`,
+      nowMods = libNowMods(e),
+      nowKeys = new Set(nowMods.map((m) => m.why + "|" + m.t)),
+      otherMods = e.mds.filter((m) => !nowKeys.has(m.why + "|" + m.t));
     const steps = g.r ? stepsOf(g.r) : [];
     const guide =
-      mods +
-      (g.set ? `<p class="g-row"><b>Setup</b>${esc(g.set)}</p>` : "") +
+      nowMods.map(modRow).join("") +
       (steps.length ? `<ol class="gsteps">${steps.map((t, n) => `<li><span>${n + 1}</span>${esc(t)}</li>`).join("")}</ol>` : "") +
       (g.k ? `<p class="g-row g-key"><b>Key cue</b>${esc(g.k)}</p>` : "") +
-      (g.x ? `<p class="g-row g-not"><b>Avoid</b>${esc(g.x)}</p>` : "") +
-      (g.nx ? `<p class="g-row g-nx"><b>Next</b>${esc(g.nx)}</p>` : "");
+      (g.x ? `<p class="g-row g-not"><b>Avoid</b>${esc(g.x)}</p>` : "");
     const notes = [];
     if (e.jump) notes.push(`${ic("info", 14)} In a workout, the pain check comes first.`);
-    const fixes = e.mp.length
+    const fixes = e.mp.length && e.mp.length < Object.keys(MP).length
       ? `<h3 class="h3 mt-3">Fixes</h3><ul class="lib-mp">${e.mp.map((n) => `<li><b>P${n} ${esc(MP[n].n)}</b><span>${esc(MP[n].t)}</span></li>`).join("")}</ul>`
       : "";
     let inProg;
     if (e.sessions.length) inProg = libSessRows(e);
     else inProg = `<p class="text-sm text-ash">Not in your program right now.</p>`;
     const qk = QUAL[e.ql] ? e.ql : "";
-    return `<div id="libHead"><button data-act="libback" class="lnk mb-2">${ic("back", 14)} Video Library</button></div><div id="pv" class="pv" data-k="${esc(e.name + "|" + vs.key)}">${vs.slot}${vs.tabs}${yt}</div><div id="libBody" class="lib-body">${qk ? `<div class="pl-q">${ic(qk, 14)}<span>${esc(QUAL[qk].n)}</span></div>` : ""}<h1 class="h1 lib-t">${esc(e.short)}</h1><div class="flex flex-wrap gap-1.5 mb-2">${chips.join("")}</div>${red}<p class="lib-why">${esc(e.why)}</p>${guide ? `<div class="lib-guide">${guide}</div>` : ""}${notes.map((n) => `<p class="lib-note">${n}</p>`).join("")}<h3 class="h3 mt-3">Works</h3><div class="pills">${e.mg.map((m) => `<span class="pill">${esc(MG[m])}</span>`).join("")}</div>${fixes}<h3 class="h3 mt-3">In your program</h3>${inProg}</div>`;
+    return `<div id="libHead"><button data-act="libback" class="lnk mb-2">${ic("back", 14)} Video Library</button></div><div id="pv" class="pv" data-k="${esc(e.name + "|" + vs.key)}">${vs.slot}${vs.tabs}${yt}</div><div id="libBody" class="lib-body">${qk ? `<div class="pl-q">${ic(qk, 14)}<span>${esc(QUAL[qk].n)}</span></div>` : ""}<h1 class="h1 lib-t">${esc(e.short)}</h1><div class="flex flex-wrap gap-1.5 mb-2">${chips.join("")}</div>${red}<p class="lib-why">${esc(e.why)}</p>${guide ? `<div class="lib-guide">${guide}</div>` : ""}${notes.map((n) => `<p class="lib-note">${n}</p>`).join("")}<details class="lib-more-d"><summary>More about this move</summary>${otherMods.length || g.set || g.nx ? `<div class="lib-guide">${otherMods.map(modRow).join("")}${g.set ? `<p class="g-row"><b>Setup</b>${esc(g.set)}</p>` : ""}${g.nx ? `<p class="g-row g-nx"><b>Next</b>${esc(g.nx)}</p>` : ""}</div>` : ""}<h3 class="h3 mt-3">Works</h3><div class="pills">${e.mg.map((m) => `<span class="pill">${esc(MG[m])}</span>`).join("")}</div>${fixes}<h3 class="h3 mt-3">In your program</h3>${inProg}</details></div>`;
   }
 
   function viewSettings() {

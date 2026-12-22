@@ -674,11 +674,13 @@
     D.ui.view = "library";
     const lst = html(V.viewLibrary);
     t("Library list renders 12 videos, grouped by quality", /12 videos/.test(lst) && (lst.match(/class="lib-sec"/g) || []).length === 4, lst.slice(0, 200));
-    t("Library filter sheet renders every group", ["Quality", "Muscle", "Equipment", "Type", "Fixes", "Where"].every((g) => html(V.libFilterSheet).includes(">" + g + "<")));
+    t("spec14: filter sheet has Type and Equipment only, no zero-count chips", ["Equipment", "Type"].every((g) => html(V.libFilterSheet).includes(">" + g + "<")) && !["Quality", "Muscle", "Fixes", "Where"].some((g) => html(V.libFilterSheet).includes(">" + g + "<")) && !/<i class="tnum">0<\/i>/.test(html(V.libFilterSheet)));
+    t("spec14: list has no quality chips or eyebrow", !/data-g="ql"/.test(lst) && !/class="eyebrow">Videos/.test(lst));
     D.ui.lib.ent = "Approach Jump";
     D.ui.view = "libent";
     const ent = html(V.viewLibEntry);
     t("Library detail: video slot, Modify lines, Max week gate, In your program", /id="pv"/.test(ent) && /Modify · Youth safety/.test(ent) && /Unlocks with Stage 5/.test(ent) && /data-act="libweek"/.test(ent), ent.slice(0, 200));
+    t("spec14: other versions, setup and reference lists sit in one toggle", /<details class="lib-more-d"><summary>More about this move<\/summary>/.test(ent) && ent.indexOf("lib-more-d") < ent.indexOf("Setup") && ent.indexOf("lib-more-d") < ent.indexOf("In your program") && ent.indexOf("Key cue") < ent.indexOf("lib-more-d"));
     t("Library is watch-only (no Begin, set, kg or progression controls)", !/data-act="(begin|plset|plhold|kg|clean|touch|dot)"/.test(lst + ent));
     t("jump entry shows the pain-check note; no Red banner when pain is not Red", /pain check comes first/.test(ent) && !/lib-red/.test(ent));
     const td = (() => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); })();
