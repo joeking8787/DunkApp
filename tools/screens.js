@@ -85,11 +85,10 @@ async function todayChecks(browser, profile, track) {
   await page.click(".td-ribbon");
   check(tag + " ribbon opens Plan", (await page.evaluate(() => window.__dunk.ui.view)) === "program");
   await patch(page, {});
-  // Begin → pain check before the first jump
+  // Begin → straight into the workout, nothing in between (spec 15)
   await page.click(".cta");
   await page.waitForTimeout(200);
-  check(tag + " LET'S GO → pain check", /Pain check/.test(await page.locator("#sheet").innerText()));
-  await page.evaluate(() => document.querySelector('#sheet [data-act="close"]') && document.querySelector('#sheet [data-act="close"]').click());
+  check(tag + " LET'S GO → Player, no sheet", (await page.evaluate(() => window.__dunk.ui.view + "," + !!window.__dunk.ui.sheet)) === "player,false");
   // done session, focused → REVIEW
   await patch(page, { done: { [want.sid]: MON } }, { focus: want.sid });
   check(tag + " done: REVIEW", (await text(page, ".cta")).trim() === "REVIEW", await text(page, ".cta"));
@@ -104,6 +103,8 @@ async function todayChecks(browser, profile, track) {
   const game = await page.locator("#main").innerText();
   check(tag + " game: GAME DAY", /GAME DAY/.test(game), game.slice(0, 200));
   check(tag + " game: no scroll", await noScroll(page));
+  await page.click(".cta");
+  check(tag + " game: START IT TODAY opens the Player", (await page.evaluate(() => window.__dunk.ui.view)) === "player");
   // week done
   await patch(page, { settings: Object.assign(await page.evaluate(() => window.__dunk.getState().settings), { gameDates: [] }), done: Object.fromEntries((await page.evaluate(() => window.__dunk.curItems().map((x) => x.sid))).map((s) => [s, MON])) });
   const wd = await page.locator("#main").innerText();
@@ -117,9 +118,8 @@ async function dayChecks(browser) {
   check("stepper: two arrows, ‹ disabled on the first day", (await page.locator(".td-step").count()) === 2 && (await page.locator('.td-step[data-k="-1"]').isDisabled()));
   await page.click('.td-step[data-k="1"]');
   check("stepper › : PLANNED stop, said once (spec 14 §5.11)", !/PLANNED/i.test(await text(page, ".td-eb")) && /PLANNED/i.test(await text(page, ".td-date")), await text(page, ".td-top"));
-  check("planned: TODAY pill, no gold button", (await page.locator(".td-back").count()) === 1 && (await page.locator("#main .cta:not(.cta-2)").count()) === 0);
+  check("planned: TODAY pill and LET'S GO", (await page.locator(".td-back").count()) === 1 && (await text(page, ".cta")).trim() === "LET'S GO");
   check("planned: no scroll", await noScroll(page));
-  check("planned: today's workout comes first", /One workout a day/.test(await page.locator("#main").innerText()));
   await page.click(".td-back");
   check("TODAY pill → today", (await page.evaluate(() => window.__dunk.ui.day)) === null && (await text(page, ".cta")).trim() === "LET'S GO");
   await page.click('.td-step[data-k="1"]');
@@ -136,45 +136,39 @@ async function dayChecks(browser) {
   await page.click(".td-back");
   await page.click(".td-next");
   check("next workout card → planned stop", /PLANNED/i.test(await text(page, ".td-date")));
-  check("planned: DO IT TODAY", (await text(page, ".cta-2")).trim() === "DO IT TODAY", await page.locator("#main").innerText());
-  await page.click(".cta-2");
-  await page.waitForTimeout(150);
-  check("DO IT TODAY after a workout yesterday → sheet", /Workout yesterday/.test(await page.locator("#sheet").innerText()));
-  await page.click('#sheet [data-full="1"]');
+  await page.click(".cta");
   await page.waitForTimeout(200);
-  check("Full session: override logged, Player open", (await page.evaluate(() => [window.__dunk.getState().overrideLog.length, window.__dunk.ui.view].join())) === "1,player");
-  await ctx.close();
-  // lighter day: Tuesday, game tomorrow (Wed), Monday done yesterday
-  ({ ctx, page } = await athlete(browser, "adult", "advanced", "2026-12-15"));
-  const st1 = await page.evaluate(() => window.__dunk.getState().settings);
-  await patch(page, { weekStart: "2026-12-14", done: { "P1-W1-Mon": "2026-12-14" }, settings: Object.assign({}, st1, { gameDates: ["2026-12-16"] }) });
-  const k = await page.evaluate(() => { const D = window.__dunk, ds = D.dayStops(); return ds.stops.findIndex((x, i) => i > ds.at && D.canStartEarly(x.sid)); });
-  await page.evaluate((k) => { const D = window.__dunk, s = D.dayStops().stops[k]; D.ui.day = { sid: s.sid, d: s.d }; D.render(); }, k);
-  if ((await page.locator(".cta-2").count()) === 1) {
-    await page.click(".cta-2");
-    await page.waitForTimeout(150);
-    const sh = await page.locator("#sheet").innerText();
-    check("lighter day → Lighter version / Full session", /Lighter version/.test(sh) && /Full session/.test(sh), sh.slice(0, 200));
-    await page.click('#sheet [data-act="earlygo"]:not([data-full])');
-    await page.waitForTimeout(200);
-    check("Lighter version: Player, no override", (await page.evaluate(() => [window.__dunk.getState().overrideLog.length, window.__dunk.ui.view].join())) === "0,player");
-  } else check("lighter day: DO IT TODAY shown", false, await page.locator("#main").innerText());
+  check("a planned workout the day after another starts at once", (await page.evaluate(() => window.__dunk.ui.view + "," + !!window.__dunk.ui.sheet)) === "player,false");
   await ctx.close();
 }
 
-// spec 10 §6.5–6.6: context line + override from Today, never past a safety gate.
-async function lineChecks(browser) {
+// spec 15: from Plan, any week's workout → any exercise → Next through a rest → back on that workout.
+async function openChecks(browser) {
   const { ctx, page } = await athlete(browser, "youth", "basic");
-  const sid = await page.evaluate(() => window.__dunk.curItems()[0].sid);
-  const st = await page.evaluate(() => window.__dunk.getState().settings);
-  await patch(page, { settings: Object.assign({}, st, { gameDates: ["2026-12-15"] }) });
-  check("game tomorrow: scaled line", (await page.locator(".td-line.td-scaled").count()) === 1);
-  await page.click('[data-act="force"]');
-  await page.click('#sheet [data-act="forcego"]');
-  await page.waitForTimeout(200);
-  check("override from Today is logged", (await page.evaluate(() => window.__dunk.getState().overrideLog.length)) === 1);
-  await patch(page, { settings: Object.assign({}, st, { gameDates: ["2026-12-15"] }), force: {}, overrideLog: [], pain: { [sid]: { v: 6, d: MON } } });
-  check("Red pain: red line, no override", (await page.locator(".td-line.td-red").count()) === 1 && (await page.locator('[data-act="force"]').count()) === 0);
+  const ui = () => page.evaluate(() => { const D = window.__dunk; return { v: D.ui.view, sid: (D.ui.pl || {}).sid, idx: (D.ui.pl || {}).idx, wk: D.getState().week }; });
+  await page.click('#dock [data-v="program"]');
+  await page.click("details.pl-blk-d > summary");
+  await page.click('.pl-day[data-sid="P1-W6-Wed"]');
+  check("Plan → a Week 6 workout in Week 1: its page, no scroll", /LAYUP DAY/.test(await page.locator("#main").innerText()) && (await noScroll(page)));
+  await page.locator(".td-ex").nth(1).click();
+  let s = await ui();
+  check("tap an exercise → Player on it, plan stays in Week 1", s.v === "player" && s.sid === "P1-W6-Wed" && s.idx === 1 && s.wk === 1, s);
+  await page.click("#plBar .bar-p");
+  check("rest running", (await page.locator("#tmr").count()) === 1);
+  await page.click(".bar-n");
+  s = await ui();
+  check("Next during a rest → next exercise, rest gone", s.idx === 2 && (await page.locator("#tmr").count()) === 0, s);
+  await page.locator("input.srow-kg").fill("7");
+  check("Next and the main button are both on screen", (await page.locator(".bar-n").isVisible()) && (await page.locator(".bar-p").isVisible()));
+  await page.click(".pl-back");
+  check("leaving keeps the workout to resume", (await text(page, ".cta")).trim() === "KEEP GOING" && /LAYUP DAY/.test(await page.locator("#main").innerText()));
+  await page.click('#dock [data-v="program"]');
+  await page.click("details.pl-next > summary");
+  await page.click('.pl-day[data-sid="P2-W1-Micro_A"]');
+  check("Plan → in-season Full Workout from Phase 1", /FULL WORKOUT/.test(await page.locator("#main").innerText()));
+  await page.evaluate(() => { const D = window.__dunk; D.switchToSeason(); D.ui.view = "program"; D.render(); });
+  await page.locator("button.sm-d").nth(3).click();
+  check("season map star opens its workout", (await ui()).v === "home" && (await page.locator('.cta[data-act="begin"]').count()) === 1);
   await ctx.close();
 }
 
@@ -208,7 +202,7 @@ async function weekChecks(browser) {
   const want = await page.evaluate(() => window.__dunk.curItems().map((it) => it.def.sub));
   check("Week: 3 workout rows", rows.length === 3, rows.length);
   check("Week: row sublines = date + the day's sub-line (spec 14 §5.8)", want.every((w, k) => rows[k] && rows[k].includes(w)) && /Mon/.test(rows[0] || ""), [rows, want]);
-  check("Week: unlock milestone", /Unlock jog-in speed/.test(await page.locator("#main").innerText()));
+  check("Week: unlock milestone", /Move up to jog-in speed/.test(await page.locator("#main").innerText()));
   await page.locator(".pw-more > summary").click();
   const more = await text(page, ".pw-more");
   check("Week: more about this week", /What changes/i.test(more) && /On court/i.test(more));
@@ -218,7 +212,7 @@ async function weekChecks(browser) {
   await page.locator(".pl-wk").first().click();
   await page.click(".pw-row-on");
   const td = await page.locator("#main").innerText();
-  check("Week: next workout opens on Today", (await page.evaluate(() => window.__dunk.ui.view)) === "home" && /RUN-UP DAY/.test(td) && !/REST DAY/.test(td) && (await ctaCount(page)) === 1, td.slice(0, 160));
+  check("Week: next workout opens on its own page", (await page.evaluate(() => window.__dunk.ui.view)) === "home" && /RUN-UP DAY/.test(td) && !/REST DAY/.test(td) && (await ctaCount(page)) === 1, td.slice(0, 160));
   await ctx.close();
 }
 
@@ -256,14 +250,14 @@ async function longestToday(browser) {
   await ctx.close();
 }
 
-// Library entry → "Used in" week row opens Week detail (spec 10 §8 replaces the week sheet).
+// Library entry → "In your program" row opens that workout (spec 15 §4).
 async function libWeekCheck(browser) {
   const { ctx, page } = await athlete(browser, "youth", "basic");
   await patch(page, {}, { view: "library" });
   await page.locator('[data-act="libopen"]').first().click();
-  await page.locator('[data-act="libweek"]').first().click();
-  const st = await page.evaluate(() => [window.__dunk.ui.view, window.__dunk.ui.sheet && window.__dunk.ui.sheet.type]);
-  check("Library: Used-in week opens Week detail", st[0] === "planweek" && !st[1] && (await page.locator(".pw-row").count()) > 0, st);
+  await page.locator(".lib-more-d > summary").click();
+  await page.locator(".lib-srow").first().click();
+  check("Library: In your program row opens that workout", (await page.evaluate(() => window.__dunk.ui.view)) === "home" && (await page.locator('.cta[data-act="begin"]').count()) === 1);
   await ctx.close();
 }
 
@@ -272,7 +266,7 @@ async function meChecks(browser) {
   await patch(page, {}, { view: "settings" });
   const all = await page.locator("#main").innerText();
   check("Me: heading ME", /^\s*ME\b/.test(all), all.slice(0, 40));
-  const order = ["Games & practices", "Height tracker", "Recovery tips", "Advanced"].map((h) => all.toUpperCase().indexOf(h.toUpperCase()));
+  const order = ["Games & practices", "Height tracker", "Recovery tips", "Advanced"].map((h) => all.toUpperCase().lastIndexOf(h.toUpperCase()));
   check("Me: sections in order (spec 14 §5.3)", order.every((x, k) => x >= 0 && (k === 0 || x > order[k - 1])), order);
   check("Me: at most one gold button", (await page.locator("#main .bg-gold, #main .btn-p, #main .cta").count()) <= 1);
   await page.locator(".me-adv > summary").click();
@@ -294,7 +288,6 @@ async function playerChecks(browser, vp) {
   const M = "P1-W1-Mon";
   await page.evaluate(([M, d]) => {
     const D = window.__dunk, S = D.getState();
-    S.pain[M] = { v: 0, d };
     D.setState(S);
     const ix = D.runDef(M).ex.findIndex((e) => e.o === "AJ");
     D.ui.pl = { sid: M, idx: ix, fin: false };
@@ -315,7 +308,7 @@ async function playerChecks(browser, vp) {
   check(tag + " player: label Complete Set 1", (await label()) === "Complete Set 1", await label());
   await page.evaluate(() => { const b = () => document.querySelector("#plBar .bar-p"); b().click(); b().click(); });
   check(tag + " player: double tap logs one set", (await setsDone()) === 1, await setsDone());
-  check(tag + " player: resting → Skip rest + rest strip, video shrinks (spec 14 §5.5)", (await label()) === "Skip rest" && (await page.locator("#tmr").count()) === 1 && (await page.evaluate(() => document.body.classList.contains("pl-rest"))), await label());
+  check(tag + " player: resting → Complete Set 2 + rest strip, video shrinks (spec 15 §5)", (await label()) === "Complete Set 2" && (await page.locator("#tmr").count()) === 1 && (await page.evaluate(() => document.body.classList.contains("pl-rest"))), await label());
   check(tag + " player: still no page scroll while resting", await page.evaluate((h) => document.scrollingElement.scrollHeight <= h, vp.height));
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + "/player_" + tag + "_rest.png" });
   await page.locator('#toast [data-act="plundo"]').click();
@@ -331,9 +324,9 @@ async function playerChecks(browser, vp) {
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + "/player_" + tag + ".png" });
   await page.locator(".how-t").click();
   check(tag + " player: How to do it opens as a sheet, no Setup (spec 14 §5.4)", (await page.locator("#sheet .gsteps").count()) === 1 && !/Setup/.test(await page.locator("#sheet").innerText()));
-  await page.locator('#sheet [data-act="close"]').first().click();
+  await page.locator('#sheet .sh-x').click();
   await page.locator(".pl-more").click();
-  check(tag + " player: ⋯ menu has Skip this exercise", (await page.locator('#sheet [data-act="plskip"]').count()) === 1);
+  check(tag + " player: ⋯ menu lists every exercise", (await page.locator('#sheet [data-act="plgo"]').count()) === (await page.evaluate((M) => window.__dunk.runDef(M).ex.length, M)));
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + "/player_" + tag + "_how.png" });
   await ctx.close();
 }
@@ -373,7 +366,7 @@ async function offlineChecks(browser) {
     await todayChecks(browser, "youth", "basic");
     await todayChecks(browser, "adult", "advanced");
     await longestToday(browser);
-    await lineChecks(browser);
+    await openChecks(browser);
     await dayChecks(browser);
     await planChecks(browser);
     await weekChecks(browser);

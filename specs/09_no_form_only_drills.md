@@ -46,7 +46,7 @@ Single-Leg Lateral Bound to Stick, Broad Jump to Stick, Jump-and-Reach Test, Max
 1. `data.js` both tracks: F1–F6 above; `PRE_MAP.split_iso` removed; `BW_MAP.snap` + `BW_MATCH` drop row removed; `DEMO_MAP`/`DEMO_MATCH`/`LIB` entries removed;
    Rebound Jump rows in Wk 1–2 carry `md` and `ql: "bounce"`. Session `mins` unchanged except B1 Wed (−2) and Holds (8 → 7).
 2. `app.js`: remove any special-casing of the removed names (search `Plant-Position`, `split_iso`, `snap`, `Drop to Stick`).
-3. Tests: retired names absent; no row's `iso` points to a missing `PRE_MAP` id; per-session contacts ≤ before; pain gate on every `c > 0` row;
+3. Tests: retired names absent; no row's `iso` points to a missing `PRE_MAP` id; per-session contacts ≤ before; 
    new check: no exercise with `c: 0` carries `mp` 3 or 4 alone (position-only claims).
 4. Specs 02–08 get an amendment note pointing here; spec 06 rows for the removed drills marked retired; `CLAUDE.md`, `ARCHITECTURE.md`, `sw.js VERSION`.
 5. Verify: tests green; Player at phone width for B1 Mon Wk 1 (Rebound Jump with Modify), B1 Wed Wk 1, a Holds day; offline.
@@ -54,10 +54,10 @@ Single-Leg Lateral Bound to Stick, Broad Jump to Stick, Jump-and-Reach Test, Max
 ## 5. Decisions
 
 1. **Capacity work stays?** Proposed **yes**: Wall Sit, Bent-Knee Calf Hold, Heavy Slow Calf Raise, Eccentric Calf Lower, Slow Eccentric Step-Down,
-   Goblet Squat, Deadlift, Split Squat, Swing, core holds. They load tendons and build force (the Achilles / Osgood-Schlatter safety case in CLAUDE.md §1),
+   Goblet Squat, Deadlift, Split Squat, Swing, core holds. They load tendons and build force ,
    they don't claim to teach coordination. Their guides lose any "this is your plant position" wording.
 2. **Drop to Stick → Rebound Jump in Block 1** raises landing-to-take-off demand slightly in Wk 1–2. Kept safe by the small-hop Modify line, 20 cm youth cap,
-   unchanged contacts and the pain gate. Alternative: delete the row instead (Approach Jump already lands every rep).
+   unchanged contacts. Alternative: delete the row instead (Approach Jump already lands every rep).
 
 **Made (18 Dec 2026):** 1 → yes, capacity work stays. 2 → **delete** Drop to Stick (no Rebound Jump swap in Block 1).
 

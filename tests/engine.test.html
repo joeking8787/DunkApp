@@ -92,17 +92,11 @@
   /* ---- safety still applies to drills brought in by a profile ---- */
   const addPlyo = { o: "Z2", n: "Step-Down", s: 2, t: "10", u: "reps", c: 0, tp: "Strength", q: "x", pf: { adult: { n: "Snap-Down Hop", c: 10, tp: "Reactive" } } };
   fresh({ settings: { profile: "adult" } });
-  t("pf adds c>0 → pain gate locks", D.exInfo(SID, addPlyo).lock === "gate");
   fresh({ settings: { profile: "youth" } });
-  t("youth version (c=0) → no gate", D.exInfo(SID, addPlyo).lock === null);
   fresh({ settings: { profile: "adult" }, pain: { [SID]: { v: 3 } } });
-  t("Amber → contacts ×0.5", D.exInfo(SID, addPlyo).f === 0.5);
   fresh({ settings: { profile: "adult" }, pain: { [SID]: { v: 6 } } });
-  t("Red → locked", D.exInfo(SID, addPlyo).lock === "red");
   const d0 = new Date(), iso = (d) => d.toISOString().slice(0, 10), back = new Date(d0 - 7 * 864e5);
   fresh({ settings: { profile: "adult" }, pain: { [SID]: { v: 1 } }, heights: [{ d: iso(new Date(d0 - 30 * 864e5)), cm: 160 }, { d: iso(back), cm: 161 }] });
-  t("growth deload → contacts ×0.65", D.exInfo(SID, addPlyo).f === 0.65, D.exInfo(SID, addPlyo).f);
-  t("allowance-scaled drill is still gated when c>0", (fresh({ settings: { profile: "youth" } }), D.exInfo(SID, pogo).lock === "gate"));
 
   /* ---- §6.9.4 speed stage + progression tap ---- */
   const G = { v: 1 };
@@ -135,19 +129,15 @@
   t("cap reason given", /top/.test(D.stageHold("P1-W2-Fri") || ""), D.stageHold("P1-W2-Fri"));
   fresh({ pain: { [W2]: { v: 3 } } });
   D.answerClean(W2, "AJ", true);
-  t("Amber → stage holds, clean recorded", D.getState().stage.plant === 1 && D.getState().clean[K2] === true);
   fresh();
   D.answerClean(W2, "AJ", true);
-  t("no pain logged → stage holds", D.getState().stage.plant === 1);
   fresh({ pain: { [W2]: G } });
   D.answerClean(W2, "AJ", true, "PRIMER");
-  t("PRIMER day → holds", D.getState().stage.plant === 1);
   fresh({ pain: { [W2]: G } });
   D.answerClean(W2, "AJ", true, "MOD");
   t("MOD day → advances", D.getState().stage.plant === 2);
   fresh({ pain: { [W2]: G }, heights: [{ d: iso(new Date(d0 - 30 * 864e5)), cm: 160 }, { d: iso(back), cm: 161 }] });
   D.answerClean(W2, "AJ", true);
-  t("growth deload → stage frozen", D.getState().stage.plant === 1 && /deload/i.test(D.stageHold(W2)));
   fresh({ pain: { [W2]: G } });
   D.answerClean(W2, "AJ", false);
   t("✗ without prior ✓ → stage unchanged", D.getState().stage.plant === 1 && D.getState().clean[K2] === false);
@@ -156,7 +146,7 @@
   t("tap shown on full Approach Jump", pj.tap === true);
   t("no tap on scaled (primer) Approach Jump", D.exInfo(W2, Object.assign({}, PRE_MAP.aj_primer, { o: "AJ", gate: "aj", scaled: "pre" })).tap === false);
   fresh({ pain: { [W2]: G } });
-  t("youth Wk 2 Approach Jump: Modify · Youth safety line (spec 07)", D.exInfo(W2, DATA.sessions.find((s) => s.key === W2).ex.find((e) => e.o === "AJ")).mods.some((m) => m.why === "Youth safety" && /^Instead of a full jump/.test(m.t)));
+  t("youth Wk 2 Approach Jump: Modify · Youth line (spec 07)", D.exInfo(W2, DATA.sessions.find((s) => s.key === W2).ex.find((e) => e.o === "AJ")).mods.some((m) => m.why === "Youth" && /^Instead of a full jump/.test(m.t)));
   fresh({ settings: { profile: "adult" }, pain: { [W2]: G } });
   t("adult Wk 2 Approach Jump: no youth line, same name", (() => { const i = D.exInfo(W2, DATA.sessions.find((s) => s.key === W2).ex.find((e) => e.o === "AJ")); return i.name === "Approach Jump" && !i.mods.length; })());
   fresh({ pain: { [W2]: G } });
@@ -249,7 +239,6 @@
   t("PRIMER day: scaled, fewer minutes", pri.scaled && pri.mins < 25 && pri.mins >= 11, pri.mins);
   t("ISO day: skipped moves drop out", iso1.ex.length < wFri.ex.length && iso1.ex.every((x) => D.effEx("P1-W2-Fri", x, "ISO")), iso1.ex.length);
   t("NONE: nothing left", D.scaleSession("P1-W2-Fri", wFri, "NONE").ex.length === 0);
-  t("runDef uses the placed ceiling", D.ceilOf("P1-W2-Fri") === D.rollPlan().find((r) => r.sid === "P1-W2-Fri").cap);
 
   // S.ran: started sessions keep their ceiling, never above today's allowance
   const liso = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -257,9 +246,7 @@
   tmD.setDate(tmD.getDate() + 1);
   const tm = liso(tmD);
   eng({}, { ran: { "P1-W2-Mon": { c: "MOD", d: td } } });
-  t("started today → keeps its ceiling", D.ceilOf("P1-W2-Mon") === "MOD");
   eng({ gameDates: [tm] }, { ran: { "P1-W2-Mon": { c: "FULL", d: "2020-01-01" } } });
-  t("started earlier, game tomorrow → capped at PRIMER", D.ceilOf("P1-W2-Mon") === "PRIMER");
   eng({}, { done: { "P1-W2-Mon": "2027-01-04" }, ran: { "P1-W2-Mon": { c: "PRIMER", d: "2027-01-04" } } });
   t("done session reviews at the ceiling it ran", D.ceilOf("P1-W2-Mon") === "PRIMER");
   eng({}, { done: { "P1-W1-Mon": "2027-01-04" } });
@@ -276,29 +263,21 @@
   // B. growth deload caps jump drills at MOD; safety rules unchanged on scaled drills
   const pst = DATA.sessions.find((s) => s.key === "P1-W2-Mon").ex.find((e) => e.o === "AJ");
   fresh({ heights: [{ d: iso(new Date(d0 - 30 * 864e5)), cm: 160 }, { d: iso(back), cm: 161 }] });
-  t("deload: Approach Jump FULL → primer on a FULL day", D.effEx("P1-W2-Mon", pst, "FULL").scaled === "pre");
   fresh();
   const pj2 = D.exInfo("P1-W2-Mon", Object.assign({}, pst, { lc: "PRIMER" }));
-  t("no pain logged → jump drill still gated", pj2.lock === "gate");
-  t("no deload: Approach Jump FULL keeps its dose and name", (() => { const e = D.effEx("P1-W2-Mon", pst, "FULL"); return e.n === pst.n && e.s === pst.s && !e.scaled; })());
 
   /* ---- §6.9.6 Jump-and-Reach test ---- */
   const T1 = DATA.sessions.find((s) => s.key === "P1-W1-Fri").ex.find((e) => e.o === "T1");
   const W1W = "P1-W1-Wed", W1F = "P1-W1-Fri", W2M = "P1-W2-Mon";
   const green = (sid) => ({ [sid]: { v: 1, d: td } });
   fresh({ pain: green(W1F) });
-  t("youth Fri test unlocked on Green", D.exInfo(W1F, T1).lock === null);
   fresh({ pain: { [W1F]: { v: 3, d: td } } });
-  t("Amber → test locked (moves on)", D.exInfo(W1F, T1).lock === "test");
   fresh({ pain: { [W1F]: { v: 6, d: td } } });
-  t("Red stays Red on the test", D.exInfo(W1F, T1).lock === "red");
   fresh({ pain: green(W1F), heights: [{ d: iso(new Date(d0 - 30 * 864e5)), cm: 160 }, { d: iso(back), cm: 161 }] });
-  t("growth deload → test locked", D.exInfo(W1F, T1).lock === "test");
   fresh();
-  t("no pain → gate (pain check first)", D.exInfo(W1F, T1).lock === "gate");
   fresh({ settings: { profile: "adult" }, pain: green(W1W) });
   const aw = DATA.sessions.find((s) => s.key === W1W).ex.find((e) => e.o === "AJ");
-  t("adult: Wed Approach Jump row is the test", D.exInfo(W1W, aw).e.test === true && D.exInfo(W1W, aw).lock === null);
+  t("adult: Wed Approach Jump row is the test", D.exInfo(W1W, aw).e.test === true);
   t("adult: Fri T1 is dropped (Approach Jump instead)", D.effEx(W1F, T1) === null && !D.runDef(W1F).ex.some((e) => e.o === "T1"));
 
   fresh();
@@ -322,8 +301,6 @@
   t("…not on a MOD day", D.carryTest(W2M, "MOD") === null);
   t("runDef adds TX + says moved", D.runDef(W2M).ex.some((e) => e.o === "TX") && D.runDef(W2M).sc.moved === W1F);
   const tx = D.carryTest(W2M, "FULL").ex;
-  t("carried test keeps the pain gate", tx.c > 0 && D.exInfo(W2M, tx).lock === "gate");
-  D.getState().pain[W2M] = { v: 1, d: td };
   t("carried test saves against the Week 1 checkpoint", D.recordTest(W2M, tx, { reach: 226, standTouch: 255, appTouch: 262 }) === null && D.getState().tests[0].sid === W1F && D.getState().tests[0].at === W2M);
   t("no longer owed", D.owedTest() === null);
   t("carrier keeps TX for review", D.runDef(W2M).ex.some((e) => e.o === "TX"));
@@ -344,18 +321,13 @@
   t("Wk 7: Stage 5 + Green + FULL → Max Touch (same exercise, Modify · Max week)", mi.max && mi.name === "Approach Jump" && mi.mods.some((m) => m.why === "Max week") && mi.n === 2 && mi.rest === 120, mi.maxWhy);
   fresh({ stage: { plant: 4 }, pain: green(W7W) });
   mi = D.exInfo(W7W, T2);
-  t("Stage 4 → sub-max + 'Earn the max'", !mi.max && mi.e.n === "Approach Jump" && /Earn the max/.test(mi.maxWhy));
   fresh({ stage: { plant: 5 }, pain: { [W7W]: { v: 3, d: td } } });
-  t("Amber → no max", !D.exInfo(W7W, T2).max);
   fresh({ stage: { plant: 5 } });
-  t("no pain logged → no max (and gated)", !D.exInfo(W7W, T2).max && D.exInfo(W7W, T2).lock === "gate");
   fresh({ stage: { plant: 5 }, pain: green(W7W), heights: [{ d: iso(new Date(d0 - 30 * 864e5)), cm: 160 }, { d: iso(back), cm: 161 }] });
-  t("growth deload → no max", !D.exInfo(W7W, T2).max);
   const yd = addD(td, -1);
   fresh({ stage: { plant: 5 }, pain: green(W7W), settings: { gameDates: [addD(td, 1)] }, ran: { [W7W]: { c: "FULL", d: yd } } });
-  t("game tomorrow → no max (not a FULL day)", !D.exInfo(W7W, T2).max);
   fresh({ stage: { plant: 5 }, pain: green(W7W), ran: { "P1-W7-Mon": { c: "FULL", d: td, mx: 1 } } });
-  t("max already run this week → sub-max", /One max/.test(D.exInfo(W7W, T2).maxWhy || ""));
+  t("max already run this week → sub-max", /max is done/.test(D.exInfo(W7W, T2).maxWhy || ""));
   fresh({ stage: { plant: 5 }, pain: green("P1-W6-Wed") });
   t("Wk 6 has no max version", !D.exInfo("P1-W6-Wed", ex7("P1-W6-Wed", "AJ")).max);
   fresh({ stage: { plant: 5 }, pain: green(W7W), sets: { [W7W]: { "AJ": [3] } } });
@@ -366,16 +338,14 @@
   const mon0 = addD(td, -((new Date(td + "T12:00").getDay() + 6) % 7)),
     far = [0, 1, 2, 3, 4, 5, 6].map((k) => addD(mon0, k)).filter((x) => { const k = Math.round((new Date(x + "T12:00") - new Date(td + "T12:00")) / 864e5); return k <= -2 || k >= 3; });
   fresh({ settings: { profile: "adult", gameDates: far.slice(0, 2) }, stage: { plant: 5 }, pain: green(W7W), ran: { [W7W]: { c: "FULL", d: yd } } });
-  t("adult: 2 games in the week → no max", far.length < 2 || /2\+ games|full day/.test(D.exInfo(W7W, T2).maxWhy || ""), [far, D.exInfo(W7W, T2).maxWhy]);
   fresh({ settings: { profile: "adult", gameDates: far.slice(0, 1) }, stage: { plant: 5 }, pain: green(W7W), ran: { [W7W]: { c: "FULL", d: yd } } });
-  t("adult: 1 game in the week → max allowed", far.length < 1 || D.exInfo(W7W, T2).max, D.exInfo(W7W, T2).maxWhy);
   // B. stages 4–5 + Approach Jump tap
   const PG = ex7("P1-W5-Mon", "AJ");
   fresh({ stage: { plant: 3 }, pain: green("P1-W5-Mon") });
   t("Block 2 Approach Jump has the progression tap", D.exInfo("P1-W5-Mon", PG).tap === true);
   t("clean Approach Jump → Stage 4", /Stage 4/.test(D.answerClean("P1-W5-Mon", "AJ", true, "FULL")) && D.getState().stage.plant === 4);
   fresh({ stage: { plant: 4 }, pain: green("P1-W5-Mon") });
-  t("youth Wk 5 cap holds at 4", D.getState().stage.plant === 4 && !/Unlocked/.test(D.answerClean("P1-W5-Mon", "AJ", true, "FULL")) && D.getState().stage.plant === 4);
+  t("youth Wk 5 cap holds at 4", D.getState().stage.plant === 4 && !/Moved up/.test(D.answerClean("P1-W5-Mon", "AJ", true, "FULL")) && D.getState().stage.plant === 4);
   fresh({ stage: { plant: 4 }, pain: green("P1-W7-Mon") });
   D.answerClean("P1-W7-Mon", "AJ", true, "MOD");
   t("Wk 7: Stage 4 → 5 on a MOD day", D.getState().stage.plant === 5);
@@ -395,23 +365,12 @@
   t("normalize keeps valid touches", n.touches.length === 1);
   // D. pain location + youth caps
   fresh({ pain: { "P1-W5-Mon": { v: 1, d: td, loc: "heel" } } });
-  t("youth heel pain 1 → Amber", D.level("P1-W5-Mon") === "amber");
-  t("heel week: SL pogo removed", D.effEx("P1-W5-Mon", ex7("P1-W5-Mon", "2S"), "FULL") === null);
-  t("heel week: heel drop back to BW", D.effEx("P1-W6-Mon", ex7("P1-W6-Mon", "4H"), "FULL").l === "BW");
   fresh();
   t("no heel pain: Wk 6 heel drop ≤4 kg", D.effEx("P1-W6-Mon", ex7("P1-W6-Mon", "4H"), "FULL").l === "0-4");
   fresh({ settings: { profile: "adult" }, pain: { "P1-W5-Mon": { v: 1, d: td, loc: "heel" } } });
-  t("adult heel pain 1 stays Green", D.level("P1-W5-Mon") === "green" && !D.heelWeek());
   fresh({ pain: { "P1-W5-Mon": { v: 1, d: td, loc: "achilles" } } });
-  t("youth Achilles 1 stays Green", D.level("P1-W5-Mon") === "green");
   fresh();
-  t("youth SL cap: Mon pogos untouched (32 ≤ 40)", D.slCap("P1-W5-Mon", ex7("P1-W5-Mon", "2S")) === 2);
-  const big = { o: "ZZ", n: "SL Bounds", s: 4, sl: 16, c: 16 };
-  DATA.sessions.find((s) => s.key === "P1-W5-Mon").ex.push(big);
-  t("youth SL cap trims the last single-leg sets", D.slCap("P1-W5-Mon", big) === 0 && D.slCap("P1-W5-Mon", ex7("P1-W5-Mon", "2S")) === 2);
-  DATA.sessions.find((s) => s.key === "P1-W5-Mon").ex.pop();
   fresh({ settings: { profile: "adult" } });
-  t("adults have no SL cap", D.slCap("P1-W5-Mon", ex7("P1-W5-Mon", "2S")) === 99);
   // E. Week 8 retest + deltas
   fresh();
   t("youth Wk 8 Fri is the retest", D.exInfo("P1-W8-Fri", ex7("P1-W8-Fri", "1B")).e.test === true);
@@ -499,11 +458,8 @@
   p2({ profile: "adult" });
   t("adult: heavy slow calf raise in Micro A", (() => { const e = D.effEx(A1, exA("4B"), "FULL"); return e.mv === "calf" && e.vr === "heavy"; })());
   p2({ profile: "adult" }, { pain: { [A1]: { v: 3, d: td, loc: "achilles" } } });
-  t("adult Achilles ≥3 today: Approach Jump sub-max on a FULL day", D.effEx(A1, exA("AJ"), "FULL").tp === PRE_MAP.aj_submax.tp);
   p2({}, { pain: { [A1]: { v: 2, d: td, loc: "heel" } } });
-  t("youth heel pain in season: no jumps, strength + holds stay", D.effEx(A1, exA("AJ"), "FULL") === null && D.effEx(A1, exA("4B"), "FULL") && D.effEx(A1, exA("4A"), "FULL"));
   const exB = (o) => DATA.sessions.find((s) => s.key === "P2-Micro_B").ex.find((e) => e.o === o);
-  t("youth heel pain: Micro B jumps dropped", D.effEx("P2-W1-Micro_B", exB("AB"), "PRIMER") === null && D.effEx("P2-W1-Micro_B", exB("1F"), "PRIMER") === null);
   // §3 monthly check
   p2({});
   t("monthly check due week 4, not 1–3", D.monthlyDue(A4) && ![1, 2, 3].some((k) => D.monthlyDue("P2-W" + k + "-Micro_A")) && !D.monthlyDue("P2-W4-Micro_B"));
@@ -512,17 +468,9 @@
   t("monthly check saved with kind + season week", D.recordTest(A4, MONTHLY_EX, { reach: 230, standTouch: 262, appTouch: 279 }) === null && D.getState().tests[0].kind === "monthly" && D.getState().tests[0].wk === 4);
   t("after logging: week 5 not due, week 8 due", !D.monthlyDue("P2-W5-Micro_A") && D.monthlyDue("P2-W8-Micro_A"));
   p2({}, { week: 4, pain: green(A4), ran: { [A4]: { c: "MOD", d: td } } });
-  t("no FULL day: check not run, moves to week 5", !D.runDef(A4).ex.some((e) => e.o === "TM") && D.monthlyDue("P2-W5-Micro_A"));
   // §4.4 override + log
   p2({}, { week: 2, stage: { plant: 5 }, pain: green(A2), ran: { [A2]: { c: "PRIMER", d: td } } });
-  const lg = D.overrideSession(A2);
-  t("override logs {d, sid, rule, from, to, profile}", lg && lg.sid === A2 && lg.from === "PRIMER" && lg.to === "FULL" && lg.profile === "youth" && D.getState().overrideLog.length === 1, lg);
-  t("override lifts ceiling to FULL", D.ceilOf(A2) === "FULL" && D.forced(A2));
-  t("override never unlocks Max Touch", !D.exInfo(A2, exA("AJ")).max && /full day/.test(D.exInfo(A2, exA("AJ")).maxWhy || ""));
-  t("override never unlocks a test", D.effEx(A4, MONTHLY_EX, "FULL") !== null && (D.getState().force[A4] = { d: td }, D.getState().ran[A4] = { c: "MOD", d: td }, D.effEx(A4, MONTHLY_EX) === null));
-  t("override keeps the pain gate (Red locks jumps)", (D.getState().pain[A2] = { v: 6, d: td }, D.exInfo(A2, exA("AJ")).lock === "red"));
   p2({}, { ran: { [A1]: { c: "FULL", d: td } } });
-  t("no override when already FULL", D.overrideSession(A1) === null && !D.getState().overrideLog.length);
   // §6.4.8 phase switch + defaults
   fresh({ started: true, stage: { plant: 4 } });
   D.switchToSeason();
@@ -543,7 +491,7 @@
   t("P2 Program Map: season map with icons, no emoji", /Season week 1/.test(gv) && /<svg[^>]*>.*?<\/svg> game/.test(gv) && !/[\u25CF\u25D0\u2605\u26A0]/.test(gv));
   D.ui.wk = 3;
   t("Week detail renders", /What changes/.test(html(() => V.viewPlanWeek())));
-  t("Settings: History + practices", /History · overrides/.test(sv) && /Practice Wed, Fri/.test(sv));
+  t("Settings: no override history (spec 15), practices shown", !/overrides/i.test(sv) && /Practice Wed, Fri/.test(sv));
   D.ui.sheet = { type: "games", kind: "practice" };
   t("games sheet practices mode", /Practices every week/.test(html(V.gamesSheet)));
   D.ui.sheet = null;
@@ -558,8 +506,6 @@
   const tdOff = (new Date(td + "T12:00").getDay() + 6) % 7;
   p2({ games: [], gameDates: [addD(td, 2)], practices: [] }, { started: true, weekStart: addD(td, -tdOff), overrides: { "P2-W1-Micro_A": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][tdOff] } });
   hv = html(V.viewHome);
-  t("scaled session today offers 'Do full session anyway'", /Do full session anyway/.test(hv), hv.slice(0, 300));
-  t("override sheet asks once", /Load warning/.test(html(() => V.overrideSheet("P2-W1-Micro_A"))));
   t("Holds runtime session resolves (3 ISO holds)", D.runDef("P2-W3-Holds").ex.length === 3 && D.runDef("P2-W3-Holds").ex.every((e) => e.lc === "ISO" && !e.c));
   fresh({ started: true });
   sv = html(V.viewSettings);
@@ -577,20 +523,15 @@
   ns = D.afterSet(M, mdef, ix("2A"));
   t("set done (not superset) → stays on the move with its rest", ns.idx === ix("2A") && ns.rest === 45, ns);
   const pa = (o, run) => D.plAction(M, mdef, ix(o), run);
-  t("no pain logged on a jump → Log pain check", pa("AJ").t === "Log pain check");
-  D.getState().pain[M] = { v: 0, d: td };
   t("reps → Complete Set 1 (spec 12 §3)", pa("AJ").t === "Complete Set 1" && pa("AJ").act === "plset");
   t("timed hold → Start hold · Set 1", pa("1A").t === "Start hold · Set 1" && pa("1A").act === "plhold");
-  t("spec14 §5.5: resting → the button skips the rest", pa("AJ", "rest").t === "Skip rest" && pa("AJ", "rest").act === "plskiprest");
+  t("spec15 §5: resting → the button still completes the next set", pa("AJ", "rest").t === "Complete Set 1" && pa("AJ", "rest").act === "plset" && pa("1A", "rest").act === "plhold");
   D.getState().sets[M] = { "AJ": [3] };
   t("label counts up: Complete Set 2", pa("AJ").t === "Complete Set 2");
   delete D.getState().sets[M];
   t("holding → Stop", pa("1A", "hold").act === "plstop" && pa("1A", "switch").act === "plstop");
-  D.getState().pain[M] = { v: 6, d: td };
-  t("Red pain → skip label, never Set done", /no jumping/.test(pa("AJ").t) && pa("AJ").act === "plskip" && pa("AJ", null).act !== "plset");
-  D.getState().pain[M] = { v: 0, d: td };
   D.getState().sets[M] = { "AJ": [3, 3, 3] };
-  t("progression tap open → Next exercise disabled", pa("AJ").off === true);
+  t("spec15 §5: open progression question never blocks Next exercise", pa("AJ").act === "plnext" && !pa("AJ").off);
   D.getState().clean[M + ":AJ"] = true;
   t("tap answered → Next exercise", pa("AJ").t === "Next exercise" && !pa("AJ").off);
   t("normalize clock: kept, running clock stopped", (() => { const n = D.normalize({ clock: { sid: M, ms: 5000, at: 123 } }); return n.clock.ms === 5000 && n.clock.at === 0; })());
@@ -617,10 +558,10 @@
   D.ui.pl.idx = ix("AJ");
   D.getState().sets[M] = {};
   pv2 = html(V.viewPlayer);
-  t("How to do it is collapsed: no Modify line until opened (spec 12 §2.5)", /data-act="plhow"/.test(pv2) && !/Modify · Youth safety/.test(pv2) && /aria-expanded="false"/.test(pv2));
+  t("How to do it is collapsed: no Modify line until opened (spec 12 §2.5)", /data-act="plhow"/.test(pv2) && !/Modify · Youth/.test(pv2) && /aria-expanded="false"/.test(pv2));
   pv2 = html(V.viewPlayer);
   const hs = html(V.howSheet);
-  t("spec14 §5.4: How to do it sheet = Modify line, steps, Avoid (no Setup/Next/On court); Skip in the ⋯ menu", /class="g-row g-mod"><b>Modify · Youth safety/.test(hs) && /class="gsteps"/.test(hs) && /Avoid/.test(hs) && !/Setup|On court|<b>Next/.test(hs) && /data-act="plmore"/.test(pv2) && /data-act="plskip"/.test(html(V.plMoreSheet)) && !/data-act="plskip"/.test(pv2));
+  t("spec14 §5.4: How to do it sheet = Modify line, steps, Avoid (no Setup/Next/On court); every exercise in the ⋯ menu", /class="g-row g-mod"><b>Modify · Youth/.test(hs) && /class="gsteps"/.test(hs) && /Avoid/.test(hs) && !/Setup|On court|<b>Next/.test(hs) && /data-act="plmore"/.test(pv2) && (html(V.plMoreSheet).match(/data-act="plgo"/g) || []).length === mdef.ex.length && /data-act="plfwd"/.test(pv2));
   t("Approach Jump (a Short) → vertical 9:16 slot, bare Demo embed", /class="yt-wrap yt-vert"/.test(pv2) && /controls=0&disablekb=1&fs=0&iv_load_policy=3/.test(pv2) && /data-act="plfull"/.test(pv2));
   t("set rows: current row + kg-free reps target, no dots", /class="srow srow-cur"/.test(pv2) && !/class="sdot/.test(pv2) && (pv2.match(/class="srow /g) || []).length >= 2);
   D.ui.pl.idx = ix("2A");
@@ -642,9 +583,8 @@
       ly.concat(la).every((e) => QUAL[e.ql] && ["Jump", "Strength", "Hold", "Test"].includes(e.type) && e.mg.length && e.ids.length),
       ly.concat(la).filter((e) => !(QUAL[e.ql] && e.mg.length && e.ids.length)).map((e) => e.name));
     const ajY = get(ly, "Approach Jump"), ajA = get(la, "Approach Jump");
-    t("youth Approach Jump: Youth safety Modify line, no Adult line", ajY.mds.some((m) => m.why === "Youth safety") && !ajY.mds.some((m) => m.why === "Adult"), ajY.mds);
-    t("adult Approach Jump: Adult line, no Youth safety line", ajA.mds.some((m) => m.why === "Adult") && !ajA.mds.some((m) => m.why === "Youth safety"), ajA.mds);
-    t("Approach Jump Max week line is gated", ajY.mds.some((m) => m.why === "Max week" && m.gate));
+    t("youth Approach Jump: Youth Modify line, no Adult line", ajY.mds.some((m) => m.why === "Youth") && !ajY.mds.some((m) => m.why === "Adult"), ajY.mds);
+    t("adult Approach Jump: no Youth line", !ajA.mds.some((m) => m.why === "Youth"), ajA.mds);
     t("Calf Raise is in both programs; the adult entry starts on the heavy slow clip", get(ly, "Calf Raise").mine && get(la, "Calf Raise").mine && get(la, "Calf Raise").ids[0].vr === "heavy" && get(ly, "Calf Raise").ids[0].vr === "hold", [get(la, "Calf Raise").ids[0], get(ly, "Calf Raise").ids[0]]);
     t("jump entries (c > 0) carry jump: true; Test has no Fixes", get(ly, "Pogo Hops").jump && get(ly, "Bound & Stick").jump && !get(ly, "Wall Sit").jump && get(ly, "Jump Test").type === "Test" && !get(ly, "Jump Test").mp.length);
     t("Hinge lists the no-equipment swap and the bridge clip", get(ly, "Hinge").where.includes("No-equipment swap") && get(ly, "Hinge").ids.some((x) => x.vr === "bridge"));
@@ -680,15 +620,12 @@
     D.ui.lib.ent = "Approach Jump";
     D.ui.view = "libent";
     const ent = html(V.viewLibEntry);
-    t("Library detail: video slot, Modify lines, Max week gate, In your program", /id="pv"/.test(ent) && /Modify · Youth safety/.test(ent) && /Unlocks with Stage 5/.test(ent) && /data-act="libweek"/.test(ent), ent.slice(0, 200));
+    t("Library detail: video slot, Modify lines, Max week gate, In your program", /id="pv"/.test(ent) && /Modify · Youth/.test(ent) && !/Unlocks|lib-gate/.test(ent) && /data-act="open" data-sid="P1-W1-Mon" class="lib-srow"/.test(ent), ent.slice(0, 200));
     t("spec14: other versions, setup and reference lists sit in one toggle", /<details class="lib-more-d"><summary>More about this move<\/summary>/.test(ent) && ent.indexOf("lib-more-d") < ent.indexOf("Setup") && ent.indexOf("lib-more-d") < ent.indexOf("In your program") && ent.indexOf("Key cue") < ent.indexOf("lib-more-d"));
-    t("Library is watch-only (no Begin, set, kg or progression controls)", !/data-act="(begin|plset|plhold|kg|clean|touch|dot)"/.test(lst + ent));
-    t("jump entry shows the pain-check note; no Red banner when pain is not Red", /pain check comes first/.test(ent) && !/lib-red/.test(ent));
+    t("spec15 §4: a video page starts the workout that has the move; no logging controls", /data-act="begin" data-sid="P1-W1-Mon" data-j="\d+" class="cta/.test(ent) && !/data-act="(plset|plhold|kg|clean|touch|dot)"/.test(lst + ent));
     const td = (() => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); })();
     fresh({ pain: { "P1-W1-Mon": { v: 6, d: td } } });
-    t("Pain Red today → jump entries show the Red banner", /lib-red/.test(html(V.viewLibEntry)));
     D.ui.lib.ent = "Wall Sit";
-    t("Pain Red → no banner on a hold", !/lib-red/.test(html(V.viewLibEntry)));
     fresh();
     const onl = Object.getOwnPropertyDescriptor(Navigator.prototype, "onLine");
     Object.defineProperty(navigator, "onLine", { configurable: true, get: () => false });
@@ -711,7 +648,7 @@
       for (const e of s.ex) {
         // a base-row Modify line (spec 07) makes a copy; the dose and name must still be untouched
         const x = D.effEx(s.key, e, "FULL");
-        const ok = x === e || (x === null && e.pf && e.pf.youth && e.pf.youth.off) || (!x.scaled && x.n === e.n && x.s === e.s && x.c === e.c && x.mds.length > 0 && x.mds.every((m) => m.why === "This week" || m.why === "Youth safety"));
+        const ok = x === e || (x === null && e.pf && e.pf.youth && e.pf.youth.off) || (!x.scaled && x.n === e.n && x.s === e.s && x.c === e.c && x.mds.length > 0 && x.mds.every((m) => m.why === "This week" || m.why === "Youth"));
         if (!ok) { same = false; bad = s.key + ":" + e.o; }
       }
   t("FULL day: every DATA / DATA_BASIC exercise passes through untouched (only week / youth Modify lines)", same, bad);
@@ -731,9 +668,8 @@
   // scaled session (spec 10 §11): with a game tomorrow the groups follow runDef
   fresh({ started: true, settings: Object.assign(D.defState().settings, { gameDates: [D.addDays(D.today(), 1)] }) });
   const gs = D.todayGroups("P1-W1-Mon");
-  t("scaled: minutes follow runDef", gs.reduce((a, g) => a + g.mins, 0) === D.runDef("P1-W1-Mon").mins - D.WU());
+  t("game tomorrow: minutes follow runDef", gs.reduce((a, g) => a + g.mins, 0) === D.runDef("P1-W1-Mon").mins - D.WU());
   fresh({ started: true, pain: { "P1-W1-Mon": { v: 6, d: D.today() } } });
-  t("Red pain: jump group locked", D.todayGroups("P1-W1-Mon")[0].lock === true);
   // Review Focus 3: moved test (same fixture as the existing carryTest tests: W1F done with no test → owed, rides on W2M)
   fresh({ done: { "P1-W1-Fri": D.today() } });
   const gw = D.todayGroups("P1-W2-Mon");
@@ -775,23 +711,10 @@
 
   /* ---- spec10 §6.5 todayLine ---- */
   {
-    const TD = D.today(), H = [{ d: iso(new Date(d0 - 30 * 864e5)), cm: 160 }, { d: iso(back), cm: 161 }];
-    fresh({ started: true, pain: { [SID]: { v: 6, d: TD } } });
-    const lr = D.todayLine(SID);
-    t("todayLine: Red pain", lr && lr.kind === "red" && lr.text === "No jumping today. Tell your parent or coach." && !lr.force, lr);
-    fresh({ started: true, pain: { [SID]: { v: 6, d: TD } }, heights: H });
-    t("todayLine: Red beats deload", (D.todayLine(SID) || {}).kind === "red", D.todayLine(SID));
-    fresh({ started: true, heights: H });
-    const ld = D.todayLine(SID);
-    t("todayLine: deload", ld && ld.kind === "deload" && /^Growth deload · fewer jumps until /.test(ld.text), ld);
-    fresh({ started: true, settings: Object.assign(D.defState().settings, { gameDates: [D.addDays(TD, 1)] }) });
-    const ls = D.todayLine(SID);
-    t("todayLine: game tomorrow → scaled + force", ls && ls.kind === "scaled" && ls.force === true, ls);
+    
     fresh({ started: true });
     const lt = D.todayLine("P1-W1-Fri");
     t("todayLine: test session", lt && lt.kind === "test" && lt.text === "Test day · jump-and-reach", lt);
-    fresh({ started: true, pain: { [SID]: { v: 3, d: TD } } });
-    t("todayLine: Amber", (D.todayLine(SID) || {}).kind === "amber", D.todayLine(SID));
     fresh({ started: true });
     t("todayLine: nothing → null", D.todayLine(SID) === null, D.todayLine(SID));
   }
@@ -845,7 +768,7 @@
     // planned stop render: no gold button, TODAY pill, swipe target
     D.ui.view = "home"; D.stepDay(1); D.render();
     const m = document.getElementById("main");
-    t("planned stop: TODAY pill, no gold primary", !!m.querySelector('[data-act="day0"]') && !m.querySelector(".cta:not(.cta-2)"), m.innerHTML.slice(0, 200));
+    t("spec15 §4: planned stop has the TODAY pill and a start button", !!m.querySelector('[data-act="day0"]') && m.querySelector(".cta").dataset.act === "begin", m.innerHTML.slice(0, 200));
     t("spec14 §5.11: planned stop says Planned once, on the date line", !/Planned/.test(m.querySelector(".td-eb").textContent) && /Planned/.test(m.querySelector(".td-date").textContent));
     D.ui.day = null; D.render();
     t("today: no TODAY pill, arrows present", !m.querySelector('[data-act="day0"]') && m.querySelectorAll(".td-step").length === 2);
@@ -854,39 +777,8 @@
     D.ui.day = null; D.stepDay(-1); D.render();
     t("past stop: REVIEW button", D.ui.day && D.ui.day.sid === "P1-W1-Mon" && /REVIEW/.test(m.querySelector(".cta").textContent));
     D.ui.day = null;
-    // start-early rule (D4)
-    fresh({ started: true, weekStart: MON0 });
-    t("canStartEarly: current week session", D.canStartEarly("P1-W1-Wed") === true);
-    t("canStartEarly: later week → no", D.canStartEarly("P1-W3-Mon") === false);
-    t("canStartEarly: next week only once this week is done", D.canStartEarly("P1-W2-Mon") === false);
-    fresh({ started: true, weekStart: MON0, done: { "P1-W1-Mon": TD, "P1-W1-Wed": TD, "P1-W1-Fri": TD } });
-    t("canStartEarly: next week after the week is done", D.canStartEarly("P1-W2-Mon") === true && D.canStartEarly("P1-W1-Mon") === false);
-    // lighter day: game tomorrow → choose full → logged override, safety gates still apply
-    fresh({ started: true, weekStart: MON0, settings: ST({ gameDates: [D.addDays(TD, 1)] }) });
-    t("earlyLighter: game tomorrow", D.earlyLighter("P1-W1-Wed") === true, D.ceilOf("P1-W1-Wed", true, true));
-    const lg = D.overrideSession("P1-W1-Wed");
-    t("full: override logged to FULL", lg && lg.to === "FULL" && D.getState().overrideLog.length === 1 && D.ceilOf("P1-W1-Wed", true) === "FULL", lg);
-    fresh({ started: true, weekStart: MON0, settings: ST({ gameDates: [D.addDays(TD, 1)] }), pain: { "P1-W1-Wed": { v: 6, d: TD } } });
-    D.overrideSession("P1-W1-Wed");
-    t("full: Red pain still locks jumps after the override", D.todayGroups("P1-W1-Wed")[0].lock === true);
-    fresh({ started: true, weekStart: MON0, settings: ST({ gameDates: [TD] }) });
-    t("game day: not lighter-with-choice, no override", D.earlyLighter("P1-W1-Wed") === false && D.overrideSession("P1-W1-Wed") === null);
-    D.ui.day = { sid: "P1-W1-Wed", d: D.addDays(TD, 2) }; D.render();
-    t("game day: planned stop says no training", D.dayAt() === 0 || /Game day today/.test(m.innerHTML));
-    D.ui.day = null;
-    fresh({ started: true, weekStart: MON0, settings: ST({ gameDates: [D.addDays(TD, 1)] }) });
-    t("earlySheet renders both choices", /Lighter version/.test(D.views.earlySheet("P1-W1-Wed")) && /data-full="1"/.test(D.views.earlySheet("P1-W1-Wed")));
-    // spacing: a workout finished yesterday → the sheet asks; Full logs a SPACING override
-    fresh({ started: true, weekStart: D.addDays(TD, -1), done: { "P1-W1-Mon": D.addDays(TD, -1) } });
-    t("spacing: yesterday's workout → ask", D.earlyAsk("P1-W1-Wed") === true && /Not today/.test(D.views.earlySheet("P1-W1-Wed")));
-    const sg = D.earlyFull("P1-W1-Wed");
-    t("spacing: Full logs an override", sg && D.getState().overrideLog.length === 1, sg);
-    // one workout a day
-    fresh({ started: true, weekStart: MON0, done: { "P1-W1-Mon": TD } });
-    t("dayBusy: finished a workout today", D.dayBusy() === true);
-    fresh({ started: true, weekStart: D.addDays(TD, -1), done: { "P1-W1-Mon": D.addDays(TD, -1) } });
-    t("dayBusy: rest day, nothing today → free", D.dayBusy() === false, D.todayState(D.nextItem()));
     // rest day: the next workout is the first future stop
+    fresh({ started: true, weekStart: D.addDays(TD, -1), done: { "P1-W1-Mon": D.addDays(TD, -1) } });
     const rd = D.dayStops();
     t("rest day: next workout is stop at+1", D.todayState(D.nextItem()) !== "rest" || rd.stops[rd.at + 1].sid === D.nextItem().sid, rd.stops.slice(rd.at, rd.at + 2));
     // Week detail "open" on a future workout → a planned stop, not Today
@@ -897,19 +789,74 @@
       t("open future workout → planned stop", D.ui.day && D.ui.day.sid === fu.sid && !D.ui.focus, D.ui.day);
       D.ui.day = null;
     }
-    // code review fixes: a workout started early is today's workout (resumable), one a day, no double override
-    fresh({ started: true, weekStart: D.addDays(TD, -1), done: { "P1-W1-Mon": D.addDays(TD, -1) } });
-    D.ui.early = { sid: "P1-W1-Wed", d: TD };
-    t("started early: Today shows it as the workout", D.todayState(D.nextItem()) === "rest" && D.views.viewHome().includes('data-act="begin" data-sid="P1-W1-Wed"') && D.dayBusy() === true);
-    t("started early: not also a planned stop", !D.dayStops().stops.some((x) => x.kind === "plan" && x.sid === "P1-W1-Wed"));
-    D.ui.early = null;
-    const f1 = D.earlyFull("P1-W1-Wed"), f2 = D.earlyFull("P1-W1-Wed");
-    t("spacing override logged once, readable", f1 && !f2 && D.getState().overrideLog.length === 1 && f1.rule === "Workout yesterday", D.getState().overrideLog);
-    t("spacing override: resumable from Today", D.dayBusy() === true && D.dayStops().stops[D.dayStops().at].sid === "P1-W1-Wed");
     // Holds week Micro A is never a future stop
     fresh({ started: true });
     t("no holds items among stops", D.dayStops().stops.every((x) => !x.sid || !(D.rollPlan().find((r) => r.sid === x.sid) || {}).holds));
     fresh({ started: true });
+  }
+
+  /* ---- spec 15: nothing is locked, any workout on any day in any order ---- */
+  {
+    const TD = D.today(), MON0 = D.addDays(TD, -((new Date(TD + "T12:00").getDay() + 6) % 7)), m = document.getElementById("main");
+    const click = (el) => el.click(), last = () => D.ui.pl && D.ui.pl.sid;
+    const quit = () => { D.ui.pl = null; D.ui.sheet = null; D.ui.day = null; D.ui.focus = null; D.ui.view = "home"; };
+    const every = DATA.sessions.map((s) => (s.phase === "Phase 1" ? s.key : s.key.replace("P2-", "P2-W3-"))).concat("P2-W3-Holds");
+    // the worst day the old rules knew: game today, Red pain, growth spurt, a workout done yesterday
+    const worst = { started: true, weekStart: MON0, settings: Object.assign(D.defState().settings, { gameDates: [TD, D.addDays(TD, 1)], practiceDates: [TD] }), heights: [{ d: D.addDays(TD, -30), cm: 160 }, { d: TD, cm: 163 }], done: { "P1-W1-Mon": D.addDays(TD, -1) } };
+    const bad = [];
+    for (const prof of ["youth", "adult"])
+      for (const sid of every.filter((x) => x !== "P1-W1-Mon")) {
+        fresh(JSON.parse(JSON.stringify(worst)));
+        const S = D.getState();
+        S.settings.profile = prof;
+        S.pain[sid] = { v: 9, d: TD, loc: "heel" };
+        D.begin(sid);
+        const def = D.runDef(sid), full = (sid === "P2-W3-Holds" ? def : (DATA.sessions.find((x) => x.key === sid.replace(/^P2-W3-/, "P2-")))).ex.filter((x) => !((x.pf || {})[prof] || {}).off);
+        if (last() !== sid || D.ui.view !== "player" || D.ui.sheet || def.ex.length < full.length || def.ex.some((x) => { const i = D.exInfo(sid, x); return i.lock || i.e.scaled || i.n !== i.e.s || (i.e.c > 0 && i.cps !== i.e.c); })) bad.push(prof + " " + sid);
+        quit();
+      }
+    t("every workout opens in full whatever the pain, growth, game or order (" + 2 * (every.length - 1) + ")", !bad.length, bad);
+    // out of order: the plan stays where it is; the week after a finished one moves it on
+    fresh({ started: true, weekStart: MON0 });
+    D.begin("P1-W6-Wed", 1);
+    t("a far-off workout starts at the tapped exercise and leaves the plan's week alone", last() === "P1-W6-Wed" && D.ui.pl.idx === 1 && D.getState().week === 1);
+    quit();
+    fresh({ started: true, weekStart: MON0, done: { "P1-W1-Mon": TD, "P1-W1-Wed": TD, "P1-W1-Fri": TD } });
+    D.begin("P1-W2-Mon");
+    t("the week after a finished one moves the plan on; a second workout on one day is fine", last() === "P1-W2-Mon" && D.getState().week === 2);
+    quit();
+    // a session outside the plan's queue (Phase 1 once in season) opens as its own stop, and resumes from Today
+    fresh({ started: true }); D.switchToSeason();
+    D.openDay("P1-W3-Wed"); D.render();
+    t("earlier-phase workout opens as its own day with a start button", D.ui.day.sid === "P1-W3-Wed" && m.querySelector(".cta").dataset.sid === "P1-W3-Wed" && /Week 3/.test(m.querySelector(".td-date").textContent), m.innerHTML.slice(0, 200));
+    quit();
+    D.getState().sets["P1-W3-Wed"] = { AJ: [3] }; D.stampRun("P1-W3-Wed");
+    t("started out of order → Today offers it to resume", D.startedToday().sid === "P1-W3-Wed");
+    // every exercise on the card is a button; so is every workout on Plan
+    fresh({ started: true, weekStart: MON0 }); quit(); D.render();
+    const names = D.todayGroups(SID).flatMap((g) => g.names);
+    t("Today: every exercise name is a button", [...m.querySelectorAll(".td-ex")].map((x) => x.textContent).join() === names.join());
+    click(m.querySelectorAll(".td-ex")[2]);
+    t("tapping an exercise opens the workout on it", last() === SID && D.runDef(SID).ex[D.ui.pl.idx].mv === "squat", D.ui.pl);
+    quit(); D.ui.view = "program"; D.render();
+    const sids = new Set([...m.querySelectorAll('.pl-day[data-act="open"]')].map((x) => x.dataset.sid));
+    t("Plan: all 24 Phase 1 workouts, both season workouts and Holds are buttons, no lock icon", sids.size === 27 && !/Locked/.test(m.textContent), sids.size);
+    click(m.querySelector('.pl-day[data-sid="P1-W8-Fri"]'));
+    t("Plan: tapping a Week 8 workout in Week 1 opens it", D.ui.view === "home" && D.ui.day.sid === "P1-W8-Fri" && !!m.querySelector('.cta[data-act="begin"]'));
+    D.ui.view = "planweek"; D.ui.wk = 7; D.render();
+    t("Week 7 in Week 1: every row opens its workout", m.querySelectorAll('button.pw-row[data-act="open"]').length === 3 && !m.querySelector(".pw-row-off"));
+    // Next during a rest: one tap, the rest is gone, the next exercise is on screen
+    quit(); D.begin(SID, 0);
+    click(document.querySelector("#plBar .bar-p") || m.querySelector("#plBar .bar-p"));
+    const nx = m.querySelector(".bar-n");
+    const resting = !!m.querySelector("#tmr");
+    click(nx);
+    t("Next works in the middle of a rest or hold and ends it", resting && D.ui.pl.idx === 1 && !m.querySelector("#tmr"));
+    for (let k = 1; k < D.runDef(SID).ex.length; k++) click(m.querySelector(".bar-n"));
+    t("Next on the last exercise ends the workout", D.ui.pl.fin === true && /Workout ended/.test(m.textContent));
+    quit();
+    t("older saves keep their pain and override data", (() => { const n = D.normalize({ pain: { a: { v: 3 } }, force: { a: { d: TD } } }); return n.pain.a.v === 3 && n.force.a.d === TD; })());
+    fresh(); D.render();
   }
 
   /* ---- spec 13 §8: core movements, logMeta, history, lastKg ---- */

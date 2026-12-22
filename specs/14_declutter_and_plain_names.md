@@ -2,7 +2,8 @@
 
 **Status:** Approved by the owner 22 Dec 2026 ("Recommend a solution to all open decisions that follow best practice UX. And then approve and build the changes in the order the spec lists."). Decisions D1–D5 taken as recommended in §8. · built 22 Dec 2026 (§9).
 **Source:** clutter review of the live site (`main` at `2e2a35b`), 22 Dec 2026, walked as a youth athlete on Basic at phone width (500×900) and desktop (1280×800). Full review with screenshots: "DunkApp clutter review" (Claude Doc).
-**Amends:** spec 00 (athlete-facing language), 02 and 03 (session titles), 04 (Micro A/B titles), 05 (quality names, one gold action), 08 (filter groups, entry detail), 10 §7–§9 (Plan, Week detail, Me), 12 §2 (How to do it, rest). Behaviour, safety gates, session keys and saved data are unchanged.
+**Amended by:** spec 15 (22 Dec 2026): Skip rest returns to the timer strip (§5.5 item 2), the pain check sheet (§5.10) is gone, `⋯` lists every exercise.
+**Amends:** spec 00 (athlete-facing language), 02 and 03 (session titles), 04 (Micro A/B titles), 05 (quality names, one gold action), 08 (filter groups, entry detail), 10 §7–§9 (Plan, Week detail, Me), 12 §2 (How to do it, rest). Session keys and saved data are unchanged.
 
 ---
 
@@ -72,7 +73,7 @@ Now: 10 cards, 4 gold buttons, RPE/RIR text, developer tools.
 1. Top: name, gear track, youth or adult, Games & practices.
 2. Height tracker: youth only.
 3. Recovery targets: one row opening a sheet, in plain words (no RPE/RIR). Protein becomes general guidance per profile instead of the fixed "65 kg BW, 4.5h/wk" line; the app does not ask for body weight (D3).
-4. **Advanced** (collapsed): Program position, override history, backup and import, erase, storage key.
+4. **Advanced** (collapsed): Program position, history, backup and import, erase, storage key.
 5. One gold button at most (Save only when the name changed).
 
 ### 5.4 Workout · How to do it (spec 12 §2 item 5)
@@ -84,7 +85,7 @@ Now: a 200 px scroll box over the set rows with 8 labelled parts; Stage 1 said 3
 ### 5.5 Workout · rest (spec 12 §2 item 7)
 Now: the timer sits under a scrolling set list while the video keeps ~45% of the height; the button still says `Complete Set 2`.
 1. While resting, the video slot shrinks to a thumbnail and the timer strip becomes the main element.
-2. The primary button reads `Skip rest` until the timer ends, then `Complete Set n` (spec 12 §3 table gains this row). The 600 ms tap guard applies.
+2. The primary button keeps the next action during rest (spec 15 §5); `Skip` sits in the strip.
 3. Leaving and reopening the workout during rest resumes the countdown.
 
 ### 5.6 Plan (`viewProgram`, spec 10 §7)
@@ -107,9 +108,7 @@ Week detail already opens and moves each workout, so the schedule's link on Plan
 3. Gear options show the label once: `Basic` · `Wall, step, dumbbells, band`.
 
 ### 5.10 Pain check sheet
-1. The question sits above the 0–10 scale.
-2. A score of 0 closes the sheet after a short confirmation. Scores of 1 and up keep Done, because the sheet then asks where it hurts (heel or knee bump turns Amber). The safety logic is unchanged.
-3. The workout clock starts after the pain check.
+Retired by spec 15.
 
 ### 5.11 Small fixes (no design change)
 - Today planned day: "Planned" once, on the date line.
@@ -127,14 +126,13 @@ Week detail already opens and moves each workout, so the schedule's link on Plan
 4. §5.4–§5.5 workout How to do it and rest.
 5. §5.3 Me.
 6. §5.6–§5.8 Plan, Week detail, schedule.
-7. §5.9–§5.11 setup, pain check, small fixes.
+7. §5.9–§5.11 setup, small fixes.
 8. Docs: specs 00/02/03/04/05/08/10/12 marked amended by 14; ARCHITECTURE.md; CLAUDE.md table; `sw.js` VERSION bump.
 
 ## 7. Tests and checks
 
 - Data: every session has a `title` from §3 and a `sub`; no old title strings left in user-facing text; session keys unchanged.
 - Screens (390×844): one gold fill per screen on Today, Plan, Week, Videos, video page, Me, setup, workout; video page fits the guide in the first screen; filters sheet has 2 groups; Week detail dates match `rollPlan()`.
-- Safety: pain gate still fires before the first jump; Amber/Red still need Done; overrides still logged.
 - Offline still works; `sw.js` VERSION bumped.
 
 ## 8. Decisions
@@ -153,7 +151,6 @@ All five recommended by Claude on UX best practice and approved by the owner, 22
 
 Built in the §6 order, one commit each (`spec14 §x`), with these deviations:
 - **Today sub-line:** the day's sub-line shows on Week detail rows, not on Today, because Today's movement rows already list the same things (rule §2.3). The warm-up is named in the "What you'll do" heading (`· 6-min warm-up first`) instead of an extra row, so Today still fits one screen.
-- **Pain check:** only a 0 closes the sheet by itself; 1 and up keep Done because the sheet then asks where it hurts (§5.10 item 2 updated).
 - **Schedule:** only its link on Plan is gone; the `plan` view stays in code for the move flow. Its cards now use the workout name, no plyo counts, and youth drops "(adult test)" gear (`eqFor`).
 - **Progress segments** in the workout are display-only (`span`), no longer tap targets; the `plgo` handler is unused.
 - **IDEAL** (data.js) is keyed by title, so it was re-keyed to the new titles; the engine classes are unchanged.

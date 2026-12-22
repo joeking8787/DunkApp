@@ -69,11 +69,9 @@
     t("every cue < 60 chars (base, pf, mx, PRE_MAP, BW_MAP, MAXJ)", probs);
   }
 
-  /* 2 · pain gate on every jump drill, in every profile / allowance variant */
+  /* 2 · every jump drill runs at its written dose, in every profile / variant (spec 15) */
   {
-    const gate = [], amber = [], red = [], deload = [], notJump = [];
-    const d0 = Date.now(), iso = (ms) => new Date(ms).toISOString().slice(0, 10);
-    const growth = { heights: [{ d: iso(d0 - 30 * 864e5), cm: 160 }, { d: iso(d0 - 7 * 864e5), cm: 161 }] };
+    const dose = [], notJump = [];
     let checked = 0;
     for (const [tn, set] of Object.entries(TRACKS))
       for (const s of p1(set))
@@ -86,20 +84,11 @@
               if ((jumpy || e.test || e.ball) && !(e.c > 0)) notJump.push(id + " " + e.n);
               if (!(e.c > 0)) continue;
               checked++;
-              asProfile(p);
-              if (D.exInfo(s.key, e).lock !== "gate") gate.push(id);
-              asProfile(p, { pain: { [s.key]: { v: 3 } } });
-              const a = D.exInfo(s.key, e);
-              if (a.f !== 0.5 || (a.lock && !(e.test && a.lock === "test"))) amber.push(id); // tests need Green: Amber moves them
               asProfile(p, { pain: { [s.key]: { v: 6 } } });
-              if (D.exInfo(s.key, e).lock !== "red") red.push(id);
-              asProfile(p, Object.assign({ pain: { [s.key]: { v: 1 } } }, growth));
-              if (D.exInfo(s.key, e).f !== 0.65) deload.push(id);
+              const i = D.exInfo(s.key, e);
+              if (i.lock || (!i.max && (i.cps !== e.c || i.n !== e.s))) dose.push(id);
             }
-    t("every c>0 drill (" + checked + " variants) locks behind the pain check", gate);
-    t("Amber halves contacts on every c>0 drill (tests: locked, moved)", amber);
-    t("Red locks every c>0 drill", red);
-    t("growth deload → ×0.65 on every c>0 drill", deload);
+    t("every c>0 drill (" + checked + " variants) is open at its written dose, whatever pain an old save holds", dose);
     t("every jump / test / ball drill has c > 0", notJump);
   }
 
@@ -395,7 +384,7 @@
   }
 
   /* spec10 §8: plain-word week milestones */
-  t("spec10: WEEKS.unlock t ≤ 40, s ≤ 90, week 1 has one", [1, 2, 3, 4, 5, 6, 7, 8].filter((w) => { const u = WEEKS[w].unlock; return (w === 1 && !u) || (u && (!u.t || !u.s || u.t.length > 40 || u.s.length > 90)); }).map(String));
+  t("spec10: WEEKS.next t ≤ 40, s ≤ 90, week 1 has one", [1, 2, 3, 4, 5, 6, 7, 8].filter((w) => { const u = WEEKS[w].next; return (w === 1 && !u) || (u && (!u.t || !u.s || u.t.length > 40 || u.s.length > 90)); }).map(String));
 
   /* spec10 §6.4: Today labels (spec 13: variant s, else movement s, else name) */
   {

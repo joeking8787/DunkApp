@@ -17,19 +17,20 @@ change the spec first (and get approval), then the code.** The repo is the only 
 | Spec | Covers | Status |
 |---|---|---|
 | `specs/01_liu_scientific_synthesis.md` | Biomechanics of two-foot running jumps; mechanical problems P1–P8 | Reference |
-| `specs/02_block1_upgrade_spec.md` | Block 1 (Wks 1–4), profiles, **Dynamic Scheduling Engine** (§6.10), tests | Approved |
-| `specs/03_block2_upgrade_spec.md` | Block 2 (Wks 5–8), speed stages 4–5, gated Max Touch, Wk 8 retest | Approved |
-| `specs/04_phase2_upgrade_spec.md` | Phase 2 in-season Micro A/B, practices, Max weeks, overrides + log, Holds routine | Approved · implemented |
+| `specs/02_block1_upgrade_spec.md` | Block 1 (Wks 1–4), profiles, **Dynamic Scheduling Engine** (§6.10: suggests dates only), tests | Approved |
+| `specs/03_block2_upgrade_spec.md` | Block 2 (Wks 5–8), speed stages 4–5, Max Touch, Wk 8 retest | Approved |
+| `specs/04_phase2_upgrade_spec.md` | Phase 2 in-season Micro A/B, practices, Max weeks, Holds routine | Approved · implemented |
 | `specs/05_ui_style_spec.md` | Black/gold UI tokens + screens, sprite-art briefs, YouTube demo register, offline/install (§8) | Approved |
 | `specs/06_exercise_evidence.md` | Purpose, mechanical problem (P1–P8) and evidence basis for every exercise; new exercises get a row first | Reference |
-| `specs/07_approach_consolidation.md` | **One exercise per movement**: merged catalogue (≈50 names → 25), Modify lines (`md`) for youth/adult/week/light-day/no-equipment; amends 02–06 | Approved · implemented |
+| `specs/07_approach_consolidation.md` | **One exercise per movement**: merged catalogue (≈50 names → 25), Modify lines (`md`) for youth/adult/week/no-equipment; amends 02–06 | Approved · implemented |
 | `specs/08_video_library.md` | Athlete-facing **Video Library**: Videos tab, search, filters (quality, muscle, equipment, type, P1–P8, where), detail with video slot + guide + Modify lines; `LIB` tags | Approved · implemented |
 | `specs/09_no_form_only_drills.md` | **No form-only drills** (constraints-led): every skill rep is the whole jump; position holds, landing-only drills and form drills retired; capacity work stays | Approved · implemented |
 | `specs/10_today_plan_split.md` | **Today vs Plan**: nav Today · Plan · Videos · Me; one-screen Today (gear, moves, minutes, one button); Plan starts on the active program; Week detail; Me; supersedes spec 05 §3.1/3.3/3.4 | Approved · implemented |
-| `specs/11_today_day_stepper.md` | **Today day stepper**: ‹ › (and swipe) between workout days, TODAY pill back; past = REVIEW, future = planned preview + DO IT TODAY (Start early sheet, Full = logged override) | Approved · implemented |
+| `specs/11_today_day_stepper.md` | **Today day stepper**: ‹ › (and swipe) between workout days, TODAY pill back; past = REVIEW, future = planned preview you can start | Approved · implemented |
 | `specs/12_workout_mode.md` | **Workout mode** (Fold cover first): 9:16 video slot for Shorts + Expand, set rows, timer strip (rest −15/+15/Skip), `Complete Set n` → `Next exercise`, 600 ms tap guard + Undo, How to do it collapsed; amends 05 §3.6–3.7 | Approved · implemented |
 | `specs/13_core_movements.md` | **Core movements**: 11 movements + Jump Test, variants (`mv`/`vr`) under one log record; Swing and Dead Bug retired; strength sets raised; evidence in `docs/program-review.md`; amends 02–08 | Approved · implemented |
 | `specs/14_declutter_and_plain_names.md` | **Declutter and plain names**: one gold action per screen; video page, filters, Me, Plan, Week, How to do it and rest trimmed; days named by jump type (Landing Day, Run-Up Day, Layup Day…); amends 00, 02–05, 08, 10, 12 | Approved · implemented |
+| `specs/15_open_workouts.md` | **Open workouts**: every workout opens in full, any day, any order, never locked; tap any exercise to start there; every workout name or icon opens that day's workout; `Next` never waits for rest; amends 00, 02–05, 07–14 | Approved · implemented |
 
 ## Commands
 
@@ -52,14 +53,13 @@ change the spec first (and get approval), then the code.** The repo is the only 
   Same keys in `DATA` (Advanced: KB/trap bar) and `DATA_BASIC` (Basic: DB/bands).
 - **Offline-first:** no CDNs, network fonts, fetch/XHR or analytics. Fonts self-hosted (woff2). YouTube demos degrade to a message offline.
   `sw.js` caches same-origin files only: bump its `VERSION` (and extend `FILES`) whenever a cached file changes.
-- **Safety logic:** 0–10 pain check auto-prompts before any jump exercise (`c > 0`); Amber (3–4) −50% contacts + extra holds;
-  Red (≥5 or limp) = no jumping/sprinting/deep knee flexion until cleared by a physio; growth ≥ 0.5 cm/month → −35% contacts.
-  Profiles and the engine layer on top. They never remove these.
-- **One exercise per movement** (spec 07): same end-to-end movement + same video = one exercise, one name, one demo. Profile, week, gear track, dose, height, load, speed, effort and engine scaling go in a Modify line (`md`: "Instead of …, …"), never a new name.
+- **Workouts are never locked** (spec 15): any workout and any exercise can be started on any day, in any order, in full. The scheduling engine only suggests dates.
+  Rest never blocks `Next`. Anything on screen that names a workout opens that day's workout. Don't add checks, locks or confirmations in front of a workout.
+- **One exercise per movement** (spec 07): same end-to-end movement + same video = one exercise, one name, one demo. Profile, week, gear track, dose, height, load, speed and effort go in a Modify line (`md`: "Instead of …, …"), never a new name.
 - **No form-only drills** (spec 09): a drill that teaches the jump is the jump (approach/drop → take-off → landing); change constraints (speed, effort, height, landing goal, ball), never cut out the take-off. Strength, tendon and core work is capacity, not technique.
 - **Core movements** (spec 13): program rows name a movement + variant (`mv`/`vr`) from `MOVES`, never a free-text `n` (names are derived). Logs stay keyed by session id + `o`; `logMeta` records the variant done.
 - **Cues** (`q`) under 60 characters. Every `MOVES` demo id (`dm`) must exist in `DEMO_MAP`.
-- **Video Library** (spec 08, spec 13): one entry per `MOVES` movement, every `DEMO_MAP` id belongs to exactly one variant, one quality per movement. The Library is watch-only: it never starts, logs or unlocks work.
+- **Video Library** (spec 08, spec 13): one entry per `MOVES` movement, every `DEMO_MAP` id belongs to exactly one variant, one quality per movement. A video page can start the workout on that exercise.
 - **Guides** (spec 05 §7.6): Modify (when it applies) · Setup · 3–4 steps (one action each, no meta-notes) · Key cue · Avoid; progression rules go in `nx` ("Next"), never in the steps.
 - Markup is built in `app.js` strings: keep every utility class in `styles.css`, even ones that look unused.
 
@@ -70,9 +70,9 @@ change the spec first (and get approval), then the code.** The repo is the only 
 - **Plans** go in `docs/plans/YYYY-MM-DD-<topic>.md` (also when a skill or plugin suggests another folder).
 - **Small fixes** (a bug, copy, a cue, a video id) skip the plan and spec: fix, test, commit.
 - Work on a `claude/<topic>` branch. Small commits naming the spec section (e.g. `spec02 §6.10: allowance()`).
-- Unit-test pure engine functions (`allowance`, placement, scaling, caps) with the example weeks in specs 02 and 04.
-- Before finishing, run the tests and check: the pain gate triggers on new jump drills, Amber/deload scaling applies,
-  overrides are logged and can't bypass safety gates, no cue ≥ 60 chars, every DEMO id resolves, the app works offline.
+- Unit-test pure engine functions (`allowance`, placement) with the example weeks in specs 02 and 04.
+- Before finishing, run the tests and check: every workout opens from every place that names it, `Next` works during rest,
+  no cue ≥ 60 chars, every DEMO id resolves, the app works offline.
 - **Finish with a pull request; don't merge it.** Summarise what changed and add screenshots for UI changes.
   The user reviews and merges (merging to `main` publishes the app).
 - If a new request is unrelated to the work in this session, suggest starting a fresh session first.

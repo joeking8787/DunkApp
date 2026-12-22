@@ -5,6 +5,9 @@
 **Amends:** spec 05 §3.1 (Home), §3.3 (Program Map), §3.4 (Week detail sheet) and the dock in §3.1 item 6; CLAUDE.md §7 (Home, Program Map, nav).
 **Mockups:** https://claude.ai/artifact/NRtavwzNkquuAGrfkDVdmd. Four 390 px phone screens: Today (workout day), Today (rest day), Plan (active program), Plan › Week 1.
 
+
+> **Amended by spec 15 (22 Dec 2026, implemented): open workouts.** Every workout and exercise named on Today, Plan and Week detail opens that day's workout. No row is locked; the lighter-day, pain and growth lines are gone. See `15_open_workouts.md`.
+
 ---
 
 ## 1. Why (owner, 19 Dec 2026)
@@ -38,13 +41,12 @@ So nothing moves behind a "parent area". Each item shows up on the day it matter
 4. Every piece of information that exists today stays somewhere: on Plan, on Week detail, on Me, or on Today *only on the day it applies*.
 
 **Non-goals**
-- No change to program content, the scheduling engine, safety logic, the Player, the Video Library or saved data.
+- No change to program content, the scheduling engine, the Player, the Video Library or saved data.
 - No new localStorage keys or state fields (CLAUDE.md §5).
 
 **Anti-goals (failure even if it works)**
 - Today needs scrolling, or shows more than one primary button.
-- A safety rule becomes harder to reach: pain check before jumps, Amber/Red, growth deload, test and Max Touch gates, override logging.
-- The athlete can't find games, practices, height or the override.
+- The athlete can't find games, practices or height.
 
 ## 4. Approaches considered
 
@@ -71,7 +73,7 @@ New sub-view `planweek` (state `ui.wk`) shows the Plan tab as active.
 ## 6. Today (`viewHome`)
 
 ### 6.1 Layout (390×844, no scroll; mockup artboard 1)
-1. **Header row:** date (`MONDAY 14 DEC`, Barlow 700 15, ash) · athlete name (right). Track pill and Pain pill removed from here.
+1. **Header row:** date (`MONDAY 14 DEC`, Barlow 700 15, ash) · athlete name (right). Track pill removed from here.
 2. **Context ribbon** (glass, one tap → Plan, `data-act="tab" data-v="program"`):
    - Phase 1: eyebrow `PHASE 1 · PRE-SEASON` (gold-hi) / line `Week 1: Walk-In Jumps` / session dots (filled = done, gold ring = today's, ash ring = to come) / `1 of 3` / chevron.
    - Phase 2: `PHASE 2 · IN-SEASON` / `Season week 6 · Max week` (or `Sub-max week`) / dots / `n of 2`.
@@ -91,9 +93,9 @@ The speed stage stays visible in the Player and on Week detail.
 |---|---|
 | Workout ready / resumable / done | §6.1. Done: tick badges on all groups, button `REVIEW`, and under it the line `Next: <title> · <weekday>`. |
 | Rest day (no session placed today) | Moon icon · `REST DAY` · one line ("Your legs get stronger while you rest. Shoot around if you like, no jumping drills.") · glass card `NEXT WORKOUT · <WEEKDAY>` with title, minutes, gear words · secondary button `SEE MY PLAN`. Mockup artboard 2. |
-| Game day | `GAME DAY` · "No training today. Play well!" · next-workout card. If a session was due today, the card line reads `Moved to <weekday>` and the button is `MOVE DAY` (existing move sheet). |
+| Game day | `GAME DAY` · next-workout card, which starts that workout. |
 | Practice day with Micro B | Normal workout card. Context line: `Before practice only`. |
-| Full week (Holds) | Workout card for the 8-min Holds routine (gear chips, one group `Holds`). Context line: `Games and practices fill this week · holds only`. Link `Move Micro A anyway`. |
+| Full week (Holds) | Workout card for the 8-min Holds routine (gear chips, one group `Holds`). Micro A and B still open from Plan. |
 | Week complete | `WEEK DONE` · "Every workout this week is finished." · button `START WEEK n+1` (or `START PHASE 2 · IN-SEASON`). This stays on Today because it is the next action. |
 
 ### 6.3 Gear chips (pure function `gearList(sid, def)`)
@@ -107,22 +109,9 @@ The speed stage stays visible in the Player and on Week detail.
 - Group = consecutive-or-not exercises of one type, ordered by the type's first appearance in the session. At most 4 rows.
 - Names: a Today label from a new map `TODAY_N` in `data.js` (≤ 16 characters, e.g. `Slow Eccentric Step-Down (15-20 cm)` → `Step-Down`, `Bent-Knee Single-Leg Calf Isometric` → `Calf Hold`), falling back to `shortN(name)`. De-duplicated (Approach Jump once, even if it appears in two supersets). Data test: every program exercise name either has a `TODAY_N` entry or a `shortN` of ≤ 16 characters.
 - Minutes: `estSec` per group, scaled so the group minutes add up to the session minutes (`runDef(sid).mins`) minus the profile warm-up. Rounded; the rounding remainder goes to the largest group. A group never shows `0 min` (minimum 1).
-- Locked exercises (Red pain, test moved) stay listed, with a lock icon in place of the minutes.
 
-### 6.5 Context line (at most one, priority order)
-1. Red pain logged today → `No jumping today. Tell your parent or coach.` (red, with words).
-2. Growth deload → `Growth deload · fewer jumps until <date>` (amber).
-3. Engine scaled the session → `Game tomorrow · short version` (`scaleWhy` text) plus a ghost link `Do full session anyway` (existing override flow, still logged, still blocked for safety gates).
-4. Test or monthly check in this session → `Test day · jump-and-reach` (gold).
-5. Amber pain logged today → `Amber · fewer jumps, extra holds` (amber).
-6. 48 h advisory (`ADVISORY`).
-
-Only the highest applies. The others stay visible in the Player, on Week detail or on Me, which is where they were set.
-
-### 6.6 Safety (unchanged behaviour)
-- The pain check still auto-opens before the first jump exercise (existing `c > 0` gate on entering a jump step). With the Pain pill gone from Today, the check is reached only through the workout, which is the gate it guards.
-- Override: reachable from Today (§6.5 item 3) and from Week detail. Same `overrideSheet`, same `S.overrideLog`.
-- Nothing listed in CLAUDE.md §5 as not overridable changes.
+### 6.5 Context line
+One line, only when the session holds a test or monthly check: `Test day · jump-and-reach` (gold).
 
 ## 7. Plan (`viewProgram`, mockup artboard 3)
 
@@ -133,9 +122,9 @@ Top to bottom:
    - Phase 2: `PHASE 2` / `IN-SEASON` · `Season week n` · description (Keep the Engine 15 min · Prime 13 min · Max every 2nd week) · tiles **Dunk gap** and **Best touch**, plus `n in a row`.
 3. **The program's children:**
    - Phase 1: `BLOCK 1 · BUILD` (weeks 1–4) and `BLOCK 2 · LAUNCH` (weeks 5–8). One row per week: badge (gold tick done · gold fill current · ash ring to come) · theme · short goal · status (`1/3 · now`, `0/3`, `Test`, `Max`). Tap → Week detail.
-   - Phase 2: the existing in-season map (`seasonMapHTML`: this week + next 2, game ● practice ◐ session ★ override ⚠), then rows for this week's two workouts.
+   - Phase 2: the existing in-season map (`seasonMapHTML`: this week + next 2, game ● practice ◐ session ★), then rows for this week's two workouts.
 4. **Next / other program card:**
-   - In Phase 1: `NEXT PROGRAM · PHASE 2 · IN-SEASON`, dashed border, lock icon, `Starts after Week 8`, the three bullet lines.
+   - In Phase 1: `NEXT PROGRAM · PHASE 2 · IN-SEASON`, dashed border, `After Week 8` (its workouts open any time), the three bullet lines.
    - In Phase 2: `COMPLETED · PHASE 1 · PRE-SEASON` (collapsed, tap → the Phase 1 week list read-only).
 5. **Progress** section: the four quality meters (`qualMeters`, unchanged) and the dunk gap history (`jumpCard`, unchanged), under one heading `HOW YOU'RE TRACKING`.
 6. Link `Day-by-day schedule` → existing `plan` view (move days).
@@ -146,15 +135,15 @@ Height tracker and recovery targets move to Me.
 
 Replaces the week bottom sheet with a full screen (back link `‹ Phase 1 · Pre-season`):
 1. Eyebrow `BLOCK 1 · WEEK 1 OF 8` · theme (Barlow 800 44) · goal sentence (`WEEKS[w].goal`).
-2. **This week's workouts:** one row per session: status badge (tick / number) · title · `Mon · Jumps · Strength · Holds` (weekday + `todayGroups` labels) · status (`Done`, `Today`, `Next`, `Test day`, `Locked`). The row for today's or the next workout is gold and opens Today focused on it (existing `ui.focus`). Other open rows open the session preview, with `Move` where the engine allows it (existing actions).
-3. **What you're working towards:** the unlock milestone (`WEEKS[w].lock`, rewritten in plain words: "Unlock jog-in speed · one clean workout: every plant ahead, landing quiet, no pain") and the week's test or Max Touch line.
+2. **This week's workouts:** one row per session: status badge (tick / number) · title · `Mon · Jumps · Strength · Holds` (weekday + `todayGroups` labels) · status (`Done`, `Today`, `Next`, `Test day`). The row for today's or the next workout is gold and opens Today focused on it (existing `ui.focus`). Every row opens that day's workout, with `Move` where the engine allows it (existing actions).
+3. **What you're working towards:** the milestone (`WEEKS[w].next`: "Move up to jog-in speed · one clean workout: every plant ahead, landing quiet") and the week's test or Max Touch line.
 4. **More about this week** (below the fold): `What changes` (`WEEKS[w].changes`), `On court` (`WEEKS[w].court`), the quality chips, `Videos for this week`, `Next week · <theme>`.
 
-Plain-word milestone text is a new optional field `WEEKS[w].unlock` ({ t, s }); when it's missing, `lock` is shown as today.
+Milestone text is the field `WEEKS[w].next` ({ t, s }).
 
 ## 9. Me (`viewSettings`)
 
-Order: athlete card (name, profile, gear track) → **Games & practices** (opens the existing games sheet; summary line `Games Sat, Sun · Practice Wed, Fri`) → **Height tracker** (`heightCard`, moved from Program) → **Recovery targets** (`recoveryCard`, moved) → Program position → History (override log) → Backup → Erase.
+Order: athlete card (name, profile, gear track) → **Games & practices** (opens the existing games sheet; summary line `Games Sat, Sun · Practice Wed, Fri`) → **Height tracker** (`heightCard`, moved from Program) → **Recovery targets** (`recoveryCard`, moved) → Program position → History → Backup → Erase.
 Heading `ME`. No behaviour change.
 
 ## 10. Implementation order (one commit each, `spec10 §x`)
@@ -162,9 +151,9 @@ Heading `ME`. No behaviour change.
 1. §6.3–6.4 pure functions `exType`, `gearList`, `todayGroups`, `ribbon` (`todayModel`) exported on `window.__dunk`, plus `TODAY_N` and the gear short labels in `data.js`, with engine and data tests first (§11).
 2. §5 dock labels and icons, `planweek` sub-view key, `drawNav` mapping.
 3. §6.1–6.2 Today rewrite of `viewHome` + `holdsCard` + `weekDoneHTML`; new CSS block `/* spec10 Today */` in `styles.css` using existing tokens.
-4. §6.5 context line, override link, safety check (pain gate on Begin still fires).
+4. §6.5 context line.
 5. §7 Plan rewrite of `viewProgram` (active program card, block rows, next program card, tracking section).
-6. §8 Week view `viewPlanWeek` replacing `weekSheet`, plus `WEEKS[w].unlock` copy for weeks 1–8.
+6. §8 Week view `viewPlanWeek` replacing `weekSheet`, plus `WEEKS[w].next` copy for weeks 1–8.
 7. §9 Me: move height and recovery cards, games summary card.
 8. Docs: spec 05 §3.1/3.3/3.4 marked superseded by spec 10; CLAUDE.md §7; ARCHITECTURE.md; `specs/README.md` row; `sw.js` VERSION bump.
 
@@ -174,18 +163,16 @@ Heading `ME`. No behaviour change.
 - `gearList("P1-W1-Mon")` on Basic → `["Dumbbell 6–10 kg", "Step", "Wall"]`; on Advanced → kettlebell first.
 - `todayGroups("P1-W1-Mon")` → labels `["Jumps", "Strength", "Holds"]`, names `[["Approach Jump","Pogo Hops"],["Goblet Squat","Step-Down"],["Wall Sit","Calf Hold"]]`, minutes add up to session minutes minus warm-up, none 0.
 - `todayGroups("P1-W1-Fri")` → first group `Jumps`, a `Jump test` group present.
-- Scaled session (game tomorrow): groups shrink and minutes follow `runDef`.
-- Red pain: jump group shows locked; the context line is the Red line.
 - Bodyweight mode on Goblet Squat → gear list drops `Dumbbell`.
 
-**Screen checks** (Playwright, 390×844, youth Basic and adult Advanced): Today has no vertical scroll in every §6.2 state; exactly one gold primary button; ribbon opens Plan; week row opens Week view; Begin → pain sheet before the first jump; override logged from Today; app works offline. CLAUDE.md §9 checklist after the data change (`WEEKS.unlock`).
+**Screen checks** (Playwright, 390×844, youth Basic and adult Advanced): Today has no vertical scroll in every §6.2 state; exactly one gold primary button; ribbon opens Plan; week row opens Week view; Begin opens the first exercise; app works offline. CLAUDE.md §9 checklist after the data change (`WEEKS.next`).
 
 ## 12. Build record (19 Dec 2026)
 
 Built as written, with these deviations:
 - `todayName` already named the weekday helper, so the Today label helper is `todayLabel`.
 - "Week done" = every current-week item done and the next item belongs to another week (`rollPlan` already queues next week).
-- Week detail rows use the existing `open` action (sets `ui.focus`, goes to Today). Only rows of the current week (and done rows) are tappable; future-week rows show as locked text.
+- Week detail rows use the existing `open` action (sets `ui.focus`, goes to Today). Every row is tappable (spec 15).
 - Today's minutes = session minutes − warm-up (`WU()`: 6 youth / 9 adult), so group minutes add up to less than the header minutes by the warm-up.
 - Me: the "Season started early" switch stays in the athlete card (`whoCard`); games get their own card (`gamesCard`).
 - Checks: `node tools/run-tests.js` (engine + data pages, headless) and `node tools/screens.js` (Today, Plan, Week, Me, offline).
@@ -195,8 +182,8 @@ Built as written, with these deviations:
 | # | Question | Status |
 |---|---|---|
 | D1 | Group Today by movement type (Jumps · Strength · Holds) instead of the four qualities | **Made** (Claude's call shown in the mockups; owner approved the mockups). Qualities stay on Plan. |
-| D2 | Pain pill removed from Today; pain check only through the workout gate | **Made** (as above). Open to reversal if the owner wants a daily check-in. |
+| D2 | Retired by spec 15 | – |
 | D3 | Games & practices, height, gear move to Me | **Made** (as above). |
 | D4 | The owner's example ends "with stretches". The program has no stretch or cool-down block. Add one? | **Open.** Out of scope for this spec; it would be a program change (specs 02–04 + 06 evidence row). |
-| D5 | Player simplification (9 text layers, 11-button pain scale → e.g. 3 faces mapped to 0–10) | **Open.** A separate spec (11). The 0–10 scale is a §5 invariant, so a change needs its own approval. |
+| D5 | Player simplification | **Done** in specs 12, 14 and 15. |
 | D6 | Phase 2 Plan layout drawn only in words (no mockup) | **Open.** Built from §7 as written unless the owner wants a mockup first. |
