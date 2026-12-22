@@ -140,9 +140,11 @@
   /* ---------- athlete profile + namespaced storage ---------- */
   const LEGACY_KEY = "haydyn_dunk_v1";
   const TRACKS = {
-    basic: "Basic (Dumbbells & Bands)",
-    advanced: "Advanced (Kettlebells & Trap-Bar)",
+    basic: "Basic",
+    advanced: "Advanced",
   };
+  // What each gear track needs, shown once under its name (spec 14 §5.9).
+  const TRACKSUB = { basic: "Wall, step, dumbbells, band", advanced: "Kettlebells, trap bar, box, step, band" };
   const TRACKSHORT = { basic: "Basic · DB & Bands", advanced: "Advanced · KB & Trap-Bar" };
   const lsGet = (k) => {
     try {
@@ -640,7 +642,7 @@
   }
   function profileCard() {
     const tb = (t) =>
-      `<button data-act="settrack" data-t="${t}" class="w-full rounded-xl border px-3 py-2 mb-2 font-semibold ${P.track === t ? "opt-on" : "bg-ink border-trim"}" style="text-align:left;min-height:48px">${esc(TRACKS[t])}${P.track === t ? " " + ic("check", 14) : ""}</button>`;
+      `<button data-act="settrack" data-t="${t}" class="w-full rounded-xl border px-3 py-2 mb-2 font-semibold ${P.track === t ? "opt-on" : "bg-ink border-trim"}" style="text-align:left;min-height:48px"><div>${esc(TRACKS[t])}${P.track === t ? " " + ic("check", 14) : ""}</div><div class="text-xs font-normal ${P.track === t ? "text-bone2" : "text-ash"}">${TRACKSUB[t]}</div></button>`;
     return `<section class="rounded-2xl bg-glass border border-trim p-3 mb-3"><h2 class="font-bold mb-2">Athlete name &amp; gear track</h2><div class="flex gap-2"><input id="setName" type="text" maxlength="20" autocomplete="off" autocapitalize="words" value="${esc(P.name)}" placeholder="First name" class="min-w-0 flex-1 rounded-xl bg-ink border border-trim px-3 font-semibold" style="height:48px"><button data-act="rename" class="rounded-xl bg-glass2 border border-trim font-bold px-4">Save</button></div><div class="mt-3">${tb("basic")}${tb("advanced")}</div><p class="text-xs text-ash">Renaming keeps your progress. Each gear track saves its own sets, weights and pain scores.</p></section>`;
   }
 
@@ -2098,7 +2100,7 @@
       done = !!S.done[sid],
       started = stats(sid, def).done > 0,
       btn = done ? "REVIEW" : started ? "KEEP GOING" : "LET'S GO",
-      eb = mode === "done" ? "Done" : mode === "plan" ? "Planned" : "Today";
+      eb = mode === "done" ? "Done" : mode === "plan" ? "" : "Today";
     let nx = "";
     if (done && mode === "today") {
       const n = rollPlan().find((x) => !S.done[x.sid] && x.sid !== sid);
@@ -2112,7 +2114,7 @@
       .join("");
     const sub = mode === "plan" ? `<span class="td-plan-s">${esc(note || "")}</span>` : "",
       ft = mode === "plan" ? foot || "" : `${note || ""}<button data-act="begin" data-sid="${sid}" class="cta">${btn}</button>${nx}${links ? `<div class="links">${links}</div>` : ""}`;
-    return `<div class="td-hero"><div class="td-hero-h"><span class="td-eb">${eb}</span>${back || ""}</div><h1 class="td-title">${esc(def.title || "Workout")}</h1><span class="td-mins"><b>${def.mins} min</b>${mode === "today" ? " · then you're done" : ""}</span>${sub}</div><div class="td-sec"><span class="td-h">You'll need</span><div class="td-gear">${(gear.length ? gear : ["No gear"]).map((x) => `<span class="chip">${esc(x)}</span>`).join("")}</div></div><div class="td-sec"><span class="td-h">What you'll do</span><ul class="td-groups">${rows}</ul></div><div class="td-foot">${ft}</div>`;
+    return `<div class="td-hero"><div class="td-hero-h"><span class="td-eb">${eb}</span>${back || ""}</div><h1 class="td-title">${esc(def.title || "Workout")}</h1><span class="td-mins"><b>${def.mins} min</b>${mode === "today" ? " · then you're done" : ""}</span>${sub}</div><div class="td-sec"><span class="td-h">You'll need</span><div class="td-gear">${(gear.length ? gear : ["No gear"]).map((x) => `<span class="chip">${esc(x)}</span>`).join("")}</div></div><div class="td-sec"><span class="td-h">What you'll do <span class="td-wu">· ${WU()}-min warm-up first</span></span><ul class="td-groups">${rows}</ul></div><div class="td-foot">${ft}</div>`;
   }
   /* ---------- Day stepper (spec 11) ---------- */
   // The program item of any session id (Phase 1 key, Phase 2 runtime id, Holds).
@@ -2239,7 +2241,7 @@
           def.sc = Object.assign({}, def.sc, { moved: null });
         }
       }
-      return wrapD(workoutHTML(s.sid, def, "Planned for " + wkDay(s.d) + " · dates move with games and missed days", "", "", "plan", planFoot(s.sid)));
+      return wrapD(workoutHTML(s.sid, def, "Dates move with games and missed days", "", "", "plan", planFoot(s.sid)));
     }
     const it = homeSession(),
       st = todayState(it),
@@ -2340,16 +2342,14 @@
         `<button data-act="clean" data-sid="${sid}" data-o="${esc(i.e.o)}" data-y="${y}" class="pbtn${on ? " pbtn-on" : ""}">${t}</button>`;
     return `<div class="tap"><b>Every plant ahead, sunk, landed quiet?</b><span class="tap-s">No stutter, no extra step, knees over toes.</span><div class="tap-row">${b(1, ic("check", 16) + " Yes", v === true)}${b(0, ic("close", 16) + " Not yet", v === false)}</div><span class="tap-s">${esc(st)}</span></div>`;
   }
+  const openTaps = (sid, def) =>
+    def.ex.map((ex) => exInfo(sid, ex)).filter((i) => tapOpen(sid, i) && S.clean[bwKey(sid, i.e.o)] === undefined);
   function finishHTML(sid, def) {
     const st = stats(sid, def),
-      taps = def.ex
-        .map((ex) => exInfo(sid, ex))
-        .filter((i) => tapOpen(sid, i) && S.clean[bwKey(sid, i.e.o)] === undefined)
-        .map((i) => cleanCard(sid, i))
-        .join(""),
-      watch = [...new Set(def.ex.map((ex) => exInfo(sid, ex).name).filter((n) => MV_BY_N[n]))]
-        .map((n) => `<button data-act="libopen" data-n="${esc(n)}" class="btn-s">${ic("vid", 14)} ${esc(shortN(n))}</button>`)
-        .join("");
+      open = openTaps(sid, def),
+      // spec 14 §5.11: one clean-rep question for the whole session.
+      taps = open.length === 1 ? cleanCard(sid, open[0]) : open.length ? `<div class="tap"><b>Every plant ahead, sunk, landed quiet?</b><span class="tap-s">On every jump today: no stutter, no extra step, knees over toes.</span><div class="tap-row"><button data-act="cleanall" data-sid="${sid}" data-y="1" class="pbtn">${ic("check", 16)} Yes</button><button data-act="cleanall" data-sid="${sid}" data-y="0" class="pbtn">${ic("close", 16)} Not yet</button></div></div>` : "",
+      watch = "";
     return `<div class="pl pl-fin"><div class="fin-ic">${ic("star", 44)}</div><h1 class="h1">Session complete</h1><p class="text-bone2 mt-1">${clockMs(sid) ? fmtDur(clockMs(sid)) + " · " : ""}${st.done}/${st.total} sets${st.cDone ? " · " + st.cDone + " jumps" : ""}</p><p class="text-sm text-ash mt-2">Rest up, eat protein, sleep 8.5+ hours.</p>${taps ? `<div class="mt-4">${taps}</div>` : ""}${watch ? `<div class="fin-lib"><div class="eyebrow">Watch again</div><div class="fin-lib-l">${watch}</div></div>` : ""}<button data-act="finish" class="cta mt-4">Back to Home</button></div>`;
   }
   // Max Touch aim line (spec 03 §6.5.4): 2–5 cm above the best touch so far.
@@ -3152,7 +3152,7 @@
     }).join("");
     const seg = (k, l) =>
       `<button data-act="evkind" data-k="${k}" class="flex-1 rounded-lg font-semibold ${kind === k ? "opt-on" : "text-bone2"}" style="min-height:36px">${l}</button>`;
-    return `<div class="flex items-center justify-between mb-2"><h2 class="text-lg font-extrabold">Games &amp; practices</h2><button data-act="close" class="sh-x" aria-label="Close">${ic("close", 20)}</button></div><div class="flex gap-1 p-1 rounded-xl bg-ink mb-3">${seg("game", "Games")}${seg("practice", "Practices")}</div><p class="text-sm text-ash mb-2">${lbl}s every week</p><div class="grid grid-cols-7 gap-1.5 mb-3">${wk}</div><p class="text-sm text-ash mb-2">Tap a day to add a one-off ${lbl.toLowerCase()} or a bye</p><div class="grid grid-cols-7 gap-1.5">${grid}</div><p class="text-xs text-ash mt-3">${G ? "Your sessions move and scale around games: nothing heavy the day before or after." : "Practice days only take a short primer before practice; the day after stays moderate."}</p><button data-act="close" class="cta mt-3">Done</button>`;
+    return `<div class="flex items-center justify-between mb-2"><h2 class="text-lg font-extrabold">Games &amp; practices</h2><button data-act="close" class="sh-x" aria-label="Close">${ic("close", 20)}</button></div><div class="flex gap-1 p-1 rounded-xl bg-ink mb-3">${seg("game", "Games")}${seg("practice", "Practices")}</div><p class="text-sm font-semibold text-bone2 mb-2">1 · ${lbl}s every week</p><div class="grid grid-cols-7 gap-1.5 mb-3">${wk}</div><p class="text-sm font-semibold text-bone2 mb-1">2 · One-offs and byes</p><p class="text-xs text-ash mb-2">Tap a date for a one-off ${lbl.toLowerCase()} or to skip a weekly one.</p><div class="grid grid-cols-7 gap-1.5">${grid}</div><p class="text-xs text-ash mt-3">${G ? "Your sessions move and scale around games: nothing heavy the day before or after." : "Practice days only take a short primer before practice; the day after stays moderate."}</p><button data-act="close" class="cta mt-3">Done</button>`;
   }
   function showMove() {
     ui.sheet = { type: "move" };
@@ -3167,14 +3167,19 @@
       nm = cleanName(w.name),
       mon = mondayOf(today()),
       nxt = addDays(mon, 7);
+    if (!w.start || (w.start !== mon && w.start !== nxt)) w.start = mon;
+    const sb = (v, t, sub) =>
+      `<button data-act="welstart" data-w="${v}" class="w-full rounded-xl border px-3 py-2 ${w.start === v ? "opt-on" : "bg-ink border-trim"}" style="text-align:left;min-height:56px" aria-pressed="${w.start === v}"><div class="font-bold">${t}${w.start === v ? " " + ic("check", 14) : ""}</div><div class="text-xs ${w.start === v ? "text-bone2" : "text-ash"}">${sub}</div></button>`;
     const tb = (t, d) =>
-      `<button data-act="weltrack" data-t="${t}" class="w-full rounded-xl border px-3 py-2 mb-2 ${w.track === t ? "opt-on" : "bg-ink border-trim"}" style="text-align:left;min-height:56px"><div class="font-bold">${esc(TRACKS[t])}</div><div class="text-xs ${w.track === t ? "text-bone2" : "text-ash"}">${d}</div></button>`;
+      `<button data-act="weltrack" data-t="${t}" class="w-full rounded-xl border px-3 py-2 mb-2 ${w.track === t ? "opt-on" : "bg-ink border-trim"}" style="text-align:left;min-height:56px"><div class="font-bold">${esc(TRACKS[t])}${w.track === t ? " " + ic("check", 14) : ""}</div><div class="text-xs ${w.track === t ? "text-bone2" : "text-ash"}">${d}</div></button>`;
     openSheet(
       `<div class="text-center"><div class="big-ic">${ic("ball", 48)}</div><h2 id="welHey" class="text-2xl font-extrabold">Hey ${esc(nm || "there")}!</h2><p class="text-bone2 mt-1 mb-4">Let’s set up your dunk plan.</p></div>` +
         `<div class="text-sm font-semibold text-bone2 mb-2">Enter your first name</div><input id="welName" type="text" maxlength="20" autocomplete="off" autocapitalize="words" placeholder="First name" value="${esc(w.name)}" class="w-full rounded-xl bg-ink border border-trim px-3 font-semibold" style="height:48px">` +
-        `<div class="text-sm font-semibold text-bone2 mt-4 mb-2">Choose your gear track</div>${tb("basic", "Wall, step/bench, dumbbells, resistance band")}${tb("advanced", "Kettlebells, trap bar, box, step, band")}` +
+        `<div class="text-sm font-semibold text-bone2 mt-4 mb-2">Choose your gear track</div>${tb("basic", TRACKSUB.basic)}${tb("advanced", TRACKSUB.advanced)}` +
         `<div class="text-sm font-semibold text-bone2 mt-4 mb-2">Who's training?</div><div class="grid grid-cols-2 gap-2">${profBtn("welprof", "youth", w.profile !== "adult", "≈13, still growing")}${profBtn("welprof", "adult", w.profile === "adult", "Plays weekly games")}</div>` +
-        `<div class="text-sm font-semibold text-bone2 mt-4 mb-2">When does Week 1 start?</div><button data-act="start" data-w="${mon}" class="w-full rounded-xl bg-gold text-ink font-extrabold text-lg">This week (from ${fmt(mon)})</button><button data-act="start" data-w="${nxt}" class="mt-2 w-full rounded-xl bg-glass2 border border-trim font-bold">Next Monday (${fmt(nxt)})</button>`,
+        `<div class="text-sm font-semibold text-bone2 mt-4 mb-2">When does Week 1 start?</div><div class="grid grid-cols-2 gap-2">${sb(mon, "This week", "From " + fmt(mon))}${sb(nxt, "Next week", "From " + fmt(nxt))}</div>` +
+        // spec 14 §5.9: the one gold button on the sheet.
+        `<button data-act="start" class="cta mt-4">Start</button>`,
       false,
     );
   }
@@ -3201,8 +3206,7 @@
     const amberTxt =
       (activeData().guardrails.find((g) => g.l === "Amber" && g.c === "Pain") || {}).a || "";
     let msg;
-    if (!lv)
-      msg = `<p class="text-sm text-bone2 mt-3">How do your knees, ankles and feet feel right now? Jumps unlock after this.</p>`;
+    if (!lv) msg = "";
     else if (lv === "green")
       msg = `<p class="text-sm text-pgreen mt-3 font-semibold">Green — good to go. Tell a coach if it gets worse.</p>`;
     else if (lv === "amber")
@@ -3212,7 +3216,7 @@
     const LOCS = [["knee", "Knee bump"], ["heel", "Heel"], ["achilles", "Achilles"], ["other", "Other"]];
     if (p && p.v >= 1 && p.v < 5)
       msg += `<p class="text-sm text-bone2 mt-3">Where is it?</p><div class="flex flex-wrap gap-2 mt-1">${LOCS.map((l) => `<button data-act="painloc" data-sid="${sid}" data-v="${l[0]}" class="pbtn${p.loc === l[0] ? " pbtn-on" : ""}">${l[1]}</button>`).join("")}</div>${prof() === "youth" ? `<p class="text-xs text-ash mt-1">Heel or knee-bump pain: Amber, no single-leg pogos, bodyweight heel drops for a week.</p>` : `<p class="text-xs text-ash mt-1">Achilles stiff (3+) this morning: no max jumps today.</p>`}`;
-    return `<div class="flex items-center justify-between mb-2"><h2 class="text-lg font-extrabold">Pain check <span class="text-ash font-normal text-sm">0–10</span></h2><button data-act="close" class="sh-x" aria-label="Close">${ic("close", 20)}</button></div><div class="grid grid-cols-6 gap-2" style="grid-auto-rows:44px">${chips}</div>${msg}<button data-act="close" class="mt-3 w-full rounded-xl font-extrabold text-lg ${lv ? "bg-gold text-ink" : "bg-glass2 text-bone2"}">${lv ? "Done" : "Skip for now"}</button>`;
+    return `<div class="flex items-center justify-between mb-2"><h2 class="text-lg font-extrabold">Pain check <span class="text-ash font-normal text-sm">0–10</span></h2><button data-act="close" class="sh-x" aria-label="Close">${ic("close", 20)}</button></div><p class="text-sm text-bone2 mb-3">How do your knees, ankles and feet feel right now? 0 is no pain. Jumps unlock after this.</p><div class="grid grid-cols-6 gap-2" style="grid-auto-rows:44px">${chips}</div>${msg}<button data-act="close" class="mt-3 w-full rounded-xl font-extrabold text-lg ${lv ? "bg-gold text-ink" : "bg-glass2 text-bone2"}">${lv ? "Done" : "Skip for now"}</button>`;
   }
   // The guide's body (Modify · Setup · steps · Key cue · Avoid · Next), shared by the Guide sheet and the Player's
   // "How to do it" panel (spec 12 §2.5, which has no Demo buttons: the video is already on screen).
@@ -3380,6 +3384,11 @@
   });
   function leavePlayer(view) {
     document.body.classList.remove("pv-open");
+    const tt = $("#toast");
+    if (tt && tt.querySelector('[data-act="plundo"]')) {
+      tt.classList.add("opacity-0");
+      tt.textContent = "";
+    }
     // A rest keeps counting (spec 14 §5.5); holds stop.
     if (T.end && T.mode === "rest" && ui.pl) T.sid = ui.pl.sid;
     else stopTimer();
@@ -3608,7 +3617,8 @@
     if (!S.done[sid]) ui.pl.idx = firstOpenEx(sid, def);
     ui.view = "player";
     if (!S.done[sid]) {
-      clockStart(sid);
+      // spec 14 §5.10: when the pain check opens first, the clock waits for it.
+      if (exInfo(sid, def.ex[ui.pl.idx]).lock !== "gate") clockStart(sid);
       wakeOn();
       unlockAudio();
     }
@@ -3812,6 +3822,14 @@
         save();
         render(true);
         break;
+      case "cleanall": {
+        let m = "";
+        openTaps(d.sid, runDef(d.sid)).forEach((i) => (m = answerClean(d.sid, i.e.o, d.y === "1")));
+        if (m) toast(m);
+        save();
+        render(true);
+        break;
+      }
       case "bw": {
         const pl = ui.pl,
           sid = pl.sid,
@@ -3861,6 +3879,18 @@
         if (S.done[d.sid]) ui.focus = d.sid;
         save();
         render(true);
+        if (ui.view === "player" && ui.pl && ui.pl.sid === d.sid && !S.done[d.sid]) clockStart(d.sid);
+        // A 0 closes by itself; 1 and up stay open, because the sheet asks where it hurts (heel or knee bump → Amber).
+        if (+d.v === 0) {
+          const sid = d.sid, at = S.pain[sid].d;
+          setTimeout(() => {
+            const p = S.pain[sid];
+            if (ui.sheet && ui.sheet.type === "pain" && ui.sheet.sid === sid && p && p.v === 0 && p.d === at) {
+              closeSheet();
+              if (ui.view === "player") render(true);
+            }
+          }, 1200);
+        }
         break;
       case "planwk":
         ui.view = "planweek";
@@ -3918,10 +3948,14 @@
         toast("Back on original day");
         render(true);
         break;
-      case "close":
+      case "close": {
+        const pain = ui.sheet && ui.sheet.type === "pain" ? ui.sheet.sid : null;
         closeSheet();
         if (ui.view === "library") render(true);
+        // Skip for now still starts the workout clock (spec 14 §5.10).
+        if (pain && ui.view === "player" && ui.pl && ui.pl.sid === pain && !S.done[pain] && !(S.clock && S.clock.sid === pain && S.clock.at)) clockStart(pain);
         break;
+      }
       case "libtog": {
         const f = libUi().f[d.g];
         if (!f) break;
@@ -4068,6 +4102,10 @@
         ui.wel.track = d.t;
         drawWelcome();
         break;
+      case "welstart":
+        ui.wel.start = d.w;
+        drawWelcome();
+        break;
       case "start": {
         const w = ui.wel || {},
           nm = cleanName(w.name);
@@ -4079,7 +4117,7 @@
           toast("Choose your gear track");
           break;
         }
-        applyProfile(nm, w.track, d.w, w.profile);
+        applyProfile(nm, w.track, d.w || w.start || mondayOf(today()), w.profile);
         break;
       }
       case "rename":

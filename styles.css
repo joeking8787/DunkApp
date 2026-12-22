@@ -3830,3 +3830,6 @@ details.pw-more[open] > summary::after { content: "▴"; }
 details.pl-blk-d > summary { min-height: 48px; align-items: center; }
 details.pl-next > summary { min-height: 44px; }
 .pw-mv-i { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border-radius: 12px; border: 1px solid var(--trim-soft); color: var(--ash); background: var(--glass); }
+
+/* spec14 §5.11: warm-up note in the Today heading */
+.td-wu { text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--ash); }

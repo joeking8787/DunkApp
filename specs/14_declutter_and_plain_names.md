@@ -108,7 +108,7 @@ Week detail already opens and moves each workout, so the schedule's link on Plan
 
 ### 5.10 Pain check sheet
 1. The question sits above the 0–10 scale.
-2. A Green score (0–2) closes the sheet after a short confirmation; Amber and Red keep Done (they lead to more input). The safety logic is unchanged.
+2. A score of 0 closes the sheet after a short confirmation. Scores of 1 and up keep Done, because the sheet then asks where it hurts (heel or knee bump turns Amber). The safety logic is unchanged.
 3. The workout clock starts after the pain check.
 
 ### 5.11 Small fixes (no design change)

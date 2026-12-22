@@ -116,7 +116,7 @@ async function dayChecks(browser) {
   let { ctx, page } = await athlete(browser, "youth", "basic");
   check("stepper: two arrows, ‹ disabled on the first day", (await page.locator(".td-step").count()) === 2 && (await page.locator('.td-step[data-k="-1"]').isDisabled()));
   await page.click('.td-step[data-k="1"]');
-  check("stepper › : PLANNED stop", /PLANNED/i.test(await text(page, ".td-eb")) && /PLANNED/i.test(await text(page, ".td-date")), await text(page, ".td-top"));
+  check("stepper › : PLANNED stop, said once (spec 14 §5.11)", !/PLANNED/i.test(await text(page, ".td-eb")) && /PLANNED/i.test(await text(page, ".td-date")), await text(page, ".td-top"));
   check("planned: TODAY pill, no gold button", (await page.locator(".td-back").count()) === 1 && (await page.locator("#main .cta:not(.cta-2)").count()) === 0);
   check("planned: no scroll", await noScroll(page));
   check("planned: today's workout comes first", /One workout a day/.test(await page.locator("#main").innerText()));

@@ -846,7 +846,7 @@
     D.ui.view = "home"; D.stepDay(1); D.render();
     const m = document.getElementById("main");
     t("planned stop: TODAY pill, no gold primary", !!m.querySelector('[data-act="day0"]') && !m.querySelector(".cta:not(.cta-2)"), m.innerHTML.slice(0, 200));
-    t("planned stop: PLANNED eyebrow", /Planned/.test(m.querySelector(".td-eb").textContent));
+    t("spec14 §5.11: planned stop says Planned once, on the date line", !/Planned/.test(m.querySelector(".td-eb").textContent) && /Planned/.test(m.querySelector(".td-date").textContent));
     D.ui.day = null; D.render();
     t("today: no TODAY pill, arrows present", !m.querySelector('[data-act="day0"]') && m.querySelectorAll(".td-step").length === 2);
     // past stop render: REVIEW
