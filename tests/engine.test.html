@@ -580,7 +580,7 @@
   D.getState().pain[M] = { v: 0, d: td };
   t("reps → Complete Set 1 (spec 12 §3)", pa("AJ").t === "Complete Set 1" && pa("AJ").act === "plset");
   t("timed hold → Start hold · Set 1", pa("1A").t === "Start hold · Set 1" && pa("1A").act === "plhold");
-  t("resting never blocks: the button shows the next action", pa("AJ", "rest").t === "Complete Set 1" && pa("AJ", "rest").act === "plset");
+  t("spec14 §5.5: resting → the button skips the rest", pa("AJ", "rest").t === "Skip rest" && pa("AJ", "rest").act === "plskiprest");
   D.getState().sets[M] = { "AJ": [3] };
   t("label counts up: Complete Set 2", pa("AJ").t === "Complete Set 2");
   delete D.getState().sets[M];
@@ -617,9 +617,9 @@
   D.getState().sets[M] = {};
   pv2 = html(V.viewPlayer);
   t("How to do it is collapsed: no Modify line until opened (spec 12 §2.5)", /data-act="plhow"/.test(pv2) && !/Modify · Youth safety/.test(pv2) && /aria-expanded="false"/.test(pv2));
-  D.ui.pl.how = true;
   pv2 = html(V.viewPlayer);
-  t("How to do it opened shows the Modify line + Skip exercise", /class="g-row g-mod"><b>Modify · Youth safety/.test(pv2) && /data-act="plskip"/.test(pv2));
+  const hs = html(V.howSheet);
+  t("spec14 §5.4: How to do it sheet = Modify line, steps, Avoid (no Setup/Next/On court); Skip in the ⋯ menu", /class="g-row g-mod"><b>Modify · Youth safety/.test(hs) && /class="gsteps"/.test(hs) && /Avoid/.test(hs) && !/Setup|On court|<b>Next/.test(hs) && /data-act="plmore"/.test(pv2) && /data-act="plskip"/.test(html(V.plMoreSheet)) && !/data-act="plskip"/.test(pv2));
   t("Approach Jump (a Short) → vertical 9:16 slot, bare Demo embed", /class="yt-wrap yt-vert"/.test(pv2) && /controls=0&disablekb=1&fs=0&iv_load_policy=3/.test(pv2) && /data-act="plfull"/.test(pv2));
   t("set rows: current row + kg-free reps target, no dots", /class="srow srow-cur"/.test(pv2) && !/class="sdot/.test(pv2) && (pv2.match(/class="srow /g) || []).length >= 2);
   D.ui.pl.idx = ix("2A");

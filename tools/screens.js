@@ -309,7 +309,7 @@ async function playerChecks(browser, vp) {
   check(tag + " player: label Complete Set 1", (await label()) === "Complete Set 1", await label());
   await page.evaluate(() => { const b = () => document.querySelector("#plBar .bar-p"); b().click(); b().click(); });
   check(tag + " player: double tap logs one set", (await setsDone()) === 1, await setsDone());
-  check(tag + " player: label Complete Set 2 + rest strip", (await label()) === "Complete Set 2" && (await page.locator("#tmr").count()) === 1, await label());
+  check(tag + " player: resting → Skip rest + rest strip, video shrinks (spec 14 §5.5)", (await label()) === "Skip rest" && (await page.locator("#tmr").count()) === 1 && (await page.evaluate(() => document.body.classList.contains("pl-rest"))), await label());
   check(tag + " player: still no page scroll while resting", await page.evaluate((h) => document.scrollingElement.scrollHeight <= h, vp.height));
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + "/player_" + tag + "_rest.png" });
   await page.locator('#toast [data-act="plundo"]').click();
@@ -321,10 +321,13 @@ async function playerChecks(browser, vp) {
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + "/player_" + tag + "_full.png" });
   await page.locator(".pv-x").click();
   check(tag + " player: close returns", (await page.locator("#pv.pv-full").count()) === 0 && (await page.evaluate(() => document.querySelector("#pv iframe").__mark === 1)));
-  check(tag + " player: How to do it collapsed", (await page.locator(".how-b").count()) === 0);
+  check(tag + " player: How to do it closed", (await page.locator("#sheet .gsteps").count()) === 0);
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + "/player_" + tag + ".png" });
   await page.locator(".how-t").click();
-  check(tag + " player: How to do it opens inline, page still fixed", (await page.locator(".how-b").count()) === 1 && (await page.evaluate((h) => document.scrollingElement.scrollHeight <= h, vp.height)));
+  check(tag + " player: How to do it opens as a sheet, no Setup (spec 14 §5.4)", (await page.locator("#sheet .gsteps").count()) === 1 && !/Setup/.test(await page.locator("#sheet").innerText()));
+  await page.locator('#sheet [data-act="close"]').first().click();
+  await page.locator(".pl-more").click();
+  check(tag + " player: ⋯ menu has Skip this exercise", (await page.locator('#sheet [data-act="plskip"]').count()) === 1);
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + "/player_" + tag + "_how.png" });
   await ctx.close();
 }

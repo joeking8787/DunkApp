@@ -3793,3 +3793,14 @@ body.pv-open #plBar {
 .lib-more-d > summary::after { content: "▾"; margin-left: 6px; font-size: 12px; }
 .lib-more-d[open] > summary::after { content: "▴"; }
 .lib-nwk { font-style: normal; font-size: 11px; color: var(--ash); white-space: nowrap; }
+
+/* spec14 §5.4–§5.5: workout ⋯ menu, How to do it sheet menu, display-only progress, rest state */
+.pl-more { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; margin: -10px -10px -10px 2px; color: var(--ash); }
+.sh-menu { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.sh-mi { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 14px; border-radius: 14px; background: var(--glass-2); border: 1px solid var(--trim-soft); font-weight: 600; text-align: left; }
+.sh-mi .ic { color: var(--gold-hi); }
+body.pl-rest .pv-pl:not(.pv-full) .yt-wrap,
+body.pl-rest .pv-pl:not(.pv-full) .pv-art { height: 18vh; height: 18dvh; max-height: 18dvh; width: auto; max-width: 100%; margin: 0 auto; }
+body.pl-rest .pv-pl:not(.pv-full) .pv-tabs { display: none; }
+body.pl-rest .tmr { padding-top: 14px; padding-bottom: 14px; }
+body.pl-rest .tmr-v { font-size: 44px; line-height: 1; }

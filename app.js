@@ -1821,8 +1821,8 @@
   const timerRun = () => (T.end || T.left ? T.mode : null); // a paused countdown still counts as running
   function tick() {
     if (T.end && Date.now() >= T.end) {
-      beep();
       const mode = T.mode;
+      if (ui.view === "player") beep();
       T.end = 0;
       clearInterval(T.iv);
       T.iv = null;
@@ -1961,6 +1961,7 @@
     close: '<path d="M6 6l12 12M18 6 6 18"/>',
     back: '<path d="M15 5l-7 7 7 7"/>',
     next: '<path d="M9 5l7 7-7 7"/>',
+    more: '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
     play: '<path d="M8 5v14l11-7z"/>',
     pause: '<path d="M9 5v14M15 5v14"/>',
@@ -2393,6 +2394,8 @@
       left = i.n - rec.slice(0, i.n).filter(Boolean).length,
       others = def.ex.some((_, j) => j !== idx && isOpen(sid, def, j));
     if (run === "hold" || run === "switch") return { act: "plstop", t: "Stop" };
+    // spec 14 §5.5: while resting the one button skips the rest; the next set's label comes back when it ends.
+    if (run === "rest" && left > 0 && !i.lock) return { act: "plskiprest", t: "Skip rest" };
     if (i.lock === "red") return { act: "plskip", t: others ? "Skip · no jumping today" : "Finish workout" };
     if (i.lock === "test") return { act: "plskip", t: others ? "Skip · test moves" : "Finish workout" };
     if (i.lock === "gate") return { act: "plset", t: "Log pain check" };
@@ -2499,12 +2502,9 @@
         if (i.max && i.e.touch && all) main += touchForm(sid, i.e);
       }
     }
-    // How to do it (spec 12 §2.5): collapsed by default; Modify lines, the guide, On court and Skip exercise.
-    const qk = QUAL[ex.ql] ? ex.ql : QUAL[ex0.ql] ? ex0.ql : "",
-      howBody = pl.how
-        ? `<div class="how-b">${guideBody(i, false) || '<p class="text-sm text-ash">Move smoothly and stop with 2-3 reps left.</p>'}${qk ? `<p class="g-row"><b>On court</b>${esc(QUAL[qk].court)}</p>` : ""}${ex.ss ? `<p class="text-xs text-ash">Superset ${esc(ex.g)}: no rest between partners, rest after the round.</p>` : ""}<button data-act="plskip" class="lnk mt-2">Skip exercise ${ic("next", 14)}</button></div>`
-        : "",
-      how = `<button data-act="plhow" class="how-t" aria-expanded="${!!pl.how}">How to do it ${ic("down", 16, pl.how ? "how-up" : "")}</button>`;
+    // How to do it (spec 14 §5.4): opens a bottom sheet (howSheet) with the Modify line, the steps and Avoid.
+    const howBody = "",
+      how = `<button data-act="plhow" class="how-t" aria-haspopup="dialog" aria-expanded="false">How to do it ${ic("down", 16)}</button>`;
     // Video slot: always on screen. Demo autoplays muted + loops; the Explainer never autoplays. Expand is our own overlay.
     if (pl.vkAt !== pl.idx) {
       pl.vk = 0;
@@ -2527,17 +2527,17 @@
       .map((e, j) => {
         const ij = exInfo(sid, e),
           done = firstOpenSet(setsOf(sid, ij.e), ij.n) < 0;
-        return `<button data-act="plgo" data-k="${j}" class="pseg${done ? " pseg-on" : ""}${j === pl.idx ? " pseg-cur" : ""}" aria-label="Exercise ${j + 1} of ${N}: ${esc(shortN(ij.name))}"><span></span></button>`;
+        return `<span class="pseg${done ? " pseg-on" : ""}${j === pl.idx ? " pseg-cur" : ""}" aria-hidden="true"><span></span></span>`;
       })
       .join("");
     // Timer strip (spec 12 §2.7): drawTimer() fills it; rest has −15 · +15 · Skip.
     const tmr = run
-      ? `<div id="tmr" class="tmr${run === "rest" ? "" : " tmr-hold"}" role="timer" aria-live="off"><div class="tmr-r"><span id="tmrSub" class="tmr-l"></span><span id="tmrTxt" class="tmr-v tnum"></span>${run === "rest" ? `<span class="tmr-b"><button data-act="plminus" class="tmr-btn" aria-label="Rest 15 seconds less">−15</button><button data-act="plplus" class="tmr-btn" aria-label="Rest 15 seconds more">+15</button><button data-act="plskiprest" class="tmr-btn tmr-skip">Skip</button></span>` : ""}</div><div class="tmr-track"><span id="tmrBar"></span></div></div>`
+      ? `<div id="tmr" class="tmr${run === "rest" ? "" : " tmr-hold"}" role="timer" aria-live="off"><div class="tmr-r"><span id="tmrSub" class="tmr-l"></span><span id="tmrTxt" class="tmr-v tnum"></span>${run === "rest" ? `<span class="tmr-b"><button data-act="plminus" class="tmr-btn" aria-label="Rest 15 seconds less">−15</button><button data-act="plplus" class="tmr-btn" aria-label="Rest 15 seconds more">+15</button></span>` : ""}</div><div class="tmr-track"><span id="tmrBar"></span></div></div>`
       : "";
     const pause = pl.paused
       ? `<div class="pl-pause" role="dialog" aria-label="Paused"><div class="eyebrow">Paused</div><div class="pl-pause-t tnum">${fmtDur(clockMs(sid))}</div><p class="text-sm text-ash">Timers are stopped. Your sets are saved.</p><button data-act="plresume" class="cta">Resume</button><button data-act="plback" class="lnk">End workout</button></div>`
       : "";
-    return `<div class="pl pl3"><div id="plTop"><div class="pl-top"><button data-act="plback" class="pl-back" aria-label="Exit workout">${ic("close", 22)}</button><h1 class="pl-name">${esc(shortN(i.name))}</h1><button data-act="plpause" class="pl-clock tnum" aria-label="Pause workout">${ic("pause", 14)}<span id="plClock">${fmtDur(clockMs(sid))}</span></button></div><div class="pl-pos"><span class="pl-of">Exercise ${pl.idx + 1} of ${N}${i.vl ? ` · <b class="pl-vr">${esc(i.vl)}</b>` : ""}</span><div class="pl-prog">${prog}</div></div></div><div id="pv" class="pv pv-pl${vs.vert ? " pv-vert" : ""}${pl.full && live ? " pv-full" : ""}" data-k="${esc(vkey)}">${vs.slot}${vs.tabs}<button data-act="plfull" class="pv-x" aria-label="Close full screen">${ic("close", 22)}</button></div><div id="plBody" class="pl-body3"><div class="pl-cue1"><p>${esc(i.cue)}</p>${live ? `<button data-act="plfull" class="pl-exp" aria-label="Expand video">${ic("expand", 20)}</button>` : ""}</div><div class="pl-scroll"><div class="sets-h">${how}${head}</div>${howBody}${main}</div>${tmr}</div></div><div id="plBar" class="pl-bar pl-bar1 dock-b"><button data-act="${act.act}" class="bar-p${act.off ? " bar-off" : ""}"${act.off ? " disabled" : ""}>${esc(act.t)}</button></div><div id="plPause">${pause}</div>`;
+    return `<div class="pl pl3"><div id="plTop"><div class="pl-top"><button data-act="plback" class="pl-back" aria-label="Exit workout">${ic("close", 22)}</button><h1 class="pl-name">${esc(shortN(i.name))}</h1><button data-act="plpause" class="pl-clock tnum" aria-label="Pause workout">${ic("pause", 14)}<span id="plClock">${fmtDur(clockMs(sid))}</span></button></div><div class="pl-pos"><span class="pl-of">Exercise ${pl.idx + 1} of ${N}${i.vl ? ` · <b class="pl-vr">${esc(i.vl)}</b>` : ""}</span><div class="pl-prog">${prog}</div><button data-act="plmore" class="pl-more" aria-label="More options for this exercise">${ic("more", 18)}</button></div></div><div id="pv" class="pv pv-pl${vs.vert ? " pv-vert" : ""}${pl.full && live ? " pv-full" : ""}" data-k="${esc(vkey)}">${vs.slot}${vs.tabs}<button data-act="plfull" class="pv-x" aria-label="Close full screen">${ic("close", 22)}</button></div><div id="plBody" class="pl-body3"><div class="pl-cue1"><p>${esc(i.cue)}</p>${live ? `<button data-act="plfull" class="pl-exp" aria-label="Expand video">${ic("expand", 20)}</button>` : ""}</div><div class="pl-scroll"><div class="sets-h">${how}${head}</div>${howBody}${main}</div>${tmr}</div></div><div id="plBar" class="pl-bar pl-bar1 dock-b"><button data-act="${act.act}" class="bar-p${act.off ? " bar-off" : ""}"${act.off ? " disabled" : ""}>${esc(act.t)}</button></div><div id="plPause">${pause}</div>`;
   }
 
 
@@ -3216,6 +3216,27 @@
       )
       .join("");
   }
+  // How to do it during a workout (spec 14 §5.4): the Modify line, the steps and Avoid. Setup, Next and On court
+  // stay on the video page; the cue line on screen already carries the key cue.
+  function howSheet() {
+    const pl = ui.pl;
+    if (!pl) return "";
+    const def = runDef(pl.sid),
+      i = exInfo(pl.sid, def.ex[pl.idx]),
+      gs = guideOf(i),
+      multi = gs.length > 1,
+      body = gs
+        .map((g) => `${multi ? `<div class="font-bold text-sm mt-2">${esc(g.id)}</div>` : ""}<ol class="gsteps">${g.steps.map((t, n) => `<li><span>${n + 1}</span>${esc(t)}</li>`).join("")}</ol>${g.x ? `<p class="g-row g-not"><b>Avoid</b>${esc(g.x)}</p>` : ""}`)
+        .join("");
+    return `<div class="sh-h"><div><div class="eyebrow">How to do it</div><h2 class="sh-t">${esc(shortN(i.name))}</h2></div><button data-act="close" class="sh-x" aria-label="Close">${ic("close", 20)}</button></div>${modsHTML(i, "g-row g-mod")}${body || '<p class="text-sm text-ash">Move smoothly and stop with 2-3 reps left.</p>'}${i.e.ss ? `<p class="text-xs text-ash mt-2">Superset ${esc(i.e.g)}: no rest between partners, rest after the round.</p>` : ""}`;
+  }
+  // The ⋯ menu next to the exercise (spec 14 §5.4): how to do it, skip.
+  function plMoreSheet() {
+    const pl = ui.pl;
+    if (!pl) return "";
+    const i = exInfo(pl.sid, runDef(pl.sid).ex[pl.idx]);
+    return `<div class="sh-h"><div><div class="eyebrow">Exercise</div><h2 class="sh-t">${esc(shortN(i.name))}</h2></div><button data-act="close" class="sh-x" aria-label="Close">${ic("close", 20)}</button></div><div class="sh-menu"><button data-act="plhow" class="sh-mi">${ic("info", 18)} How to do it</button><button data-act="plskip" class="sh-mi">${ic("next", 18)} Skip this exercise</button></div>`;
+  }
   function guideSheet(sid, o) {
     const def = defOf(sid),
       ex0 = def && def.ex.find((x) => String(x.o) === String(o));
@@ -3270,6 +3291,8 @@
     else if (s.type === "guide") openSheet(guideSheet(s.sid, s.o), true);
     else if (s.type === "demo") openSheet(demoSheet(s.sid, s.o, s.k), true);
     else if (s.type === "libf") openSheet(libFilterSheet(), true);
+    else if (s.type === "how") openSheet(howSheet(), true);
+    else if (s.type === "plmore") openSheet(plMoreSheet(), true);
   }
 
   /* ---------- render ---------- */
@@ -3279,6 +3302,7 @@
     updateMeta();
     const v = ui.view;
     document.body.classList.toggle("is-player", v === "player");
+    document.body.classList.toggle("pl-rest", v === "player" && timerRun() === "rest");
     const html =
       v === "player"
         ? viewPlayer()
@@ -3344,7 +3368,9 @@
   });
   function leavePlayer(view) {
     document.body.classList.remove("pv-open");
-    stopTimer();
+    // A rest keeps counting (spec 14 §5.5); holds stop.
+    if (T.end && T.mode === "rest" && ui.pl) T.sid = ui.pl.sid;
+    else stopTimer();
     clockStop();
     wakeOff();
     ui.view = view || "home";
@@ -3564,6 +3590,7 @@
     if (early && LC_RANK[c] < LC_RANK[idealOf(sid)])
       toast("Starting early · " + allowance(today()).why + ": " + ALLOW_TXT[c] + " version");
     if (rq && (rq.phase !== S.phase || rq.week !== S.week)) advanceTo(rq.phase, rq.week);
+    if (timerRun() && !(T.mode === "rest" && T.sid === sid)) stopTimer();
     ui.pl = { sid, idx: 0, fin: false };
     const def = runDef(sid);
     if (!S.done[sid]) ui.pl.idx = firstOpenEx(sid, def);
@@ -3653,8 +3680,12 @@
         break;
       }
       case "plhow":
-        ui.pl.how = !ui.pl.how;
-        render(true);
+        ui.sheet = { type: "how" };
+        drawSheet();
+        break;
+      case "plmore":
+        ui.sheet = { type: "plmore" };
+        drawSheet();
         break;
       case "plfull": {
         // Our own full-screen view (spec 12 §2.4): the same element, so the video keeps playing.
@@ -4295,7 +4326,7 @@
       seedSeason,
       forced,
       withAlt,
-      views: { viewHome, viewPlan, viewSettings, viewProgram, viewPlayer, viewPlanWeek, gamesSheet, overrideSheet, earlySheet, viewLibrary, viewLibEntry, libFilterSheet },
+      views: { howSheet, plMoreSheet, viewHome, viewPlan, viewSettings, viewProgram, viewPlayer, viewPlanWeek, gamesSheet, overrideSheet, earlySheet, viewLibrary, viewLibEntry, libFilterSheet },
       ui,
       getState: () => S,
       setState: (o) => {
