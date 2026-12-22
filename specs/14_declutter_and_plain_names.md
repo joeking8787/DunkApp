@@ -1,6 +1,6 @@
 # 14 · Declutter and Plain Names
 
-**Status:** Proposed 22 Dec 2026, waiting for the owner's approval. No code changes until it's approved.
+**Status:** Approved by the owner 22 Dec 2026 ("Recommend a solution to all open decisions that follow best practice UX. And then approve and build the changes in the order the spec lists."). Decisions D1–D5 taken as recommended in §8.
 **Source:** clutter review of the live site (`main` at `2e2a35b`), 22 Dec 2026, walked as a youth athlete on Basic at phone width (500×900) and desktop (1280×800). Full review with screenshots: "DunkApp clutter review" (Claude Doc).
 **Amends:** spec 00 (athlete-facing language), 02 and 03 (session titles), 04 (Micro A/B titles), 05 (quality names, one gold action), 08 (filter groups, entry detail), 10 §7–§9 (Plan, Week detail, Me), 12 §2 (How to do it, rest). Behaviour, safety gates, session keys and saved data are unchanged.
 
@@ -45,7 +45,7 @@ Data: `title` per session in `DATA` and `DATA_BASIC`, plus a new optional `sub` 
 
 | Where | Now | New |
 | --- | --- | --- |
-| Quality names (`QUAL`, Plan, Videos) | Shock Absorbers · Bounce · Engine · Core Link | Landing · Spring · Strength · Core |
+| Quality names (`QUAL`, Plan, Videos) | Shock Absorbers · Bounce · Engine · Core Link | Landing · Takeoff · Strength · Core |
 | Block names (Plan) | Block 1 · Build · Block 2 · Launch | Weeks 1–4 · Control · Weeks 5–8 · Speed |
 | Week themes (`theme`, `WEEKS`) | Own the Brake · Build the Approach · Lock It In + Retest · Peak Week + Retest | Jog-In Stops · Faster Approach · First Retest · Final Retest (weeks 1, 3, 5 and 7 keep their names) |
 | Gear heading (Today) | Get out | You'll need |
@@ -71,7 +71,7 @@ Now: 6 groups, 34 chips, for 12 videos; some chips match 0.
 Now: 10 cards, 4 gold buttons, RPE/RIR text, developer tools.
 1. Top: name, gear track, youth or adult, Games & practices.
 2. Height tracker: youth only.
-3. Recovery targets: one row opening a sheet, in plain words (no RPE/RIR), and protein worked out from the athlete's details instead of the fixed "65 kg BW, 4.5h/wk" line (D3).
+3. Recovery targets: one row opening a sheet, in plain words (no RPE/RIR). Protein becomes general guidance per profile instead of the fixed "65 kg BW, 4.5h/wk" line; the app does not ask for body weight (D3).
 4. **Advanced** (collapsed): Program position, override history, backup and import, erase, storage key.
 5. One gold button at most (Save only when the name changed).
 
@@ -94,7 +94,7 @@ Now: the timer sits under a scrolling set list while the video keeps ~45% of the
 4. The Phase 2 card collapses to one row, `After Week 8 · In-season`, that expands on tap.
 
 ### 5.7 Day-by-day schedule (`plan` view)
-Its job (move a day) moves into Week detail. The view and its link go (D4). Until then: cards titled by workout name, the whole card is the tap target, Move sits in a `⋯` menu, no plyo counts, and youth cards drop "Wall + tape (adult test)".
+Week detail already opens and moves each workout, so the schedule's link on Plan goes (D4). The view stays reachable only from the existing move flow until a later cleanup; youth cards drop "Wall + tape (adult test)" and plyo counts there too.
 
 ### 5.8 Week detail (`viewPlanWeek`, spec 10 §8)
 1. Each row: title, the §3 line under it, and the real date the engine placed it on (today it shows the template weekday, so Mon shows "Today" on a Tuesday).
@@ -139,10 +139,12 @@ Its job (move a day) moves into Week detail. The view and its link go (D4). Unti
 
 ## 8. Decisions
 
-| # | Question | Status |
+All five recommended by Claude on UX best practice and approved by the owner, 22 Dec 2026.
+
+| # | Question | Decision and reason |
 | --- | --- | --- |
-| D1 | Day names by jump type (§3) over names by lift or by contents | **Open:** owner to approve. |
-| D2 | Remove the Muscle, Fixes and Where filters, or keep them under "More filters" | **Open:** proposal is remove. |
-| D3 | Protein target from the athlete's details: needs body weight, which the app doesn't ask for today | **Open:** ask in Me, or show a general range only. |
-| D4 | Retire the day-by-day schedule once Week detail can move days | **Open:** proposal is retire. |
-| D5 | Quality names Landing · Spring · Strength · Core replace the spec 05 quality language | **Open:** owner to approve. |
+| D1 | Day names by jump type (§3), by lift, or by contents | **By jump type, with the sub-line.** Every day is leg day, so the jump is the only word that tells days apart; the sub-line lists the lifts, so the athlete gets both (recognition over recall, Nielsen #6). |
+| D2 | Remove the Muscle, Fixes and Where filters, or keep them under "More filters" | **Remove.** 12 videos fit in 4 sections plus search; a filter group that rarely narrows the list only adds choices (Hick's law). Type and Equipment stay because "what can I do with no gear" is a real question. |
+| D3 | Protein target from body weight, or a general range | **General guidance, no weight question.** Asking a 13-year-old for body weight to compute a food target is a sensitive data point the app does not need; plain guidance per profile does the job (data minimisation). |
+| D4 | Retire the day-by-day schedule | **Retire the link now.** Week detail already shows, opens and moves each workout with its real date (§5.8), so one place does the job (one path per task). |
+| D5 | Quality names | **Landing · Takeoff · Strength · Core.** Four plain, functional words; "Takeoff" pairs with "Landing" and matches the take-off cues in the guides, where "Spring" would be another metaphor. |
