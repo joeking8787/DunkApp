@@ -69,34 +69,22 @@ async function scrollCheck(browser) {
   const wy = await y();
   res.push(["one mouse-wheel turn scrolls the page", wy > 0, wy]);
   await top();
+  // A thumb swipe up the screen, as raw touch events (synthesized scroll gestures don't scroll headless Chromium).
   const cdp = await ctx.newCDPSession(page);
-  console.log("DIAG", JSON.stringify(await page.evaluate(() => {
-    const el = document.elementFromPoint(195, 600), chain = [];
-    for (let e = el; e; e = e.parentElement) { const c = getComputedStyle(e); chain.push(`${e.tagName}#${e.id}.${e.className} ov=${c.overflowX}/${c.overflowY} ta=${c.touchAction} ob=${c.overscrollBehaviorY} pos=${c.position}`); }
-    return chain;
-  })));
-  await cdp.send("Input.synthesizeScrollGesture", { x: 195, y: 600, yDistance: -400, gestureSourceType: "touch", speed: 1200 });
-  await page.waitForTimeout(500);
+  const swipe = async () => {
+    const at = (y) => [{ x: 195, y, id: 1 }];
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(600) });
+    for (let k = 1; k <= 10; k++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(600 - k * 40) });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await page.waitForTimeout(500);
+  };
+  await swipe();
   const ty = await y();
-  for (const opt of [{ hasTouch: true }, { hasTouch: true, isMobile: true }]) {
-    const c3 = await browser.newContext({ viewport: { width: 390, height: 844 }, ...opt });
-    const p2 = await c3.newPage();
-    await p2.setContent('<meta name="viewport" content="width=device-width"><div style="height:3000px">tall</div>');
-    const c2 = await c3.newCDPSession(p2);
-    await c2.send("Input.synthesizeScrollGesture", { x: 195, y: 600, yDistance: -400, gestureSourceType: "touch", speed: 1200 });
-    await p2.waitForTimeout(500);
-    const a = await p2.evaluate(() => scrollY);
-    await p2.evaluate(() => scrollTo(0, 0));
-    const tp = (y) => [{ x: 195, y, id: 1 }];
-    await c2.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: tp(600) });
-    for (let k = 1; k <= 10; k++) await c2.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: tp(600 - k * 40) });
-    await c2.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await p2.waitForTimeout(500);
-    const b = await p2.evaluate(() => scrollY);
-    console.log("DIAG control", JSON.stringify(opt), "synth", a, "dispatch", b);
-    await c3.close();
-  }
   res.push(["one thumb swipe scrolls the page", ty > 0, ty]);
+  await page.addStyleTag({ content: "html,body{overflow-x:hidden;overscroll-behavior-y:none}" });
+  await top(); await page.mouse.move(195, 420); await page.mouse.wheel(0, 600); await page.waitForTimeout(500);
+  const ow = await y(); await top(); await swipe();
+  console.log("DIAG old css wheel", ow, "touch", await y());
   await ctx.close();
   const bad = res.filter((r) => !r[1]);
   console.log(`scroll ${res.length - bad.length} passed, ${bad.length} failed`);
