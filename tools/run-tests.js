@@ -70,9 +70,26 @@ async function scrollCheck(browser) {
   res.push(["one mouse-wheel turn scrolls the page", wy > 0, wy]);
   await top();
   const cdp = await ctx.newCDPSession(page);
+  console.log("DIAG", JSON.stringify(await page.evaluate(() => {
+    const el = document.elementFromPoint(195, 600), chain = [];
+    for (let e = el; e; e = e.parentElement) { const c = getComputedStyle(e); chain.push(`${e.tagName}#${e.id}.${e.className} ov=${c.overflowX}/${c.overflowY} ta=${c.touchAction} ob=${c.overscrollBehaviorY} pos=${c.position}`); }
+    return chain;
+  })));
   await cdp.send("Input.synthesizeScrollGesture", { x: 195, y: 600, yDistance: -400, gestureSourceType: "touch", speed: 1200 });
   await page.waitForTimeout(500);
   const ty = await y();
+  {
+    const p2 = await ctx.newPage();
+    await p2.setContent('<div style="height:3000px">tall</div>');
+    const c2 = await ctx.newCDPSession(p2);
+    await c2.send("Input.synthesizeScrollGesture", { x: 195, y: 600, yDistance: -400, gestureSourceType: "touch", speed: 1200 });
+    await p2.waitForTimeout(500);
+    console.log("DIAG control touch scrollY", await p2.evaluate(() => scrollY));
+    await c2.send("Input.synthesizeScrollGesture", { x: 195, y: 600, yDistance: -400, gestureSourceType: "mouse", speed: 1200 });
+    await p2.waitForTimeout(500);
+    console.log("DIAG control mouse scrollY", await p2.evaluate(() => scrollY));
+    await p2.close();
+  }
   res.push(["one thumb swipe scrolls the page", ty > 0, ty]);
   await ctx.close();
   const bad = res.filter((r) => !r[1]);
