@@ -78,17 +78,23 @@ async function scrollCheck(browser) {
   await cdp.send("Input.synthesizeScrollGesture", { x: 195, y: 600, yDistance: -400, gestureSourceType: "touch", speed: 1200 });
   await page.waitForTimeout(500);
   const ty = await y();
-  {
-    const p2 = await ctx.newPage();
-    await p2.setContent('<div style="height:3000px">tall</div>');
-    const c2 = await ctx.newCDPSession(p2);
+  for (const opt of [{ hasTouch: true }, { hasTouch: true, isMobile: true }]) {
+    const c3 = await browser.newContext({ viewport: { width: 390, height: 844 }, ...opt });
+    const p2 = await c3.newPage();
+    await p2.setContent('<meta name="viewport" content="width=device-width"><div style="height:3000px">tall</div>');
+    const c2 = await c3.newCDPSession(p2);
     await c2.send("Input.synthesizeScrollGesture", { x: 195, y: 600, yDistance: -400, gestureSourceType: "touch", speed: 1200 });
     await p2.waitForTimeout(500);
-    console.log("DIAG control touch scrollY", await p2.evaluate(() => scrollY));
-    await c2.send("Input.synthesizeScrollGesture", { x: 195, y: 600, yDistance: -400, gestureSourceType: "mouse", speed: 1200 });
+    const a = await p2.evaluate(() => scrollY);
+    await p2.evaluate(() => scrollTo(0, 0));
+    const tp = (y) => [{ x: 195, y, id: 1 }];
+    await c2.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: tp(600) });
+    for (let k = 1; k <= 10; k++) await c2.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: tp(600 - k * 40) });
+    await c2.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     await p2.waitForTimeout(500);
-    console.log("DIAG control mouse scrollY", await p2.evaluate(() => scrollY));
-    await p2.close();
+    const b = await p2.evaluate(() => scrollY);
+    console.log("DIAG control", JSON.stringify(opt), "synth", a, "dispatch", b);
+    await c3.close();
   }
   res.push(["one thumb swipe scrolls the page", ty > 0, ty]);
   await ctx.close();
