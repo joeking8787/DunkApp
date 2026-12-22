@@ -408,6 +408,20 @@
     t("spec10: every exercise has a Today label ≤ 16 chars", [...new Set(xs.filter((e) => !D.todayLabel || D.todayLabel(e).length > 16).map((e) => e.mv + ":" + e.vr))]);
   }
 
+  /* spec 14 §3: plain day names, each with a sub-line; no old shorthand left in user-facing titles. */
+  {
+    const OLD = ["Brake Day", "Approach Day", "Link It", "Brake & Bounce", "Launch", "Game Speed", "Keep the Engine", "Prime"],
+      NEW = ["Landing Day", "Run-Up Day", "Test Day", "Full Jump Day", "Quick Jump Day", "Layup Day", "Ball Day", "Full Workout", "Pre-Practice"],
+      bad = [];
+    [DATA, DATA_BASIC].forEach((set) => set.sessions.forEach((s) => {
+      if (OLD.includes(s.title)) bad.push(s.key + " still " + s.title);
+      if (!NEW.includes(s.title)) bad.push(s.key + " title " + s.title);
+      if (!s.sub || s.sub.length > 60) bad.push(s.key + " sub");
+    }));
+    if (!NEW.slice(0, 7).every((n) => IDEAL[n])) bad.push("IDEAL misses a day name");
+    t("spec14: every session has a plain day name, a sub-line ≤ 60 chars and an IDEAL class", bad);
+  }
+
   fresh();
   document.getElementById("sum").textContent = (fail ? "✗ " : "✓ ") + pass + " passed, " + fail + " failed";
   document.getElementById("sum").className = fail ? "bad" : "ok";

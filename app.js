@@ -1676,7 +1676,7 @@
       eyebrow: p2 ? "PHASE 2 · IN-SEASON" : "PHASE 1 · PRE-SEASON",
       line: p2 ? "Season week " + it.week + " · " + (isMaxWeek(it.week) ? "Max week" : "Sub-max week") : "Week " + it.week + ": " + it.def.theme,
       dots: items.map((x) => (S.done[x.sid] ? "done" : x.sid === it.sid ? "today" : "todo")),
-      count: (k < 0 ? 1 : k + 1) + " of " + items.length,
+      count: "Workout " + (k < 0 ? 1 : k + 1) + " of " + items.length,
     };
   }
 
@@ -2077,8 +2077,10 @@
   function ribbonHTML(it) {
     const r = ribbonModel(it);
     if (!r) return "";
-    return `<button data-act="tab" data-v="program" class="td-ribbon" aria-label="Open your plan"><span class="td-rb-b"><span class="td-rb-e">${esc(r.eyebrow)}</span><span class="td-rb-l">${esc(r.line)}</span></span><span class="td-dots" aria-hidden="true">${r.dots.map((x) => `<i class="td-dot td-dot-${x}"></i>`).join("")}</span><span class="td-cnt">${esc(r.count)}</span>${ic("next", 16)}</button>`;
+    return `<button data-act="tab" data-v="program" class="td-ribbon" aria-label="Open your plan"><span class="td-rb-b"><span class="td-rb-e">${esc(r.eyebrow)}</span><span class="td-rb-l">${esc(r.line)}</span></span><span class="td-cnt">${esc(r.count)}</span>${ic("next", 16)}</button>`;
   }
+  // Youth never runs the adult jump test, so its gear line drops "(adult test)" items (spec 14 §5.7).
+  const eqFor = (eq) => (prof() === "adult" ? eq : String(eq || "").split(" · ").filter((x) => !/adult test/.test(x)).join(" · "));
   const gearWords = (sid, def) => gearList(sid, def).map((x) => x.replace(/\s+[\d–.]+\s*kg$/, "")).join(" · ");
   // "Next workout" card for rest and game days.
   function nextCard(it, line) {
@@ -2109,7 +2111,7 @@
       .join("");
     const sub = mode === "plan" ? `<span class="td-plan-s">${esc(note || "")}</span>` : "",
       ft = mode === "plan" ? foot || "" : `${note || ""}<button data-act="begin" data-sid="${sid}" class="cta">${btn}</button>${nx}${links ? `<div class="links">${links}</div>` : ""}`;
-    return `<div class="td-hero"><div class="td-hero-h"><span class="td-eb">${eb}</span>${back || ""}</div><h1 class="td-title">${esc(def.title || "Workout")}</h1><span class="td-mins"><b>${def.mins} min</b>${mode === "today" ? " · then you're done" : ""}</span>${sub}</div><div class="td-sec"><span class="td-h">Get out</span><div class="td-gear">${(gear.length ? gear : ["No gear"]).map((x) => `<span class="chip">${esc(x)}</span>`).join("")}</div></div><div class="td-sec"><span class="td-h">What you'll do</span><ul class="td-groups">${rows}</ul></div><div class="td-foot">${ft}</div>`;
+    return `<div class="td-hero"><div class="td-hero-h"><span class="td-eb">${eb}</span>${back || ""}</div><h1 class="td-title">${esc(def.title || "Workout")}</h1><span class="td-mins"><b>${def.mins} min</b>${mode === "today" ? " · then you're done" : ""}</span>${sub}</div><div class="td-sec"><span class="td-h">You'll need</span><div class="td-gear">${(gear.length ? gear : ["No gear"]).map((x) => `<span class="chip">${esc(x)}</span>`).join("")}</div></div><div class="td-sec"><span class="td-h">What you'll do</span><ul class="td-groups">${rows}</ul></div><div class="td-foot">${ft}</div>`;
   }
   /* ---------- Day stepper (spec 11) ---------- */
   // The program item of any session id (Phase 1 key, Phase 2 runtime id, Holds).
@@ -2347,7 +2349,7 @@
       watch = [...new Set(def.ex.map((ex) => exInfo(sid, ex).name).filter((n) => MV_BY_N[n]))]
         .map((n) => `<button data-act="libopen" data-n="${esc(n)}" class="btn-s">${ic("vid", 14)} ${esc(shortN(n))}</button>`)
         .join("");
-    return `<div class="pl pl-fin"><div class="fin-ic">${ic("star", 44)}</div><h1 class="h1">Session complete</h1><p class="text-bone2 mt-1">${clockMs(sid) ? fmtDur(clockMs(sid)) + " · " : ""}${st.done}/${st.total} sets${st.cDone ? " · " + st.cDone + " plyo contacts" : ""}</p><p class="text-sm text-ash mt-2">Rest up, eat protein, sleep 8.5+ hours.</p>${taps ? `<div class="mt-4">${taps}</div>` : ""}${watch ? `<div class="fin-lib"><div class="eyebrow">Watch again</div><div class="fin-lib-l">${watch}</div></div>` : ""}<button data-act="finish" class="cta mt-4">Back to Home</button></div>`;
+    return `<div class="pl pl-fin"><div class="fin-ic">${ic("star", 44)}</div><h1 class="h1">Session complete</h1><p class="text-bone2 mt-1">${clockMs(sid) ? fmtDur(clockMs(sid)) + " · " : ""}${st.done}/${st.total} sets${st.cDone ? " · " + st.cDone + " jumps" : ""}</p><p class="text-sm text-ash mt-2">Rest up, eat protein, sleep 8.5+ hours.</p>${taps ? `<div class="mt-4">${taps}</div>` : ""}${watch ? `<div class="fin-lib"><div class="eyebrow">Watch again</div><div class="fin-lib-l">${watch}</div></div>` : ""}<button data-act="finish" class="cta mt-4">Back to Home</button></div>`;
   }
   // Max Touch aim line (spec 03 §6.5.4): 2–5 cm above the best touch so far.
   function aimTxt() {
@@ -2473,7 +2475,7 @@
         sub = [];
       if (tempoOf(i)) sub.push(esc(tempoOf(i)));
       if (loaded) sub.push("Target " + esc(wl(ex.l)));
-      if (isPlyo(ex)) sub.push(i.cps + " contacts");
+      if (isPlyo(ex)) sub.push(i.cps + " jumps");
       const rows = Array.from({ length: i.n }, (_, j) => {
         const done = !!rec[j],
           cur = j === k && !all && !done,
@@ -2594,8 +2596,8 @@
     return `<button data-act="planwk" data-w="${w}" class="pl-wk${cur ? " pl-wk-cur" : ""}${full ? " pl-wk-done" : ""}"><span class="pl-wk-n">${full ? ic("check", 16) : w}</span><span class="pl-wk-b"><b>${esc(ss[0].def.theme)}</b><span>${esc(W.goal || "")}</span></span><span class="pl-wk-s">${esc(stat)}</span></button>`;
   }
   const P1_BLOCKS = [
-    ["Block 1 · Build", "Weeks 1–4", [1, 2, 3, 4]],
-    ["Block 2 · Launch", "Weeks 5–8", [5, 6, 7, 8]],
+    ["Control", "Weeks 1–4", [1, 2, 3, 4]],
+    ["Speed", "Weeks 5–8", [5, 6, 7, 8]],
   ];
   const blocksHTML = () =>
     P1_BLOCKS.map((b) => `<section class="pl-blk"><div class="pl-blk-h"><b>${b[0]}</b><span>${b[1]}</span></div>${b[2].map(weekRow).join("")}</section>`).join("");
@@ -2605,7 +2607,7 @@
       pct = m.total ? Math.round((100 * m.done) / m.total) : 0,
       tile = (l, v) => `<div class="pl-tile"><span>${esc(l)}</span><b>${esc(v)}</b></div>`;
     let h = `<h1 class="pl-h1">Plan</h1>`;
-    h += `<section class="pl-active"><div class="pl-a-top"><span class="pl-eb">Your program · active</span><span class="pl-badge">${p2 ? "Season week " + m.week : "Week " + m.week + " of 8"}</span></div><div class="pl-a-t">${p2 ? "Phase 2" : "Phase 1"}</div><div class="pl-a-s">${p2 ? "In-season" : "Pre-season"}</div><p class="pl-a-d">${p2 ? "Every week of the season, around your games and practices. Keep the Engine · 15 min · Prime · 13 min, before practice · Max rim touch every 2nd week." : "8 weeks · 3 workouts a week · about 22 min. Build the brake, then the approach, then your first max rim touches."}</p><div class="pl-prog"><span>Workouts done</span><b class="tnum">${m.done} / ${m.total}</b></div><div class="meter"><i style="width:${pct}%"></i></div><div class="pl-tiles">${tile("Dunk gap", m.gap)}${p2 ? tile("Best touch", m.finish) : tile("Finishes", m.finish)}</div>${p2 ? `<p class="pl-a-d">${streak()} in a row</p>` : ""}</section>`;
+    h += `<section class="pl-active"><div class="pl-a-top"><span class="pl-eb">Your program · active</span><span class="pl-badge">${p2 ? "Season week " + m.week : "Week " + m.week + " of 8"}</span></div><div class="pl-a-t">${p2 ? "Phase 2" : "Phase 1"}</div><div class="pl-a-s">${p2 ? "In-season" : "Pre-season"}</div><p class="pl-a-d">${p2 ? "Every week of the season, around your games and practices. Full Workout · 15 min · Pre-Practice · 13 min, before practice · Max rim touch every 2nd week." : "8 weeks · 3 workouts a week · about 22 min. Build the brake, then the approach, then your first max rim touches."}</p><div class="pl-prog"><span>Workouts done</span><b class="tnum">${m.done} / ${m.total}</b></div><div class="meter"><i style="width:${pct}%"></i></div><div class="pl-tiles">${tile("Dunk gap", m.gap)}${p2 ? tile("Best touch", m.finish) : tile("Finishes", m.finish)}</div>${p2 ? `<p class="pl-a-d">${streak()} in a row</p>` : ""}</section>`;
     if (p2) {
       const t = today(),
         rows = weekSessions("Phase 2", S.week)
@@ -2618,7 +2620,7 @@
       h += `<details class="pl-done"><summary>Completed · Phase 1 · Pre-season</summary>${blocksHTML()}</details>`;
     } else {
       h += blocksHTML();
-      h += `<section class="pl-next"><div class="pl-next-h"><span class="pl-eb pl-eb-ash">Next program</span>${ic("lock", 16)}</div><b class="pl-next-t">Phase 2 · In-season</b><p>Starts after Week 8. Repeats every week of the season around your games and practices.</p><ul><li>Keep the Engine · 15 min</li><li>Prime · 13 min, before practice</li><li>Max rim touch every 2nd week</li></ul></section>`;
+      h += `<section class="pl-next"><div class="pl-next-h"><span class="pl-eb pl-eb-ash">Next program</span>${ic("lock", 16)}</div><b class="pl-next-t">Phase 2 · In-season</b><p>Starts after Week 8. Repeats every week of the season around your games and practices.</p><ul><li>Full Workout · 15 min</li><li>Pre-Practice · 13 min, before practice</li><li>Max rim touch every 2nd week</li></ul></section>`;
     }
     h += `<section class="pl-track"><h2 class="pl-sec-h">How you're tracking</h2><div class="glass p-3 mb-3"><div class="qms">${qualMeters()}</div></div>${jumpCard()}</section>`;
     h += `<div class="links mb-3"><button data-act="tab" data-v="plan" class="lnk">${ic("cal", 14)} Day-by-day schedule</button></div>`;
@@ -2722,7 +2724,7 @@
             ? ["Ready", "bg-gold/20 text-gold-hi"]
             : ["Planned", "bg-glass text-bone2"];
       const moved = (S.overrides[it.sid] ? " · moved" : "") + (rd.sc.moved ? " · test moved here" : "") + (!done && rm[it.sid] && rm[it.sid].low ? " · low" : "");
-      return `<div class="rounded-xl bg-glass2 border border-trim p-3"><div class="flex items-start justify-between gap-2"><div class="min-w-0"><div class="font-bold leading-tight">${esc(it.phase === "Phase 1" ? it.def.block + " · Wk " + it.week : it.def.title)}</div><div class="text-xs text-ash mt-0.5">${rd.mins} min${ver} · ${it.def.pc} plyo contacts${moved}</div><div class="text-xs text-ash mt-1">${ic("bag", 12)} ${esc(it.def.eq)}</div></div>${chip(s[0], s[1])}</div><div class="flex gap-2 mt-2"><button data-act="open" data-sid="${it.sid}" class="flex-1 btn-p">${done ? "View" : "Open"}</button>${done ? "" : `<button data-act="move" data-sid="${it.sid}" class="flex-1 rounded-xl border border-trim bg-ink font-semibold">Move Day</button>`}</div></div>`;
+      return `<div class="rounded-xl bg-glass2 border border-trim p-3"><div class="flex items-start justify-between gap-2"><div class="min-w-0"><div class="font-bold leading-tight">${esc(it.def.title)}</div><div class="text-xs text-ash mt-0.5">${rd.mins} min${ver}${moved}</div><div class="text-xs text-ash mt-1">${ic("bag", 12)} ${esc(eqFor(it.def.eq))}</div></div>${chip(s[0], s[1])}</div><div class="flex gap-2 mt-2"><button data-act="open" data-sid="${it.sid}" class="flex-1 btn-p">${done ? "View" : "Open"}</button>${done ? "" : `<button data-act="move" data-sid="${it.sid}" class="flex-1 rounded-xl border border-trim bg-ink font-semibold">Move Day</button>`}</div></div>`;
     };
     const row = (off) => {
       const dt = dateOfOff(off),
@@ -2823,7 +2825,7 @@
         (g) =>
           `<div class="py-2 border-t border-trim first:border-0"><div class="text-sm font-semibold">${esc(g.t)}</div><div class="text-sm text-bone2">${esc(g.a)}</div></div>`,
       )
-      .join("")}</section><p class="text-center text-xs text-ash2 mb-2">${totalContacts()} plyo contacts logged · ${streak()} sessions in a row</p>`;
+      .join("")}</section><p class="text-center text-xs text-ash2 mb-2">${totalContacts()} jumps logged · ${streak()} sessions in a row</p>`;
   }
 
   /* ---------- SETTINGS ---------- */
