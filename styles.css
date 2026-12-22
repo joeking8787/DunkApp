@@ -858,8 +858,11 @@ body {
   background: var(--ink);
   color: var(--bone);
   -webkit-tap-highlight-color: transparent;
-  overscroll-behavior-y: none;
   -webkit-text-size-adjust: 100%;
+}
+/* No pull-to-refresh bounce. On html only: on body it blocked page scrolling (see the overflow note below). */
+html {
+  overscroll-behavior-y: none;
 }
 body {
   font-family: var(--font-body);
@@ -2619,9 +2622,14 @@ button:focus-visible {
   align-items: center;
   gap: 4px;
 }
-html,
-body {
+/* Hide sideways overflow without making body its own scroll box. overflow-x: hidden on both html and body
+   turned body into a scroll container that could not scroll, so wheel and thumb scrolls often did nothing.
+   clip hides the overflow the same way but never creates a scroll container. */
+html {
   overflow-x: hidden;
+}
+body {
+  overflow-x: clip;
 }
 #main {
   max-width: 28rem;
