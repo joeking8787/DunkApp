@@ -270,8 +270,12 @@ async function meChecks(browser) {
   await patch(page, {}, { view: "settings" });
   const all = await page.locator("#main").innerText();
   check("Me: heading ME", /^\s*ME\b/.test(all), all.slice(0, 40));
-  const order = ["Games & practices", "Height tracker", "Recovery targets", "Program position", "History", "Backup"].map((h) => all.toUpperCase().indexOf(h.toUpperCase()));
-  check("Me: sections in order", order.every((x, k) => x >= 0 && (k === 0 || x > order[k - 1])), order);
+  const order = ["Games & practices", "Height tracker", "Recovery tips", "Advanced"].map((h) => all.toUpperCase().indexOf(h.toUpperCase()));
+  check("Me: sections in order (spec 14 §5.3)", order.every((x, k) => x >= 0 && (k === 0 || x > order[k - 1])), order);
+  check("Me: at most one gold button", (await page.locator("#main .bg-gold, #main .btn-p, #main .cta").count()) <= 1);
+  await page.locator(".me-adv > summary").click();
+  const adv = await page.locator(".me-adv").innerText();
+  check("Me: Advanced holds position, history, backup and erase", ["Program position", "History", "Backup", "Erase all data"].every((h) => adv.toUpperCase().includes(h.toUpperCase())), adv.slice(0, 120));
   check("Me: no games summary", /No games set · No practices set/.test(all));
   await page.evaluate(() => { const D = window.__dunk; D.switchToSeason(); D.ui.view = "settings"; D.render(); });
   check("Me: in-season summary", /Games Sat, Sun · Practice Wed, Fri/.test(await page.locator("#main").innerText()));

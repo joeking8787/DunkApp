@@ -641,7 +641,7 @@
   function profileCard() {
     const tb = (t) =>
       `<button data-act="settrack" data-t="${t}" class="w-full rounded-xl border px-3 py-2 mb-2 font-semibold ${P.track === t ? "opt-on" : "bg-ink border-trim"}" style="text-align:left;min-height:48px">${esc(TRACKS[t])}${P.track === t ? " " + ic("check", 14) : ""}</button>`;
-    return `<section class="rounded-2xl bg-glass border border-trim p-3 mb-3"><h2 class="font-bold mb-2">Athlete name &amp; gear track</h2><div class="flex gap-2"><input id="setName" type="text" maxlength="20" autocomplete="off" autocapitalize="words" value="${esc(P.name)}" placeholder="First name" class="min-w-0 flex-1 rounded-xl bg-ink border border-trim px-3 font-semibold" style="height:48px"><button data-act="rename" class="rounded-xl bg-gold text-ink font-bold px-4">Save</button></div><div class="mt-3">${tb("basic")}${tb("advanced")}</div><p class="text-xs text-ash">Renaming keeps your progress. Each gear track saves its own sets, weights and pain scores.</p></section>`;
+    return `<section class="rounded-2xl bg-glass border border-trim p-3 mb-3"><h2 class="font-bold mb-2">Athlete name &amp; gear track</h2><div class="flex gap-2"><input id="setName" type="text" maxlength="20" autocomplete="off" autocapitalize="words" value="${esc(P.name)}" placeholder="First name" class="min-w-0 flex-1 rounded-xl bg-ink border border-trim px-3 font-semibold" style="height:48px"><button data-act="rename" class="rounded-xl bg-glass2 border border-trim font-bold px-4">Save</button></div><div class="mt-3">${tb("basic")}${tb("advanced")}</div><p class="text-xs text-ash">Renaming keeps your progress. Each gear track saves its own sets, weights and pain scores.</p></section>`;
   }
 
   /* ---------- program model ---------- */
@@ -2818,14 +2818,14 @@
         .join("")}</div>`;
     return h + `</section>`;
   }
+  // Recovery (spec 14 §5.3, D3): one row on Me; the tips open in a sheet, in plain words. No body weight asked.
   function recoveryCard() {
-    return `<section class="glass p-3 mb-3"><h2 class="h2 mb-2">Recovery targets</h2>${activeData()
-      .guardrails.filter((g) => g.c === "Recovery")
-      .map(
-        (g) =>
-          `<div class="py-2 border-t border-trim first:border-0"><div class="text-sm font-semibold">${esc(g.t)}</div><div class="text-sm text-bone2">${esc(g.a)}</div></div>`,
-      )
-      .join("")}</section><p class="text-center text-xs text-ash2 mb-2">${totalContacts()} jumps logged · ${streak()} sessions in a row</p>`;
+    return `<button data-act="recov" class="me-row">${ic("info", 18)}<span><b>Recovery tips</b><span>Food, sleep and how hard to lift</span></span>${ic("next", 16)}</button><p class="text-center text-xs text-ash2 mb-2">${totalContacts()} jumps logged · ${streak()} sessions in a row</p>`;
+  }
+  function recoverySheet() {
+    const sleep = (activeData().guardrails.find((g) => g.c === "Recovery" && /sleep/i.test(g.t)) || {}).a || "Aim for 8.5–9.5 hours of sleep a night.",
+      row = (t, a) => `<div class="py-2 border-t border-trim first:border-0"><div class="text-sm font-semibold">${esc(t)}</div><div class="text-sm text-bone2">${esc(a)}</div></div>`;
+    return `<div class="sh-h"><div><div class="eyebrow">Me</div><h2 class="sh-t">Recovery tips</h2></div><button data-act="close" class="sh-x" aria-label="Close">${ic("close", 20)}</button></div>${row("Food", "Have some protein at every meal and snack: eggs, milk, yoghurt, meat, fish or beans.")}${row("Sleep", sleep)}${row("Strength sets", "Stop each set with 2 or 3 reps left in the tank and your back straight. When every set reaches the top of the rep range, add 2 to 4 kg next time.")}`;
   }
 
   /* ---------- SETTINGS ---------- */
@@ -2833,7 +2833,7 @@
     `<button data-act="${act}" data-p="${p}" class="w-full rounded-xl border px-3 py-2 ${on ? "opt-on" : "bg-ink border-trim"}" style="text-align:left;min-height:48px"><div class="font-bold">${p === "adult" ? "Adult / Masters" : "Youth (growing)"}${on ? " " + ic("check", 14) : ""}</div><div class="text-xs ${on ? "text-bone2" : "text-ash"}">${sub}</div></button>`;
   // Me (spec 10 §9): who's training, then the games summary card.
   function whoCard() {
-    return `<section class="rounded-2xl bg-glass border border-trim p-3 mb-3"><h2 class="font-bold mb-2">Who's training?</h2><div class="grid grid-cols-2 gap-2">${profBtn("setprof", "youth", prof() === "youth", "≈13, still growing")}${profBtn("setprof", "adult", prof() === "adult", "Plays weekly games")}</div>${S.phase === "Phase 1" ? `<button data-act="season" class="mt-2 w-full rounded-xl bg-glass2 border border-trim font-semibold" style="min-height:44px">Season started early → switch to in-season now</button>` : ""}</section>`;
+    return `<section class="rounded-2xl bg-glass border border-trim p-3 mb-3"><h2 class="font-bold mb-2">Who's training?</h2><div class="grid grid-cols-2 gap-2">${profBtn("setprof", "youth", prof() === "youth", "≈13, still growing")}${profBtn("setprof", "adult", prof() === "adult", "Plays weekly games")}</div></section>`;
   }
   function gamesCard() {
     const st = S.settings,
@@ -3045,13 +3045,16 @@
       profileCard() +
       whoCard() +
       gamesCard() +
-      heightCard() +
+      (prof() === "youth" || deload().active ? heightCard() : "") +
       recoveryCard() +
+      // spec 14 §5.3: tools used rarely sit in one collapsed section.
+      `<details class="me-adv"><summary>Advanced</summary>` +
+      (S.phase === "Phase 1" ? `<section class="rounded-2xl bg-glass border border-trim p-3 mb-3"><h2 class="font-bold mb-2">Season started early?</h2><button data-act="season" class="w-full rounded-xl bg-glass2 border border-trim font-semibold" style="min-height:44px">Switch to in-season now</button></section>` : "") +
       `<section class="rounded-2xl bg-glass border border-trim p-3 mb-3"><h2 class="font-bold mb-2">Program position</h2><div class="grid grid-cols-2 gap-2"><select id="selPhase" class="${sel}" style="height:48px"><option value="Phase 1" ${S.phase === "Phase 1" ? "selected" : ""}>Phase 1</option><option value="Phase 2" ${S.phase === "Phase 2" ? "selected" : ""}>Phase 2 In-Season</option></select><select id="selWeek" class="${sel}" style="height:48px">${weeks}</select></div><button data-act="setpos" class="mt-2 w-full rounded-xl bg-glass2 border border-trim font-semibold">Jump here (week starts this Monday)</button><p class="text-xs text-ash mt-2">Week runs ${fmt(S.weekStart)} – ${fmt(addDays(S.weekStart, 6))}. Your logged sets are kept.</p></section>` +
       moveHistCard() +
       historyCard() +
-      `<section class="rounded-2xl bg-glass border border-trim p-3 mb-3"><h2 class="font-bold mb-2">Backup</h2><div class="grid grid-cols-2 gap-2"><button data-act="export" class="rounded-xl bg-gold text-ink font-bold">Export</button><button data-act="copy" class="rounded-xl bg-glass2 border border-trim font-semibold">Copy</button></div><label class="mt-2 flex items-center justify-center rounded-xl bg-glass2 border border-trim font-semibold" style="min-height:44px">Import file<input id="impFile" type="file" accept="application/json,.json" class="hidden"></label><textarea id="impTxt" rows="3" placeholder="…or paste backup JSON here" class="mt-2 w-full rounded-xl bg-ink border border-trim p-2 text-sm"></textarea><button data-act="import" class="mt-2 w-full rounded-xl bg-glass2 border border-trim font-semibold">Import pasted backup</button></section>` +
-      `<section class="rounded-2xl bg-glass border border-pred/40 p-3 mb-3"><button data-act="reset" class="w-full rounded-xl bg-pred/20 text-pred font-bold">Erase all data</button></section><p class="text-center text-xs text-ash2">Data lives on this device (${curKey()}).</p>`
+      `<section class="rounded-2xl bg-glass border border-trim p-3 mb-3"><h2 class="font-bold mb-2">Backup</h2><div class="grid grid-cols-2 gap-2"><button data-act="export" class="rounded-xl bg-glass2 border border-trim font-bold">Export</button><button data-act="copy" class="rounded-xl bg-glass2 border border-trim font-semibold">Copy</button></div><label class="mt-2 flex items-center justify-center rounded-xl bg-glass2 border border-trim font-semibold" style="min-height:44px">Import file<input id="impFile" type="file" accept="application/json,.json" class="hidden"></label><textarea id="impTxt" rows="3" placeholder="…or paste backup JSON here" class="mt-2 w-full rounded-xl bg-ink border border-trim p-2 text-sm"></textarea><button data-act="import" class="mt-2 w-full rounded-xl bg-glass2 border border-trim font-semibold">Import pasted backup</button></section>` +
+      `<section class="rounded-2xl bg-glass border border-pred/40 p-3 mb-3"><button data-act="reset" class="w-full rounded-xl bg-pred/20 text-pred font-bold">Erase all data</button></section><p class="text-center text-xs text-ash2">Data lives on this device (${curKey()}).</p></details>`
     );
   }
 
@@ -3292,6 +3295,7 @@
     else if (s.type === "demo") openSheet(demoSheet(s.sid, s.o, s.k), true);
     else if (s.type === "libf") openSheet(libFilterSheet(), true);
     else if (s.type === "how") openSheet(howSheet(), true);
+    else if (s.type === "recov") openSheet(recoverySheet(), true);
     else if (s.type === "plmore") openSheet(plMoreSheet(), true);
   }
 
@@ -3685,6 +3689,10 @@
         break;
       case "plmore":
         ui.sheet = { type: "plmore" };
+        drawSheet();
+        break;
+      case "recov":
+        ui.sheet = { type: "recov" };
         drawSheet();
         break;
       case "plfull": {
@@ -4326,7 +4334,7 @@
       seedSeason,
       forced,
       withAlt,
-      views: { howSheet, plMoreSheet, viewHome, viewPlan, viewSettings, viewProgram, viewPlayer, viewPlanWeek, gamesSheet, overrideSheet, earlySheet, viewLibrary, viewLibEntry, libFilterSheet },
+      views: { howSheet, plMoreSheet, recoverySheet, viewHome, viewPlan, viewSettings, viewProgram, viewPlayer, viewPlanWeek, gamesSheet, overrideSheet, earlySheet, viewLibrary, viewLibEntry, libFilterSheet },
       ui,
       getState: () => S,
       setState: (o) => {

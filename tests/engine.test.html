@@ -563,7 +563,8 @@
   t("Holds runtime session resolves (3 ISO holds)", D.runDef("P2-W3-Holds").ex.length === 3 && D.runDef("P2-W3-Holds").ex.every((e) => e.lc === "ISO" && !e.c));
   fresh({ started: true });
   sv = html(V.viewSettings);
-  t("Phase 1 Settings offers switch to in-season", /switch to in-season now/.test(sv));
+  t("Phase 1 Settings offers switch to in-season", /switch to in-season now/i.test(sv));
+  t("spec14 §5.3: Me keeps rare tools in Advanced and recovery in a sheet", /<details class="me-adv"><summary>Advanced<\/summary>/.test(sv) && sv.indexOf("me-adv") < sv.indexOf("Program position") && /data-act="recov"/.test(sv) && !/RPE|RIR|65 kg/.test(V.recoverySheet()));
 
   /* ---- Player v2: one-button flow (spec 05 §3.6) ---- */
   fresh({ started: true });
