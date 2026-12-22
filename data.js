@@ -332,7 +332,7 @@ const DATA = {
         { o: "2R", g: "B", ss: false, mv: "rebound", vr: "std", sp: { sheet: 4, col: 0, row: 1 }, s: 2, t: "4", u: "reps", r: 60, c: 4, l: "BW", tp: "30 cm · rebound", q: "Land, sink a little, drive straight up hard.", cat: "plyo", ql: "bounce", mp: [2, 5], lc: "FULL", foot: "2", pf: { youth: { off: true } } },
         { o: "2S", g: "B", ss: false, mv: "pogo", vr: "one", sp: { sheet: 2, col: 1, row: 0 }, s: 2, t: "8", u: "reps", per: "leg", r: 45, c: 16, sl: 16, l: "BW", tp: "Reactive", q: "Stiff ankle, bounce tall. Stop if heel hurts.", md: "Instead of two feet, hop on one foot.", cat: "plyo", ql: "bounce", mp: [5, 6], lc: "MOD", foot: "1", pf: { adult: { t: "6", c: 12, sl: 12 } } },
         { o: "3R", g: "C", ss: true, mv: "slsquat", vr: "split", sp: { sheet: 1, col: 2, row: 0 }, s: 2, t: "6", u: "reps", per: "leg", r: 0, c: 0, l: "10-14", tp: "3-1-1-0", q: "Torso tall, sink deep, drive through front foot.", cat: "squat", ql: "engine", mp: [3, 4], lc: "MOD" },
-        { o: "4H", g: "C", ss: true, mv: "calf", vr: "ecc", sp: { sheet: 1, col: 0, row: 2 }, s: 2, t: "6", u: "reps", per: "leg", r: 60, c: 0, l: "BW", tp: "2-up/3s-dn", q: "Up on 2 feet, lower on 1 over 3s.", cat: "iso", ql: "absorb", lc: "MOD", iso: "calf_hold", pf: { adult: { l: "6-12", gate: null } } },
+        { o: "4H", g: "C", ss: true, mv: "calf", vr: "ecc", sp: { sheet: 1, col: 0, row: 2 }, s: 2, t: "6", u: "reps", per: "leg", r: 60, c: 0, l: "BW", tp: "2-up/3s-dn", q: "Up on 2 feet, lower on 1 over 3s.", cat: "iso", ql: "absorb", lc: "MOD", iso: "calf_hold", pf: { adult: { l: "6-12" } } },
         { o: "5W", g: "D", ss: true, mv: "wallsit", vr: "one", sp: { sheet: 1, col: 1, row: 1 }, s: 2, t: "30", u: "sec", per: "leg", r: 0, c: 0, l: "BW", tp: "Iso", q: "Thigh level, hips square, one foot up.", md: "Instead of two legs, hold the wall sit on one leg.", cat: "iso", ql: "absorb", mp: [4], lc: "ISO" },
         { o: "5P", g: "D", ss: true, mv: "trunk", vr: "pallof", sp: { sheet: 2, col: 2, row: 2 }, s: 2, t: "30", u: "sec", per: "side", r: 30, c: 0, l: "Band (Mod)", tp: "Iso", q: "Press out, resist the twist, stay square.", cat: "core", ql: "core", lc: "ISO" },
       ],
@@ -403,7 +403,7 @@ const DATA = {
         { o: "2R", g: "B", ss: false, mv: "rebound", vr: "std", sp: { sheet: 4, col: 0, row: 1 }, s: 2, t: "4", u: "reps", r: 60, c: 4, l: "BW", tp: "20 cm · rebound", q: "Land, sink a little, drive straight up hard.", cat: "plyo", ql: "bounce", mp: [2, 5], lc: "FULL", foot: "2", pf: { adult: { t: "5", c: 5, tp: "30 cm · rebound", md: "Instead of a 20 cm box, rebound off 30 cm." } } },
         { o: "2S", g: "B", ss: false, mv: "pogo", vr: "one", sp: { sheet: 2, col: 1, row: 0 }, s: 2, t: "8", u: "reps", per: "leg", r: 45, c: 16, sl: 16, l: "BW", tp: "Reactive", q: "Stiff ankle, bounce tall. Stop if heel hurts.", md: "Instead of two feet, hop on one foot.", cat: "plyo", ql: "bounce", mp: [5, 6], lc: "MOD", foot: "1", pf: { adult: { t: "6", c: 12, sl: 12 } } },
         { o: "3R", g: "C", ss: true, mv: "slsquat", vr: "split", sp: { sheet: 1, col: 2, row: 0 }, s: 2, t: "6", u: "reps", per: "leg", r: 0, c: 0, l: "10-14", tp: "3-1-1-0", q: "Torso tall, sink deep, drive through front foot.", cat: "squat", ql: "engine", mp: [3, 4], lc: "MOD" },
-        { o: "4H", g: "C", ss: true, mv: "calf", vr: "ecc", sp: { sheet: 1, col: 0, row: 2 }, s: 2, t: "6", u: "reps", per: "leg", r: 60, c: 0, l: "0-4", tp: "2-up/3s-dn", q: "Up on 2 feet, lower on 1 over 3s.", cat: "iso", ql: "absorb", lc: "MOD", gate: { youth: { maxKg: 4, needNoHeelPain: true } }, iso: "calf_hold", pf: { adult: { l: "6-12", gate: null } } },
+        { o: "4H", g: "C", ss: true, mv: "calf", vr: "ecc", sp: { sheet: 1, col: 0, row: 2 }, s: 2, t: "6", u: "reps", per: "leg", r: 60, c: 0, l: "0-4", tp: "2-up/3s-dn", q: "Up on 2 feet, lower on 1 over 3s.", cat: "iso", ql: "absorb", lc: "MOD", iso: "calf_hold", pf: { adult: { l: "6-12" } } },
         { o: "5W", g: "D", ss: true, mv: "wallsit", vr: "one", sp: { sheet: 1, col: 1, row: 1 }, s: 2, t: "30", u: "sec", per: "leg", r: 0, c: 0, l: "BW", tp: "Iso", q: "Thigh level, hips square, one foot up.", md: "Instead of two legs, hold the wall sit on one leg.", cat: "iso", ql: "absorb", mp: [4], lc: "ISO" },
         { o: "5P", g: "D", ss: true, mv: "trunk", vr: "pallof", sp: { sheet: 2, col: 2, row: 2 }, s: 2, t: "30", u: "sec", per: "side", r: 30, c: 0, l: "Band (Mod)", tp: "Iso", q: "Press out, resist the twist, stay square.", cat: "core", ql: "core", lc: "ISO" },
       ],
@@ -474,7 +474,7 @@ const DATA = {
         { o: "2R", g: "B", ss: false, mv: "rebound", vr: "std", sp: { sheet: 4, col: 0, row: 1 }, s: 2, t: "4", u: "reps", r: 60, c: 4, l: "BW", tp: "20 cm · rebound", q: "Land, sink a little, drive straight up hard.", cat: "plyo", ql: "bounce", mp: [2, 5], lc: "FULL", foot: "2", pf: { adult: { tp: "30 cm · rebound", md: "Instead of a 20 cm box, rebound off 30 cm." } } },
         { o: "2S", g: "B", ss: false, mv: "pogo", vr: "one", sp: { sheet: 2, col: 1, row: 0 }, s: 2, t: "8", u: "reps", per: "leg", r: 45, c: 16, sl: 16, l: "BW", tp: "Reactive", q: "Stiff ankle, bounce tall. Stop if heel hurts.", md: "Instead of two feet, hop on one foot.", cat: "plyo", ql: "bounce", mp: [5, 6], lc: "MOD", foot: "1", pf: { adult: { t: "6", c: 12, sl: 12 } } },
         { o: "3R", g: "C", ss: true, mv: "slsquat", vr: "split", sp: { sheet: 1, col: 2, row: 0 }, s: 2, t: "6", u: "reps", per: "leg", r: 0, c: 0, l: "10-14", tp: "3-1-1-0", q: "Torso tall, sink deep, drive through front foot.", cat: "squat", ql: "engine", mp: [3, 4], lc: "MOD" },
-        { o: "4H", g: "C", ss: true, mv: "calf", vr: "ecc", sp: { sheet: 1, col: 0, row: 2 }, s: 2, t: "6", u: "reps", per: "leg", r: 60, c: 0, l: "0-4", tp: "2-up/3s-dn", q: "Up on 2 feet, lower on 1 over 3s.", cat: "iso", ql: "absorb", lc: "MOD", gate: { youth: { maxKg: 4, needNoHeelPain: true } }, iso: "calf_hold", pf: { adult: { l: "6-12", gate: null } } },
+        { o: "4H", g: "C", ss: true, mv: "calf", vr: "ecc", sp: { sheet: 1, col: 0, row: 2 }, s: 2, t: "6", u: "reps", per: "leg", r: 60, c: 0, l: "0-4", tp: "2-up/3s-dn", q: "Up on 2 feet, lower on 1 over 3s.", cat: "iso", ql: "absorb", lc: "MOD", iso: "calf_hold", pf: { adult: { l: "6-12" } } },
         { o: "5W", g: "D", ss: true, mv: "wallsit", vr: "one", sp: { sheet: 1, col: 1, row: 1 }, s: 2, t: "30", u: "sec", per: "leg", r: 0, c: 0, l: "BW", tp: "Iso", q: "Thigh level, hips square, one foot up.", md: "Instead of two legs, hold the wall sit on one leg.", cat: "iso", ql: "absorb", mp: [4], lc: "ISO" },
         { o: "5P", g: "D", ss: true, mv: "trunk", vr: "pallof", sp: { sheet: 2, col: 2, row: 2 }, s: 2, t: "30", u: "sec", per: "side", r: 30, c: 0, l: "Band (Mod)", tp: "Iso", q: "Press out, resist the twist, stay square.", cat: "core", ql: "core", lc: "ISO" },
       ],
@@ -545,7 +545,7 @@ const DATA = {
         { o: "2R", g: "B", ss: false, mv: "rebound", vr: "std", sp: { sheet: 4, col: 0, row: 1 }, s: 1, t: "4", u: "reps", r: 60, c: 4, l: "BW", tp: "20 cm · rebound", q: "Land, sink a little, drive straight up hard.", cat: "plyo", ql: "bounce", mp: [2, 5], lc: "FULL", foot: "2", pf: { adult: { tp: "30 cm · rebound", md: "Instead of a 20 cm box, rebound off 30 cm." } } },
         { o: "2S", g: "B", ss: false, mv: "pogo", vr: "one", sp: { sheet: 2, col: 1, row: 0 }, s: 2, t: "8", u: "reps", per: "leg", r: 45, c: 16, sl: 16, l: "BW", tp: "Reactive", q: "Stiff ankle, bounce tall. Stop if heel hurts.", md: "Instead of two feet, hop on one foot.", cat: "plyo", ql: "bounce", mp: [5, 6], lc: "MOD", foot: "1", pf: { adult: { t: "6", c: 12, sl: 12 } } },
         { o: "3R", g: "C", ss: true, mv: "slsquat", vr: "split", sp: { sheet: 1, col: 2, row: 0 }, s: 2, t: "6", u: "reps", per: "leg", r: 0, c: 0, l: "10-14", tp: "3-1-1-0", q: "Torso tall, sink deep, drive through front foot.", cat: "squat", ql: "engine", mp: [3, 4], lc: "MOD" },
-        { o: "4H", g: "C", ss: true, mv: "calf", vr: "ecc", sp: { sheet: 1, col: 0, row: 2 }, s: 2, t: "6", u: "reps", per: "leg", r: 60, c: 0, l: "0-4", tp: "2-up/3s-dn", q: "Up on 2 feet, lower on 1 over 3s.", cat: "iso", ql: "absorb", lc: "MOD", gate: { youth: { maxKg: 4, needNoHeelPain: true } }, iso: "calf_hold", pf: { adult: { l: "6-12", gate: null } } },
+        { o: "4H", g: "C", ss: true, mv: "calf", vr: "ecc", sp: { sheet: 1, col: 0, row: 2 }, s: 2, t: "6", u: "reps", per: "leg", r: 60, c: 0, l: "0-4", tp: "2-up/3s-dn", q: "Up on 2 feet, lower on 1 over 3s.", cat: "iso", ql: "absorb", lc: "MOD", iso: "calf_hold", pf: { adult: { l: "6-12" } } },
         { o: "5W", g: "D", ss: true, mv: "wallsit", vr: "one", sp: { sheet: 1, col: 1, row: 1 }, s: 2, t: "30", u: "sec", per: "leg", r: 0, c: 0, l: "BW", tp: "Iso", q: "Thigh level, hips square, one foot up.", md: "Instead of two legs, hold the wall sit on one leg.", cat: "iso", ql: "absorb", mp: [4], lc: "ISO" },
         { o: "5P", g: "D", ss: true, mv: "trunk", vr: "pallof", sp: { sheet: 2, col: 2, row: 2 }, s: 2, t: "30", u: "sec", per: "side", r: 30, c: 0, l: "Band (Mod)", tp: "Iso", q: "Press out, resist the twist, stay square.", cat: "core", ql: "core", lc: "ISO" },
       ],
@@ -652,10 +652,6 @@ const DATA = {
     { p: "Phase 1", d: "Sun", ty: "Rest", ref: "None", m: 0, n: "Weekend recovery; zero basketball" },
   ],
   guardrails: [
-    { c: "Pain", t: "0-2 / 10 pain scale", l: "Green", a: "Safe to proceed if discomfort resolves within 24 hours." },
-    { c: "Pain", t: "3-4 / 10 pain scale", l: "Amber", a: "Cut plyometric foot contacts by 50%; add extra 45s isometric Wall Sit / Calf holds." },
-    { c: "Pain", t: ">= 5 / 10 pain or Visible Limp", l: "Red", a: "Immediate stop on all jumping, sprinting, and deep knee flexion until cleared by a sports physiotherapist." },
-    { c: "Growth", t: ">= 0.5 cm standing height growth in 30 days (measure monthly)", l: "Amber", a: "Reduce plyometric contacts by 35% for 2-3 weeks while coordination recalibrates." },
     { c: "Recovery", t: "Daily protein intake (65 kg BW, 4.5h/wk basketball)", l: "Target", a: "Aim for 90-105 g protein daily (~1.4-1.6 g/kg)." },
     { c: "Recovery", t: "Nightly sleep duration", l: "Target", a: "Aim for 8.5-9.5 hours of sleep per night." },
     { c: "Recovery", t: "Strength set effort & load progression (RPE)", l: "Target", a: "Keep strength sets at RPE 6.5-7.5 / 10 (2-3 RIR, zero failure/spine rounding); master top of rep range across all sets before adding 2-4 kg." },
@@ -974,7 +970,7 @@ const DATA_BASIC = {
         { o: "2R", g: "B", ss: false, mv: "rebound", vr: "std", sp: { sheet: 4, col: 0, row: 1 }, s: 2, t: "4", u: "reps", r: 60, c: 4, l: "BW", tp: "30 cm · rebound", q: "Land, sink a little, drive straight up hard.", cat: "plyo", ql: "bounce", mp: [2, 5], lc: "FULL", foot: "2", pf: { youth: { off: true } } },
         { o: "2S", g: "B", ss: false, mv: "pogo", vr: "one", sp: { sheet: 2, col: 1, row: 0 }, s: 2, t: "8", u: "reps", per: "leg", r: 45, c: 16, sl: 16, l: "BW", tp: "Reactive", q: "Stiff ankle, bounce tall. Stop if heel hurts.", md: "Instead of two feet, hop on one foot.", cat: "plyo", ql: "bounce", mp: [5, 6], lc: "MOD", foot: "1", pf: { adult: { t: "6", c: 12, sl: 12 } } },
         { o: "3R", g: "C", ss: true, mv: "slsquat", vr: "split", sp: { sheet: 1, col: 2, row: 0 }, s: 2, t: "6", u: "reps", per: "leg", r: 0, c: 0, l: "6-10", tp: "3-1-1-0", q: "Torso tall, sink deep, drive through front foot.", cat: "squat", ql: "engine", mp: [3, 4], lc: "MOD" },
-        { o: "4H", g: "C", ss: true, mv: "calf", vr: "ecc", sp: { sheet: 1, col: 0, row: 2 }, s: 2, t: "6", u: "reps", per: "leg", r: 60, c: 0, l: "BW", tp: "2-up/3s-dn", q: "Up on 2 feet, lower on 1 over 3s.", cat: "iso", ql: "absorb", lc: "MOD", iso: "calf_hold", pf: { adult: { l: "6-12", gate: null } } },
+        { o: "4H", g: "C", ss: true, mv: "calf", vr: "ecc", sp: { sheet: 1, col: 0, row: 2 }, s: 2, t: "6", u: "reps", per: "leg", r: 60, c: 0, l: "BW", tp: "2-up/3s-dn", q: "Up on 2 feet, lower on 1 over 3s.", cat: "iso", ql: "absorb", lc: "MOD", iso: "calf_hold", pf: { adult: { l: "6-12" } } },
         { o: "5W", g: "D", ss: true, mv: "wallsit", vr: "one", sp: { sheet: 1, col: 1, row: 1 }, s: 2, t: "30", u: "sec", per: "leg", r: 0, c: 0, l: "BW", tp: "Iso", q: "Thigh level, hips square, one foot up.", md: "Instead of two legs, hold the wall sit on one leg.", cat: "iso", ql: "absorb", mp: [4], lc: "ISO" },
         { o: "5P", g: "D", ss: true, mv: "trunk", vr: "pallof", sp: { sheet: 2, col: 2, row: 2 }, s: 2, t: "30", u: "sec", per: "side", r: 30, c: 0, l: "Band (Mod)", tp: "Iso", q: "Press out, resist the twist, stay square.", cat: "core", ql: "core", lc: "ISO" },
       ],
@@ -1045,7 +1041,7 @@ const DATA_BASIC = {
         { o: "2R", g: "B", ss: false, mv: "rebound", vr: "std", sp: { sheet: 4, col: 0, row: 1 }, s: 2, t: "4", u: "reps", r: 60, c: 4, l: "BW", tp: "20 cm · rebound", q: "Land, sink a little, drive straight up hard.", cat: "plyo", ql: "bounce", mp: [2, 5], lc: "FULL", foot: "2", pf: { adult: { t: "5", c: 5, tp: "30 cm · rebound", md: "Instead of a 20 cm box, rebound off 30 cm." } } },
         { o: "2S", g: "B", ss: false, mv: "pogo", vr: "one", sp: { sheet: 2, col: 1, row: 0 }, s: 2, t: "8", u: "reps", per: "leg", r: 45, c: 16, sl: 16, l: "BW", tp: "Reactive", q: "Stiff ankle, bounce tall. Stop if heel hurts.", md: "Instead of two feet, hop on one foot.", cat: "plyo", ql: "bounce", mp: [5, 6], lc: "MOD", foot: "1", pf: { adult: { t: "6", c: 12, sl: 12 } } },
         { o: "3R", g: "C", ss: true, mv: "slsquat", vr: "split", sp: { sheet: 1, col: 2, row: 0 }, s: 2, t: "6", u: "reps", per: "leg", r: 0, c: 0, l: "6-10", tp: "3-1-1-0", q: "Torso tall, sink deep, drive through front foot.", cat: "squat", ql: "engine", mp: [3, 4], lc: "MOD" },
-        { o: "4H", g: "C", ss: true, mv: "calf", vr: "ecc", sp: { sheet: 1, col: 0, row: 2 }, s: 2, t: "6", u: "reps", per: "leg", r: 60, c: 0, l: "0-4", tp: "2-up/3s-dn", q: "Up on 2 feet, lower on 1 over 3s.", cat: "iso", ql: "absorb", lc: "MOD", gate: { youth: { maxKg: 4, needNoHeelPain: true } }, iso: "calf_hold", pf: { adult: { l: "6-12", gate: null } } },
+        { o: "4H", g: "C", ss: true, mv: "calf", vr: "ecc", sp: { sheet: 1, col: 0, row: 2 }, s: 2, t: "6", u: "reps", per: "leg", r: 60, c: 0, l: "0-4", tp: "2-up/3s-dn", q: "Up on 2 feet, lower on 1 over 3s.", cat: "iso", ql: "absorb", lc: "MOD", iso: "calf_hold", pf: { adult: { l: "6-12" } } },
         { o: "5W", g: "D", ss: true, mv: "wallsit", vr: "one", sp: { sheet: 1, col: 1, row: 1 }, s: 2, t: "30", u: "sec", per: "leg", r: 0, c: 0, l: "BW", tp: "Iso", q: "Thigh level, hips square, one foot up.", md: "Instead of two legs, hold the wall sit on one leg.", cat: "iso", ql: "absorb", mp: [4], lc: "ISO" },
         { o: "5P", g: "D", ss: true, mv: "trunk", vr: "pallof", sp: { sheet: 2, col: 2, row: 2 }, s: 2, t: "30", u: "sec", per: "side", r: 30, c: 0, l: "Band (Mod)", tp: "Iso", q: "Press out, resist the twist, stay square.", cat: "core", ql: "core", lc: "ISO" },
       ],
@@ -1116,7 +1112,7 @@ const DATA_BASIC = {
         { o: "2R", g: "B", ss: false, mv: "rebound", vr: "std", sp: { sheet: 4, col: 0, row: 1 }, s: 2, t: "4", u: "reps", r: 60, c: 4, l: "BW", tp: "20 cm · rebound", q: "Land, sink a little, drive straight up hard.", cat: "plyo", ql: "bounce", mp: [2, 5], lc: "FULL", foot: "2", pf: { adult: { tp: "30 cm · rebound", md: "Instead of a 20 cm box, rebound off 30 cm." } } },
         { o: "2S", g: "B", ss: false, mv: "pogo", vr: "one", sp: { sheet: 2, col: 1, row: 0 }, s: 2, t: "8", u: "reps", per: "leg", r: 45, c: 16, sl: 16, l: "BW", tp: "Reactive", q: "Stiff ankle, bounce tall. Stop if heel hurts.", md: "Instead of two feet, hop on one foot.", cat: "plyo", ql: "bounce", mp: [5, 6], lc: "MOD", foot: "1", pf: { adult: { t: "6", c: 12, sl: 12 } } },
         { o: "3R", g: "C", ss: true, mv: "slsquat", vr: "split", sp: { sheet: 1, col: 2, row: 0 }, s: 2, t: "6", u: "reps", per: "leg", r: 0, c: 0, l: "6-10", tp: "3-1-1-0", q: "Torso tall, sink deep, drive through front foot.", cat: "squat", ql: "engine", mp: [3, 4], lc: "MOD" },
-        { o: "4H", g: "C", ss: true, mv: "calf", vr: "ecc", sp: { sheet: 1, col: 0, row: 2 }, s: 2, t: "6", u: "reps", per: "leg", r: 60, c: 0, l: "0-4", tp: "2-up/3s-dn", q: "Up on 2 feet, lower on 1 over 3s.", cat: "iso", ql: "absorb", lc: "MOD", gate: { youth: { maxKg: 4, needNoHeelPain: true } }, iso: "calf_hold", pf: { adult: { l: "6-12", gate: null } } },
+        { o: "4H", g: "C", ss: true, mv: "calf", vr: "ecc", sp: { sheet: 1, col: 0, row: 2 }, s: 2, t: "6", u: "reps", per: "leg", r: 60, c: 0, l: "0-4", tp: "2-up/3s-dn", q: "Up on 2 feet, lower on 1 over 3s.", cat: "iso", ql: "absorb", lc: "MOD", iso: "calf_hold", pf: { adult: { l: "6-12" } } },
         { o: "5W", g: "D", ss: true, mv: "wallsit", vr: "one", sp: { sheet: 1, col: 1, row: 1 }, s: 2, t: "30", u: "sec", per: "leg", r: 0, c: 0, l: "BW", tp: "Iso", q: "Thigh level, hips square, one foot up.", md: "Instead of two legs, hold the wall sit on one leg.", cat: "iso", ql: "absorb", mp: [4], lc: "ISO" },
         { o: "5P", g: "D", ss: true, mv: "trunk", vr: "pallof", sp: { sheet: 2, col: 2, row: 2 }, s: 2, t: "30", u: "sec", per: "side", r: 30, c: 0, l: "Band (Mod)", tp: "Iso", q: "Press out, resist the twist, stay square.", cat: "core", ql: "core", lc: "ISO" },
       ],
@@ -1187,7 +1183,7 @@ const DATA_BASIC = {
         { o: "2R", g: "B", ss: false, mv: "rebound", vr: "std", sp: { sheet: 4, col: 0, row: 1 }, s: 1, t: "4", u: "reps", r: 60, c: 4, l: "BW", tp: "20 cm · rebound", q: "Land, sink a little, drive straight up hard.", cat: "plyo", ql: "bounce", mp: [2, 5], lc: "FULL", foot: "2", pf: { adult: { tp: "30 cm · rebound", md: "Instead of a 20 cm box, rebound off 30 cm." } } },
         { o: "2S", g: "B", ss: false, mv: "pogo", vr: "one", sp: { sheet: 2, col: 1, row: 0 }, s: 2, t: "8", u: "reps", per: "leg", r: 45, c: 16, sl: 16, l: "BW", tp: "Reactive", q: "Stiff ankle, bounce tall. Stop if heel hurts.", md: "Instead of two feet, hop on one foot.", cat: "plyo", ql: "bounce", mp: [5, 6], lc: "MOD", foot: "1", pf: { adult: { t: "6", c: 12, sl: 12 } } },
         { o: "3R", g: "C", ss: true, mv: "slsquat", vr: "split", sp: { sheet: 1, col: 2, row: 0 }, s: 2, t: "6", u: "reps", per: "leg", r: 0, c: 0, l: "6-10", tp: "3-1-1-0", q: "Torso tall, sink deep, drive through front foot.", cat: "squat", ql: "engine", mp: [3, 4], lc: "MOD" },
-        { o: "4H", g: "C", ss: true, mv: "calf", vr: "ecc", sp: { sheet: 1, col: 0, row: 2 }, s: 2, t: "6", u: "reps", per: "leg", r: 60, c: 0, l: "0-4", tp: "2-up/3s-dn", q: "Up on 2 feet, lower on 1 over 3s.", cat: "iso", ql: "absorb", lc: "MOD", gate: { youth: { maxKg: 4, needNoHeelPain: true } }, iso: "calf_hold", pf: { adult: { l: "6-12", gate: null } } },
+        { o: "4H", g: "C", ss: true, mv: "calf", vr: "ecc", sp: { sheet: 1, col: 0, row: 2 }, s: 2, t: "6", u: "reps", per: "leg", r: 60, c: 0, l: "0-4", tp: "2-up/3s-dn", q: "Up on 2 feet, lower on 1 over 3s.", cat: "iso", ql: "absorb", lc: "MOD", iso: "calf_hold", pf: { adult: { l: "6-12" } } },
         { o: "5W", g: "D", ss: true, mv: "wallsit", vr: "one", sp: { sheet: 1, col: 1, row: 1 }, s: 2, t: "30", u: "sec", per: "leg", r: 0, c: 0, l: "BW", tp: "Iso", q: "Thigh level, hips square, one foot up.", md: "Instead of two legs, hold the wall sit on one leg.", cat: "iso", ql: "absorb", mp: [4], lc: "ISO" },
         { o: "5P", g: "D", ss: true, mv: "trunk", vr: "pallof", sp: { sheet: 2, col: 2, row: 2 }, s: 2, t: "30", u: "sec", per: "side", r: 30, c: 0, l: "Band (Mod)", tp: "Iso", q: "Press out, resist the twist, stay square.", cat: "core", ql: "core", lc: "ISO" },
       ],
@@ -1294,10 +1290,6 @@ const DATA_BASIC = {
     { p: "Phase 1", d: "Sun", ty: "Rest", ref: "None", m: 0, n: "Weekend recovery; zero basketball" },
   ],
   guardrails: [
-    { c: "Pain", t: "0-2 / 10 pain scale", l: "Green", a: "Safe to proceed if discomfort resolves within 24 hours." },
-    { c: "Pain", t: "3-4 / 10 pain scale", l: "Amber", a: "Cut plyometric foot contacts by 50%; add extra 45s isometric Wall Sit / Calf holds." },
-    { c: "Pain", t: ">= 5 / 10 pain or Visible Limp", l: "Red", a: "Immediate stop on all jumping, sprinting, and deep knee flexion until cleared by a sports physiotherapist." },
-    { c: "Growth", t: ">= 0.5 cm standing height growth in 30 days (measure monthly)", l: "Amber", a: "Reduce plyometric contacts by 35% for 2-3 weeks while coordination recalibrates." },
     { c: "Recovery", t: "Daily protein intake (65 kg BW, 4.5h/wk basketball)", l: "Target", a: "Aim for 90-105 g protein daily (~1.4-1.6 g/kg)." },
     { c: "Recovery", t: "Nightly sleep duration", l: "Target", a: "Aim for 8.5-9.5 hours of sleep per night." },
     { c: "Recovery", t: "Strength set effort & load progression (RPE)", l: "Target", a: "Keep strength sets at RPE 6.5-7.5 / 10 (2-3 RIR, zero failure/spine rounding); master top of rep range across all sets before adding 2-4 kg." },
@@ -1320,7 +1312,6 @@ const STAGE_HOW = [
 
 /* Max Touch copy (spec 03 §4.2, §6.5.4). The max version itself is data: ex.max + ex.mx. */
 const MAXJ = {
-  earn: "Earn the max: one more clean Approach Jump session.",
   aim: "Aim 2–5 cm above your best",
   none: "Aim: rim, backboard or a wall mark just out of reach",
   q: "Rest 2 min between touches. Land soft on 2 feet.",
@@ -1336,7 +1327,7 @@ const TEMPO = {
 /* Scaled variants for the scheduling engine (spec 02 §6.10 D). An exercise's `pre` / `iso` field names
    an entry here; when the day's allowance is below the exercise's `lc`, effEx() merges the entry over
    the move (pre if allowance >= PRIMER, else iso). No variant = the move is skipped that day.
-   c > 0 keeps the pain gate. Each variant's lc must sit below the lc of every move that uses it. */
+   Sessions run in full on any day since spec 15: these only show older logs as they ran. Each variant's lc must sit below the lc of every move that uses it. */
 const PRE_MAP = {
   aj_primer: { s: 1, t: "3", u: "reps", c: 3, tp: "~70% effort", q: "Jog in, plant ahead, easy jump. Land soft.", md: "Instead of the full set, jog in and jump easy, about 70%.", lc: "PRIMER", spd: false, gate: null, max: false, touch: false, test: false },
   aj_submax: { s: 2, t: "3", u: "reps", c: 3, tp: "~80% effort", q: "Plant ahead, sink, smooth 80% jump. Land soft.", md: "Instead of a hard drive, a smooth jump at about 80%.", lc: "MOD", gate: null, max: false, touch: false },
@@ -1377,8 +1368,6 @@ const HOLDS = {
   ],
   eq: "Wall · Step",
 };
-/* Day allowance labels for the engine (why text + version name). */
-const ALLOW_TXT = { NONE: "Game day", ISO: "Holds", PRIMER: "Primer", MOD: "Moderate", FULL: "Full" };
 /* Athlete-facing qualities (CLAUDE.md §2, spec 05 §2.4): name + one-line on-court meaning. Order = display order. */
 const QUAL = {
   absorb: { n: "Landing", court: "Land, stop and plant hard without pain" },
@@ -1388,14 +1377,14 @@ const QUAL = {
 };
 /* Program Map week copy (spec 05 §3.3–3.4), from the week tables in spec 02 §4.2–4.3 and spec 03 §4.2–4.3. */
 const WEEKS = {
-  1: { goal: "Jump from a walk-in, plant ahead and land quiet", changes: "Walk-in approach jumps at ~70%, landing stuck 2 s. Baseline jump test.", court: "A take-off you can control, every time", lock: "" , unlock: { t: "Unlock jog-in speed", s: "One clean workout: every plant ahead, landing quiet, no pain." } },
-  2: { goal: "Brake from a jog, second leg blocks", changes: "Jog-in plants, 2-step approach jumps at ~75%. Small load step if reps were clean.", court: "Stop on a dime when you jump-stop", lock: "Stage 2 · earned by a clean session" , unlock: { t: "Unlock the 3-step approach", s: "One clean workout from a jog: plant ahead, second leg blocks." } },
-  3: { goal: "Controlled 3-step approach, ball in hand", changes: "3-step approach at ~80%, first jumps with the ball.", court: "Gather the ball and rise without losing it", lock: "Stage 3 · earned by a clean session" , unlock: { t: "Get ready for your retest", s: "Clean 3-step reps with the ball in your hands, landing quiet." } },
-  4: { goal: "Crisp reps, less volume, then retest", changes: "Volume down ~25%, speed held. Retest on the full day.", court: "See the centimetres you have gained", lock: "Retest · needs Green pain + no growth deload" , unlock: { t: "Retest your jump", s: "Needs Green pain and no growth deload on test day." } },
-  5: { goal: "Take off from one foot like a layup", changes: "1-foot approach jumps join the 2-foot ones. Approach Jump now drives up hard instead of sticking.", court: "Stronger layups off either foot", lock: "Stage 4 · earned by a clean session" , unlock: { t: "Unlock game-pace speed", s: "One clean workout with clean one-foot and two-foot take-offs." } },
-  6: { goal: "Faster approach, rebound off the box", changes: "Rebound jumps from a low box, approach jumps at ~85%.", court: "Quicker second jumps for rebounds", lock: "" , unlock: { t: "Unlock the full approach", s: "One clean workout at game pace. The full approach opens Max Touch." } },
-  7: { goal: "First max rim touches, every one logged", changes: "Max Touch 2×3 on a full day, if earned. Otherwise sub-max at 85%.", court: "Your best touch, measured", lock: "Max Touch · needs Stage 5 + Green pain + no growth deload" , unlock: { t: "First max rim touches", s: "Needs the full approach, Green pain, no growth deload and a full day." } },
-  8: { goal: "Peak, then retest", changes: "Volume down ~30%, one max set, then the Week 8 retest.", court: "Fresh legs and a new best", lock: "Retest · needs Green pain + no growth deload" , unlock: { t: "Peak and retest", s: "Needs Green pain and no growth deload on test day." } },
+  1: { goal: "Jump from a walk-in, plant ahead and land quiet", changes: "Walk-in approach jumps at ~70%, landing stuck 2 s. Baseline jump test.", court: "A take-off you can control, every time", next: { t: "Move up to jog-in speed", s: "One clean workout: every plant ahead, landing quiet." } },
+  2: { goal: "Brake from a jog, second leg blocks", changes: "Jog-in plants, 2-step approach jumps at ~75%. Small load step if reps were clean.", court: "Stop on a dime when you jump-stop", next: { t: "Move up to the 3-step approach", s: "One clean workout from a jog: plant ahead, second leg blocks." } },
+  3: { goal: "Controlled 3-step approach, ball in hand", changes: "3-step approach at ~80%, first jumps with the ball.", court: "Gather the ball and rise without losing it", next: { t: "Get ready for your retest", s: "Clean 3-step reps with the ball in your hands, landing quiet." } },
+  4: { goal: "Crisp reps, less volume, then retest", changes: "Volume down ~25%, speed held. Retest on the last day.", court: "See the centimetres you have gained", next: { t: "Retest your jump", s: "Your centimetres against your first test." } },
+  5: { goal: "Take off from one foot like a layup", changes: "1-foot approach jumps join the 2-foot ones. Approach Jump now drives up hard instead of sticking.", court: "Stronger layups off either foot", next: { t: "Move up to game-pace speed", s: "One clean workout with clean one-foot and two-foot take-offs." } },
+  6: { goal: "Faster approach, rebound off the box", changes: "Rebound jumps from a low box, approach jumps at ~85%.", court: "Quicker second jumps for rebounds", next: { t: "Move up to the full approach", s: "One clean workout at game pace. Max rim touches come next." } },
+  7: { goal: "First max rim touches, every one logged", changes: "Max Touch 2×3, once this week.", court: "Your best touch, measured", next: { t: "First max rim touches", s: "Aim for the rim, the backboard or a mark on the wall." } },
+  8: { goal: "Peak, then retest", changes: "Volume down ~30%, one max set, then the Week 8 retest.", court: "Fresh legs and a new best", next: { t: "Peak and retest", s: "Your centimetres against your first test." } },
 };
 
 /* Demo videos (YouTube) + 1-rep guides; MOVES variants name their demo ids (dm) */
@@ -1409,7 +1398,7 @@ const DEMO_MAP = {
     r: "1. Run in at today's stage speed; make the last step long and low. 2. Plant your first foot ahead of your hips, second foot beside it. 3. Sink, then drive up hard through both legs and reach high. 4. Land quiet on two feet, knees over toes.",
     k: "Sink, then drive hard.",
     x: "Don't chop the last step or plant with your feet under your hips.",
-    nx: "A clean session unlocks the next speed stage.",
+    nx: "A clean session moves you up a speed stage.",
   },
   "Approach Jump with Ball": {
     u: "https://youtube.com/shorts/DEUmkK8JXng",
@@ -1589,7 +1578,7 @@ const DEMO_MAP = {
 };
 /* Bodyweight swaps (spec 13 §5.1): BW_MATCH picks an entry by the row's "mv:vr"; the entry overrides
    vr (a different variant of the same movement: own demo) / t / u / c / tp / q / per / cat (load becomes BW,
-   sets and rest are kept). tl = tempo label, r = 1-rep guide. c > 0 keeps the move a jump, so the pain gates still apply. */
+   sets and rest are kept). tl = tempo label, r = 1-rep guide. c > 0 keeps the move a jump. */
 const BW_MAP = {
   squat: {
     vr: "bw",
