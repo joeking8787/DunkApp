@@ -2,7 +2,7 @@
 
 **Status:** Built 23 Dec 2026 on the owner's request ("Create a design, technical spec build and then execute a DunkApp first time opening new user welcome screen with similar flow as the example images"). The decisions in §9 are Claude's calls; the owner reviews them in the pull request.
 **Amends:** spec 14 §5.9 (setup sheet becomes a full screen), spec 02 §6.10 D25 (weekly games and practices can also be set at first open), spec 10 §6 (one new Today state), spec 05 §6 (two hero images).
-**Amended by:** spec 18 (Welcome image is the owner's artwork).
+**Amended by:** spec 18 (Welcome and Setup images are the owner's artwork; `hero_setup.jpg` and `tools/hero-art.py` are retired).
 **Reference:** three screenshots of the owner's "Next Play" app: Welcome → Parent Setup → Today. This spec takes the flow and the structure, not the look: Dunk Plan stays black and gold (spec 05).
 
 ## 1. Why

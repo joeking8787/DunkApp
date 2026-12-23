@@ -108,12 +108,13 @@ async function todayChecks(browser, profile, track) {
   await patch(page, { done: { [want.sid]: MON } });
   const rest = await page.locator("#main").innerText();
   check(tag + " rest: REST DAY + NEXT WORKOUT", /REST DAY/.test(rest) && /NEXT WORKOUT/.test(rest), rest.slice(0, 200));
-  check(tag + " rest: hero banner (spec 18)", await banner(page, "hero_today"));
+  check(tag + " rest: its own hero banner (spec 18)", await banner(page, "hero_rest"));
   check(tag + " rest: no scroll, one .cta", (await noScroll(page)) && (await ctaCount(page)) === 1);
   // game day
   await patch(page, { done: {}, settings: Object.assign(await page.evaluate(() => window.__dunk.getState().settings), { gameDates: [MON] }) });
   const game = await page.locator("#main").innerText();
   check(tag + " game: GAME DAY", /GAME DAY/.test(game), game.slice(0, 200));
+  check(tag + " game: hero banner (spec 18)", await banner(page, "hero_today"));
   check(tag + " game: no scroll", await noScroll(page));
   await page.click(".cta");
   check(tag + " game: START IT TODAY opens the Player", (await page.evaluate(() => window.__dunk.ui.view)) === "player");
@@ -571,8 +572,14 @@ async function offlineChecks(browser) {
   check("offline: Today banner (spec 18)", await banner(page, "hero_today"));
   await page.click('#dock [data-v="program"]');
   check("offline: Plan banner (spec 18)", await banner(page, "hero_plan"));
+  await page.locator(".pl-wk").first().click();
+  check("offline: Week detail banner (spec 18)", await banner(page, "hero_plan"));
+  await page.click('#dock [data-v="library"]');
+  check("offline: Videos banner (spec 18)", await banner(page, "hero_welcome"));
+  await page.click('#dock [data-v="program"]');
   check("offline: Plan opens", (await page.locator(".pl-active").count()) === 1);
   await page.click('#dock [data-v="settings"]');
+  check("offline: Me banner (spec 18)", await banner(page, "hero_rest"));
   check("offline: Me opens", /^\s*ME\b/.test(await page.locator("#main").innerText()));
   await ctx.close();
 }

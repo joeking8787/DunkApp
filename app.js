@@ -1965,8 +1965,8 @@
   }
   // Hero banner (spec 18): the picture behind a screen's top rows and title. Decorative, so alt is empty.
   const banHTML = (img, cls, inner) => `<header class="ban ${cls}"><img class="ban-art" src="img/${img}.jpg" alt="" decoding="sync">${inner}</header>`;
-  // Every Today page: date row and title on the banner, then the ribbon, then the rest.
-  const todayPage = (top, hero, rib, body) => banHTML("hero_today", "ban-td", top + `<div class="td-hero">${hero}</div>`) + rib + body;
+  // Every Today page: date row and title on the banner, then the ribbon, then the rest. img: a rest day has its own picture.
+  const todayPage = (top, hero, rib, body, img) => banHTML(img || "hero_today", "ban-td", top + `<div class="td-hero">${hero}</div>`) + rib + body;
   // The workout card: title, minutes, gear chips, movement groups, one button (spec 10 §6.1).
   // mode (spec 11 §5): "today" (default) · "done" (past stop) · "plan" (future or out-of-order stop).
   // top, rib: the date row and the ribbon, placed around the title (spec 18 §3.2).
@@ -2108,7 +2108,7 @@
       rib = ribbonHTML(it || curItems()[0]),
       wrap = (h) => `<div class="td">${h}</div>`,
       work = (sid, def, note, links, back, mode) => wrap(workoutHTML(sid, def, note, links, back, mode, top, rib)),
-      msg = (eb, h, p, body) => wrap(todayPage(top, `<span class="td-eb">${eb}</span><h1 class="td-title">${h}</h1><p class="td-msg">${p}</p>`, rib, body));
+      msg = (eb, h, p, body, img) => wrap(todayPage(top, `<span class="td-eb">${eb}</span><h1 class="td-title">${h}</h1><p class="td-msg">${p}</p>`, rib, body, img));
     if (st === "weekdone") {
       const btn = S.phase === "Phase 1" && S.week >= 8 ? "START PHASE 2 · IN-SEASON" : "START WEEK " + (S.week + 1);
       return msg("This week", "Week done", "Every workout this week is finished.", `<div class="td-foot"><button data-act="nextweek" class="cta">${btn}</button></div>`);
@@ -2127,7 +2127,7 @@
         pinned = game && it.eff <= t,
         line = game && it.base === t && !pinned ? "Moved to " + wkDay(it.eff) : "Next workout · " + wkDay(it.eff);
       const btn = `<button data-act="begin" data-sid="${it.sid}" class="cta">START IT TODAY</button><div class="links"><button data-act="tab" data-v="program" class="lnk">See my plan</button></div>`;
-      return msg("Today", game ? "Game day" : "Rest day", game ? "Play well! Every workout is still open." : "Nothing planned. Want to train anyway? Go for it.", `${nextCard(it, line)}<div class="td-foot">${btn}</div>`);
+      return msg("Today", game ? "Game day" : "Rest day", game ? "Play well! Every workout is still open." : "Nothing planned. Want to train anyway? Go for it.", `${nextCard(it, line)}<div class="td-foot">${btn}</div>`, game ? "" : "hero_rest");
     }
     const sid = it.sid,
       def = runDef(sid),
@@ -2590,7 +2590,7 @@
     if (tests && !(U && /retest/i.test(U.t))) toward += goal("rise", "<b>Jump test this week</b><br><span>Sets your dunk gap. A check, not a contest.</span>", tests.sid);
     if (maxes && w !== 7) toward += goal("rise", `<b>Max rim touch</b><br><span>${esc(MAXJ.none || "")}</span>`, maxes.sid);
     if (cur) toward += `<div class="pw-goal">${ic("road", 18)}<span><b>Approach speed now</b><br><span>${esc(stageTxt(S.stage.plant))}</span></span></div>`;
-    return `<button data-act="tab" data-v="program" class="pw-back lnk lnk-gold">${ic("back", 16)} Phase 1 · Pre-season</button><div class="pw-head"><span class="pl-eb">${w <= 4 ? "Control" : "Speed"} · Week ${w} of 8</span><h1 class="pw-t">${esc(d0.theme)}</h1><p>${esc(W.goal || "")}</p></div><section class="pl-blk"><div class="pl-blk-h"><b>This week's workouts</b></div>${rows}</section>${toward ? `<section class="pl-blk"><div class="pl-blk-h"><b>What you're working towards</b></div><div class="pw-goals">${toward}</div></section>` : ""}<details class="pw-more"><summary class="pl-sec-h">More about this week</summary><div class="pills mb-3">${qs.map((q) => `<span class="pill">${ic(q, 13)} ${esc(QUAL[q].n)}</span>`).join("")}</div><h3 class="h3">What changes</h3><p class="text-sm text-bone2 mb-3">${esc(W.changes || "")}</p><h3 class="h3">On court</h3><p class="text-sm text-bone2 mb-3">${esc(W.court || "")}</p><button data-act="libwkgo" data-w="${w}" class="lnk lnk-gold">${ic("vid", 14)} Videos for this week</button>${nx ? `<button data-act="planwk" data-w="${w + 1}" class="lnk mt-3">Next week · <b class="text-bone">${esc(nx.def.theme)}</b></button>` : `<p class="text-sm text-ash mt-3">Next · Phase 2 in-season</p>`}</details>`;
+    return `${banHTML("hero_plan", "ban-wk", `<button data-act="tab" data-v="program" class="pw-back lnk lnk-gold">${ic("back", 16)} Phase 1 · Pre-season</button><div class="pw-head"><span class="pl-eb">${w <= 4 ? "Control" : "Speed"} · Week ${w} of 8</span><h1 class="pw-t">${esc(d0.theme)}</h1><p>${esc(W.goal || "")}</p></div>`)}<section class="pl-blk"><div class="pl-blk-h"><b>This week's workouts</b></div>${rows}</section>${toward ? `<section class="pl-blk"><div class="pl-blk-h"><b>What you're working towards</b></div><div class="pw-goals">${toward}</div></section>` : ""}<details class="pw-more"><summary class="pl-sec-h">More about this week</summary><div class="pills mb-3">${qs.map((q) => `<span class="pill">${ic(q, 13)} ${esc(QUAL[q].n)}</span>`).join("")}</div><h3 class="h3">What changes</h3><p class="text-sm text-bone2 mb-3">${esc(W.changes || "")}</p><h3 class="h3">On court</h3><p class="text-sm text-bone2 mb-3">${esc(W.court || "")}</p><button data-act="libwkgo" data-w="${w}" class="lnk lnk-gold">${ic("vid", 14)} Videos for this week</button>${nx ? `<button data-act="planwk" data-w="${w + 1}" class="lnk mt-3">Next week · <b class="text-bone">${esc(nx.def.theme)}</b></button>` : `<p class="text-sm text-ash mt-3">Next · Phase 2 in-season</p>`}</details>`;
   }
   // In-season map (spec 04 §6.4.5): this week and the next 2, game ● / practice ◐ / session ★ per day,
   // a session day opens its workout (spec 15 §4); header = season week · best touch · dunk gap.
@@ -2948,7 +2948,7 @@
     LIB_GROUPS.forEach((g) => L.f[g].forEach((v) => chips.push(`<button data-act="libtog" data-g="${g}" data-v="${esc(v)}" class="lib-on">${esc(libLab(g, v))} ${ic("close", 12)}</button>`)));
     if (L.wk) chips.push(`<button data-act="libwk" class="lib-on">Week ${L.wk} ${ic("close", 12)}</button>`);
     const off = navigator.onLine === false ? `<span class="lib-off">Offline · guides only</span>` : "";
-    return `<h1 class="h1">Video Library</h1><p class="lib-sub"><span id="libN" class="tnum">${libCount()}</span>${off}</p><div class="lib-search">${ic("search", 18)}<input id="libQ" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search drills, muscles, gear" value="${esc(L.q)}" aria-label="Search videos"><button data-act="libqclr" class="lib-x" aria-label="Clear search">${ic("close", 16)}</button></div><div class="lib-chips"><button data-act="libfilters" class="lib-chip">${ic("filter", 14)}Filters${act ? ` (${act})` : ""}</button><button data-act="libmine" class="lib-chip${L.mine ? " lib-chip-on" : ""}" aria-pressed="${L.mine}">In my program</button></div>${chips.length ? `<div class="lib-act">${chips.join("")}<button data-act="libclear" class="lnk">Clear all</button></div>` : ""}<div id="libRes">${libResults()}</div>`;
+    return `${banHTML("hero_welcome", "ban-pl ban-lib", `<h1 class="pl-h1">Video Library</h1>`)}<p class="lib-sub"><span id="libN" class="tnum">${libCount()}</span>${off}</p><div class="lib-search">${ic("search", 18)}<input id="libQ" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search drills, muscles, gear" value="${esc(L.q)}" aria-label="Search videos"><button data-act="libqclr" class="lib-x" aria-label="Clear search">${ic("close", 16)}</button></div><div class="lib-chips"><button data-act="libfilters" class="lib-chip">${ic("filter", 14)}Filters${act ? ` (${act})` : ""}</button><button data-act="libmine" class="lib-chip${L.mine ? " lib-chip-on" : ""}" aria-pressed="${L.mine}">In my program</button></div>${chips.length ? `<div class="lib-act">${chips.join("")}<button data-act="libclear" class="lnk">Clear all</button></div>` : ""}<div id="libRes">${libResults()}</div>`;
   }
   function libFilterSheet() {
     const L = libUi();
@@ -3042,7 +3042,7 @@
     ).join("");
     const sel = "rounded-xl bg-ink border border-trim px-3 font-semibold";
     return (
-      h1("Me") +
+      banHTML("hero_rest", "ban-pl ban-me", `<h1 class="pl-h1">Me</h1>`) +
       profileCard() +
       whoCard() +
       gamesCard() +
@@ -3180,7 +3180,7 @@
           return `<button data-act="welday" data-k="${k}" data-d="${d}" class="wel-day ${on ? "opt-on" : ""}" aria-pressed="${on}">${d}</button>`;
         }).join("")}</div>`;
     return (
-      `<div class="wel">${welHero("hero_setup", 860, true, "About you · 1 min", "Set up your plan", "")}<div class="wel-b">` +
+      `<div class="wel">${welHero("hero_today", 707, true, "About you · 1 min", "Set up your plan", "")}<div class="wel-b">` +
       `<div class="wel-f"><label for="welName" class="wel-l">First name</label><input id="welName" class="wel-in" type="text" maxlength="20" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-describedby="welErr" value="${esc(w.name)}"><p id="welErr" class="wel-err" role="alert">${w.err ? "Enter your first name" : ""}</p></div>` +
       grp("welQ1", "Who's training?", `<div class="wel-2">${opt('data-act="welprof" data-p="youth"', pr === "youth", "Youth", "≈13, still growing")}${opt('data-act="welprof" data-p="adult"', pr === "adult", "Adult / Masters", "Plays weekly games")}</div>`) +
       grp("welQ2", "Your gear", `<div class="wel-2">${["basic", "advanced"].map((t) => opt(`data-act="weltrack" data-t="${t}"`, tr === t, TRACKS[t], TRACKSUB[t])).join("")}</div>`) +

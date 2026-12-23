@@ -4006,7 +4006,8 @@ body.is-wel .court { display: none; }
 .ban-td { flex: 1 1 auto; max-height: 380px; }
 .ban-td .ban-art { object-position: 50% 20%; }
 /* Darker at the top too: the date row sits on the brightest part of the picture. */
-.ban-td::after {
+.ban-td::after,
+.ban-wk::after {
   background:
     linear-gradient(to bottom, rgb(var(--ink-rgb) / 0.8), transparent 72px),
     linear-gradient(to top, var(--ink) 2%, rgb(var(--ink-rgb) / 0.72) 72px, transparent 150px);
@@ -4017,3 +4018,14 @@ body.is-wel .court { display: none; }
 .ban-pl { height: 240px; margin-bottom: 14px; }
 .ban-pl .ban-art { object-position: 50% 20%; }
 .ban-pl .pl-h1 { margin: auto 0 0; font-size: 44px; line-height: 1; }
+/* Videos and Me: shorter, so the search field and the profile stay near the top. */
+.ban-lib, .ban-me { height: 200px; overflow: hidden; }
+.ban-lib .ban-art { object-position: 50% 4%; }
+.ban-me .ban-art { height: 320px; top: -30px; bottom: auto; }
+/* Week detail: the goal text can be long, so the banner grows with it. */
+.ban-wk { min-height: 270px; margin-bottom: 14px; }
+.ban-wk .ban-art { object-position: 50% 20%; }
+/* Bone, not gold: it sits on the light beam. */
+.ban-wk .pw-back { align-self: flex-start; margin-top: 0; color: var(--bone); }
+.ban-wk .pw-head { margin: auto 0 0; }
+.ban-wk .pw-head p { color: var(--bone); }
