@@ -34,6 +34,7 @@ change the spec first (and get approval), then the code.** The repo is the only 
 | `specs/16_first_open_welcome.md` | **First open**: full-screen Welcome (first week, how a workout runs) → Set up your plan (chips, defaults, Skip) → Today, with a look at workout 1 when Week 1 starts later; amends 14 §5.9, 10 §6 | Implemented · owner reviews in PR |
 | `specs/17_workout_checklists.md` | **Workout checklists**: warm-up step, sets × reps on Today, named switches and pairs, saved weights, resume, test card, **Road to the dunk** (start, now, goal, next milestone) and lift history on Plan; from the UX tests in `docs/ux-tests/`; amends 02, 03, 10, 12–14 | Approved · implemented |
 | `specs/18_hero_banners.md` | **Hero banners**: owner's artwork on Welcome, Setup, Today (own picture on rest days), Plan, Week, Videos and Me; Today's banner takes only the room the workout leaves over; ribbon under the banner; amends 05, 08, 10, 16 | Approved · implemented |
+| `specs/19_milestones_and_record_max_jump.md` | **Ultimate Milestones** card on Plan (heights by height, no date) apart from the 8-week Road to the dunk; the test day is called **Record Max Jump**; amends 02, 03, 14, 16, 17 | Implemented · owner reviews in PR |
 
 ## Commands
 

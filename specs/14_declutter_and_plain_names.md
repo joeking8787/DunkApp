@@ -1,6 +1,8 @@
 # 14 · Declutter and Plain Names
 
-> **Amended by spec 17 (23 Dec 2026, implemented): workout checklists.** Test Day follows the profile (§3), history leaves Me › Advanced (§5.3), and the dunk goal shows once, on the Road to the dunk (§5.6).
+> **Amended by spec 19 (23 Dec 2026): milestones and Record Max Jump.** The test day is now called Record Max Jump (§3). See `19_milestones_and_record_max_jump.md`.
+
+> **Amended by spec 17 (23 Dec 2026, implemented): workout checklists.** Record Max Jump follows the profile (§3), history leaves Me › Advanced (§5.3), and the dunk goal shows once, on the Road to the dunk (§5.6).
 
 **Status:** Approved by the owner 22 Dec 2026 ("Recommend a solution to all open decisions that follow best practice UX. And then approve and build the changes in the order the spec lists."). Decisions D1–D5 taken as recommended in §8. · built 22 Dec 2026 (§9).
 **Source:** clutter review of the live site (`main` at `2e2a35b`), 22 Dec 2026, walked as a youth athlete on Basic at phone width (500×900) and desktop (1280×800). Full review with screenshots: "DunkApp clutter review" (Claude Doc).
@@ -32,17 +34,17 @@ Every workout trains the legs, so a body part can't tell days apart. The kind of
 | --- | --- | --- | --- |
 | `P1-W1..W4-Mon` | Brake Day | **Landing Day** | Jump and land still · squats · holds |
 | `P1-W1..W4-Wed` | Approach Day | **Run-Up Day** | Run-up jumps, some with the ball · deadlifts · core |
-| `P1-W1-Fri`, `P1-W4-Fri` | Link It | **Test Day** | Jump test · squats and deadlifts |
+| `P1-W1-Fri`, `P1-W4-Fri` | Link It | **Record Max Jump** | Jump test · squats and deadlifts |
 | `P1-W2-Fri`, `P1-W3-Fri` | Link It | **Full Jump Day** | Run up, plant, jump · squats and deadlifts |
 | `P1-W5..W8-Mon` | Brake & Bounce | **Quick Jump Day** | Land and jump straight back up · one-leg strength |
 | `P1-W5..W8-Wed` | Launch | **Layup Day** | One-foot take-offs · squats |
 | `P1-W5..W7-Fri` | Game Speed | **Ball Day** | Game-speed jumps with the ball · deadlifts |
-| `P1-W8-Fri` | Game Speed | **Test Day** | Jump test · one-foot jumps · deadlifts |
+| `P1-W8-Fri` | Game Speed | **Record Max Jump** | Jump test · one-foot jumps · deadlifts |
 | `P2-Micro_A` | Keep the Engine | **Full Workout** | Your one full session of the week · 15 min |
 | `P2-Micro_B` | Prime | **Pre-Practice** | 13-min jump warm-up before practice |
 | `P2-W<n>-Holds` | Holds | **Holds** (unchanged) | |
 
-Data: `title` per session in `DATA` and `DATA_BASIC`, plus a new optional `sub` (the line under it). Fallback if the owner prefers more literal names (D1): by lift (Squat Day · Deadlift Day · Test Day) or by contents ("Jumps + Squats").
+Data: `title` per session in `DATA` and `DATA_BASIC`, plus a new optional `sub` (the line under it). Fallback if the owner prefers more literal names (D1): by lift (Squat Day · Deadlift Day · Record Max Jump) or by contents ("Jumps + Squats").
 
 ## 4. Other labels
 

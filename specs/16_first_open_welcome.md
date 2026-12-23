@@ -1,5 +1,7 @@
 # 16 · First Open: Welcome, Setup, First Look
 
+> **Amended by spec 19 (23 Dec 2026): milestones and Record Max Jump.** The third workout on Welcome is now called Record Max Jump. See `19_milestones_and_record_max_jump.md`.
+
 **Status:** Built 23 Dec 2026 on the owner's request ("Create a design, technical spec build and then execute a DunkApp first time opening new user welcome screen with similar flow as the example images"). The decisions in §9 are Claude's calls; the owner reviews them in the pull request.
 **Amends:** spec 14 §5.9 (setup sheet becomes a full screen), spec 02 §6.10 D25 (weekly games and practices can also be set at first open), spec 10 §6 (one new Today state), spec 05 §6 (two hero images).
 **Amended by:** spec 18 (Welcome and Setup images are the owner's artwork; `hero_setup.jpg` and `tools/hero-art.py` are retired).
@@ -40,7 +42,7 @@ Top to bottom, one gold button (spec 14 §2):
    - `Landing Day` · Workout 1 · its `sub`
    - `Run-Up Day` · Workout 2 · its `sub`
    - basketball icon, dotted line: `You play` · "Games and practices. Your workouts are planned around them."
-   - `Test Day` · Workout 3 · its `sub`
+   - `Record Max Jump` · Workout 3 · its `sub`
 4. **Card "In every workout":** `Watch · Do it · Next`. "Each exercise has a short video. Do a set, then tap the gold button. The rest timer starts by itself."
 5. **Lock line:** "No account. Your name, workouts and jump results stay on this phone."
 6. **Pinned bar:** `GET STARTED`. Always on screen, so nobody has to scroll to go on.
