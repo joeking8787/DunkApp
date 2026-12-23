@@ -50,6 +50,7 @@ async function scrollCheck(browser) {
   page.setDefaultTimeout(4000);
   await page.route(/youtube|ytimg/, (r) => r.abort());
   await page.goto(`http://127.0.0.1:${PORT}/index.html?test`);
+  await page.click('[data-act="welnext"]');
   await page.fill("#welName", "Sam");
   await page.click('[data-act="weltrack"][data-t="basic"]');
   await page.click('[data-act="welprof"][data-p="youth"]');

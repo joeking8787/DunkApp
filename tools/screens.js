@@ -25,7 +25,7 @@ async function waitForServer(url, tries = 50) {
   throw new Error("server did not start on " + url);
 }
 
-// A fresh athlete onboarded through the welcome sheet; the clock fixed to `date` 09:00.
+// A fresh athlete onboarded through the first-open screens (spec 16); the clock fixed to `date` 09:00.
 async function athlete(browser, profile, track, date = MON, viewport = { width: 390, height: 844 }) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
@@ -34,6 +34,7 @@ async function athlete(browser, profile, track, date = MON, viewport = { width: 
   await page.route(/youtube|ytimg/, (r) => r.abort());
   await page.clock.setFixedTime(new Date(date + "T09:00:00"));
   await page.goto(BASE + "/index.html?test");
+  await page.click('[data-act="welnext"]');
   await page.fill("#welName", profile === "adult" ? "Alex" : "Sam");
   await page.click(`[data-act="weltrack"][data-t="${track}"]`);
   await page.click(`[data-act="welprof"][data-p="${profile}"]`);
@@ -331,6 +332,87 @@ async function playerChecks(browser, vp) {
   await ctx.close();
 }
 
+// spec 16: first open → Welcome → Set up your plan → Today.
+async function welcomeChecks(browser, vp) {
+  const tag = "welcome " + vp.width + ": ";
+  const open = async (date) => {
+    const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: process.env.SHOT ? 2 : 1 });
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(4000);
+    page.on("pageerror", (e) => check(tag + "no page error", false, e.message));
+    await page.route(/youtube|ytimg/, (r) => r.abort());
+    await page.clock.setFixedTime(new Date(date + "T09:00:00"));
+    await page.goto(BASE + "/index.html?test");
+    return { ctx, page };
+  };
+  const shot = async (page, n, full) => process.env.SHOT && page.screenshot({ path: `${process.env.SHOT}/wel_${vp.width}_${n}.png`, fullPage: !!full });
+  const sideways = (page) => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+  const inView = (page, sel) => page.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }, sel);
+  const settings = (page) => page.evaluate(() => window.__dunk.getState().settings);
+  const saved = (page, k) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), k);
+
+  let { ctx, page } = await open("2026-12-16"); // a Wednesday
+  check(tag + "first open is Welcome, dock hidden", (await page.locator('[data-act="welnext"]').count()) === 1 && !(await page.locator("#dock").isVisible()));
+  check(tag + "one gold button, on screen without scrolling", (await page.locator(".cta:not(.cta-2)").count()) === 1 && (await inView(page, '[data-act="welnext"]')));
+  const titles = await page.locator(".wel-tl b").allTextContents();
+  const want = await page.evaluate(() => DATA_BASIC.sessions.filter((x) => x.week === 1 && x.phase === "Phase 1").map((x) => x.title));
+  check(tag + "timeline = Week 1 from data, with You play", want.length === 3 && want.every((x) => titles.includes(x)) && titles.includes("You play"), titles);
+  check(tag + "no sideways scroll", !(await sideways(page)));
+  await shot(page, "1"); await shot(page, "1_full", true);
+  await page.evaluate(() => scrollTo(0, 9999));
+  await page.click('[data-act="welnext"]');
+  check(tag + "Setup opens at the top", (await page.evaluate(() => scrollY)) === 0 && !(await page.locator("#dock").isVisible()));
+  await shot(page, "2_full", true);
+  await page.click('[data-act="start"]');
+  check(tag + "Start without a name stays and focuses the name", (await page.evaluate(() => window.__dunk.ui.view + "," + document.activeElement.id)) === "welcome,welName" && (await text(page, "#welErr")) === "Enter your first name");
+  await page.fill("#welName", "Sam");
+  await page.click('[data-act="welback"]');
+  await page.click('[data-act="welnext"]');
+  check(tag + "Back keeps the name", (await page.inputValue("#welName")) === "Sam");
+  for (const x of ["games:Sun", "games:Sat", "practices:Tue", "practices:Thu", "practices:Tue"]) {
+    const [k, d] = x.split(":");
+    await page.click(`[data-act="welday"][data-k="${k}"][data-d="${d}"]`);
+  }
+  await page.locator('[data-act="welstart"]').nth(1).click();
+  const small = await page.evaluate(() => [...document.querySelectorAll("#main button")].filter((b) => b.getBoundingClientRect().height < 44).length);
+  check(tag + "every setup button is 44 px or taller", small === 0, small);
+  check(tag + "Setup: one gold button, no sideways scroll", (await page.locator(".cta:not(.cta-2)").count()) === 1 && !(await sideways(page)));
+  await shot(page, "2_filled", true);
+  await page.click('[data-act="start"]');
+  const st = await settings(page);
+  check(tag + "game and practice days saved, Mon to Sun", st.games.join() === "Sat,Sun" && st.practices.join() === "Thu", [st.games, st.practices]);
+  const td = await text(page, "#main");
+  check(tag + "next-week start: countdown and first workout, dock back", /First workout in \d days/.test(td) && /LANDING DAY/i.test(td) && !/REST DAY/i.test(td) && (await page.locator("#dock").isVisible()), td.slice(0, 200));
+  if (vp.width === 390) check(tag + "first look: no scroll, one gold button", (await noScroll(page)) && (await ctaCount(page)) === 1);
+  await shot(page, "3");
+  await page.reload();
+  check(tag + "next open goes straight to Today", (await page.evaluate(() => window.__dunk.ui.view)) === "home");
+  // the saved athlete comes back through Welcome (this phone forgot who was last): their choices stay
+  await page.evaluate(() => { const k = "dunk_v1_sam_basic", s = JSON.parse(localStorage.getItem(k)); s.settings.profile = "adult"; localStorage.setItem("dunk_v1_sam_advanced", JSON.stringify(s)); localStorage.removeItem(k); localStorage.removeItem("dunk_athlete_name"); localStorage.removeItem("dunk_track"); });
+  await page.reload();
+  await page.click('[data-act="welnext"]');
+  await page.fill("#welName", "Sam");
+  await page.click('[data-act="start"]');
+  const back = await saved(page, "dunk_v1_sam_advanced");
+  check(tag + "returning athlete: same gear track, profile and games", (await page.evaluate(() => localStorage.getItem("dunk_track"))) === "advanced" && back.settings.profile === "adult" && back.settings.games.join() === "Sat,Sun", back.settings);
+  await ctx.close();
+
+  ({ ctx, page } = await open("2026-12-16"));
+  await page.click('[data-act="welnext"]');
+  await page.click('[data-act="welprof"][data-p="adult"]');
+  await page.click('[data-act="weltrack"][data-t="advanced"]');
+  await page.click('[data-act="welskip"]');
+  const sk = await saved(page, "dunk_v1_athlete_basic");
+  check(tag + "Skip: Athlete, Basic, Youth, this week, no games", sk && sk.started && sk.weekStart === "2026-12-14" && sk.settings.profile === "youth" && !sk.settings.games.length, sk && sk.settings);
+  check(tag + "Skip: Today, with the workout ready", (await text(page, ".cta")).trim() === "LET'S GO");
+  await page.evaluate(() => (window.confirm = () => true));
+  await page.click('#dock [data-v="settings"]');
+  await page.locator("details.me-adv > summary").click();
+  await page.click('[data-act="reset"]');
+  check(tag + "Erase all data returns to Welcome", (await page.locator('[data-act="welnext"]').count()) === 1 && !(await page.locator("#dock").isVisible()));
+  await ctx.close();
+}
+
 // spec 10 §11: the new screens open with the network off (service worker cache, no ?test).
 async function offlineChecks(browser) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
@@ -341,6 +423,20 @@ async function offlineChecks(browser) {
   await page.clock.setFixedTime(new Date(MON + "T09:00:00"));
   await page.goto(BASE + "/index.html");
   await page.evaluate(() => navigator.serviceWorker.ready);
+  // spec 16: a first open with no network still gets Welcome, both images included
+  await page.reload();
+  await ctx.setOffline(true);
+  await page.reload();
+  const art = () => page.evaluate(async () => {
+    const im = document.querySelector(".wel-art");
+    return im.decode().then(() => im.naturalWidth > 0, () => false);
+  });
+  check("offline: Welcome opens with its image", (await page.locator('[data-act="welnext"]').count()) === 1 && (await art()));
+  await page.click('[data-act="welnext"]');
+  check("offline: Setup opens with its image", await art());
+  await page.click('[data-act="welback"]');
+  await ctx.setOffline(false);
+  await page.click('[data-act="welnext"]');
   await page.fill("#welName", "Sam");
   await page.click('[data-act="weltrack"][data-t="basic"]');
   await page.click('[data-act="welprof"][data-p="youth"]');
@@ -363,6 +459,8 @@ async function offlineChecks(browser) {
   try {
     await waitForServer(BASE + "/");
     const browser = await chromium.launch();
+    await welcomeChecks(browser, { width: 390, height: 844 });
+    await welcomeChecks(browser, { width: 344, height: 882 });
     await todayChecks(browser, "youth", "basic");
     await todayChecks(browser, "adult", "advanced");
     await longestToday(browser);

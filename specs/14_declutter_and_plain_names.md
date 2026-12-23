@@ -103,6 +103,7 @@ Week detail already opens and moves each workout, so the schedule's link on Plan
 3. "More about this week" is collapsed.
 
 ### 5.9 Setup sheet
+The sheet is a full screen since spec 16 (23 Dec 2026); these rules still hold there.
 1. Selection = outline + tick; the one gold button is **Start**.
 2. "When does Week 1 start?" becomes a two-way choice above Start.
 3. Gear options show the label once: `Basic` · `Wall, step, dumbbells, band`.

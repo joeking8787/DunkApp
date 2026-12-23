@@ -1,6 +1,6 @@
 /* Dunk Plan service worker (spec 05 §8): pre-caches the app so it opens with no network.
    Bump VERSION in every commit that changes a cached file. Same-origin GET only; YouTube is never touched. */
-const VERSION = "2026-12-22.3";
+const VERSION = "2026-12-23.1";
 const CACHE = "dunk-" + VERSION;
 const FILES = [
   "./",
@@ -13,6 +13,8 @@ const FILES = [
   "img/sheet_2.jpeg",
   "img/sheet_3.jpeg",
   "img/sheet_4.jpeg",
+  "img/hero_welcome.jpg",
+  "img/hero_setup.jpg",
   "img/icon-192.png",
   "img/icon-512.png",
   "fonts/barlow-condensed-700.woff2",

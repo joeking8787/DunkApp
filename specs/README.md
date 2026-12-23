@@ -20,6 +20,7 @@ Numbered, in reading order. These are the source of truth for program content an
 | 13 | `13_core_movements.md` | Approved and implemented 21 Dec 2026: 11 core movements + Jump Test, variants (`mv`/`vr`) under one log record; Swing and Dead Bug retired, strength sets raised; amends 02–08 (evidence: `../docs/program-review.md`) |
 | 14 | `14_declutter_and_plain_names.md` | Approved and implemented 22 Dec 2026: declutter (one gold action per screen, video page, filters, Me, Plan, workout How to do it and rest) and plain names (days by jump type, e.g. Landing Day); amends 00, 02–05, 08, 10, 12 |
 | 15 | `15_open_workouts.md` | Approved and implemented 22 Dec 2026: every workout opens in full on any day and in any order, no locks or safety checks; tap any exercise to start there; `Next` never waits for rest; amends 00, 02–05, 07–14 |
+| 16 | `16_first_open_welcome.md` | Implemented 23 Dec 2026, owner reviews in PR: first-open Welcome → Set up your plan → Today, with a look at workout 1 when Week 1 starts later; amends 02, 05, 10, 14 §5.9 |
 
 Rules
 - One topic per spec; new specs take the next number.
