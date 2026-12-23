@@ -921,8 +921,8 @@
     const P1 = DATA.sessions.filter((x) => x.phase === "Phase 1").map((x) => x.key), M = "P1-W1-Mon", W = "P1-W1-Wed";
     ["youth", "adult"].forEach((p) => {
       fresh({ settings: { profile: p } });
-      const bad = P1.filter((k) => { const d = D.runDef(k); return (d.title === "Test Day") !== d.ex.some((e) => D.exInfo(k, e).e.test); });
-      t("spec17 " + p + ": Test Day = the day with the Jump Test, every week", bad.length === 0, bad);
+      const bad = P1.filter((k) => { const d = D.runDef(k); return (d.title === "Record Max Jump") !== d.ex.some((e) => D.exInfo(k, e).e.test); });
+      t("spec17 " + p + ": Record Max Jump = the day with the Jump Test, every week", bad.length === 0, bad);
       t("spec17 " + p + ": warm-up lines", D.warmList().length === (p === "adult" ? 7 : 5));
       D.ui.view = "home"; D.ui.day = null; D.ui.focus = null;
       const miss = P1.filter((k) => { const h = D.views.workoutHTML(k, D.runDef(k), "", "", "", "plan"); return !/td-warm/.test(h) || D.todayGroups(k).some((g) => g.names.some((n) => !h.includes(n))) || (h.match(/td-ex-n/g) || []).length < (h.match(/class="td-ex"/g) || []).length; });

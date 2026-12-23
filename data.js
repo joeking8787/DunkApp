@@ -60,7 +60,7 @@ const DATA = {
       stageCap: { youth: 1, adult: 2 },
       note: "Carry only the speed you can stop. Learn the positions, RPE 6.5 max.",
       pc: 32,
-      pf: { adult: { title: "Test Day", sub: "Jump test · deadlifts · core", mins: 25, note: "+3 min warm-up: calf raises 2×15, ankle rocks, 10 pogo hops, 2 easy approach jumps. Baseline test today, away from games." } },
+      pf: { adult: { title: "Record Max Jump", sub: "Jump test · deadlifts · core", mins: 25, note: "+3 min warm-up: calf raises 2×15, ankle rocks, 10 pogo hops, 2 easy approach jumps. Baseline test today, away from games." } },
       ex: [
         { o: "2A", g: "B", ss: false, mv: "pogo", vr: "two", sp: { sheet: 2, col: 0, row: 0 }, s: 2, t: "10", u: "reps", r: 45, c: 10, l: "BW", tp: "Reactive", q: "Stiff knees, quick bounce off your toes.", md: "Instead of high bounces, keep the hops low and quiet.", cat: "plyo", ql: "bounce", mp: [5], lc: "MOD", pre: "pogo_primer", pf: { adult: { t: "8", c: 8, pre: null } } },
         { o: "AJ", g: "B", ss: false, mv: "approach", vr: "std", sp: { sheet: 3, col: 2, row: 0 }, s: 2, t: "3", u: "reps", r: 75, c: 3, l: "BW", tp: "~70% effort", q: "Plant ahead, sink, then drive up through both legs.", cat: "jump", ql: "bounce", mp: [1, 3, 5, 8], lc: "MOD", spd: true, foot: "2", pre: "aj_primer", pf: { adult: { mv: "test", vr: "std", sp: { sheet: 3, col: 2, row: 2 }, s: 1, t: "3+3", u: "reps", r: 90, c: 6, l: "BW", tp: "Best of 3", q: "A check, not a contest. Best of 3, rest fully.", cat: "jump", ql: "bounce", mp: [1, 2, 3, 4, 5, 6, 7, 8], lc: "FULL", spd: true, test: true, pre: null } } },
@@ -78,7 +78,7 @@ const DATA = {
       week: 1,
       day: "Fri",
       mins: 22,
-      title: "Test Day",
+      title: "Record Max Jump",
       sub: "Jump test · squats and deadlifts",
       theme: "Walk-In Jumps",
       stageCap: { youth: 1, adult: 2 },
@@ -277,7 +277,7 @@ const DATA = {
       stageCap: { youth: 3, adult: 3 },
       note: "Crisp, controlled approaches. No max efforts. Hold loads, crisp reps.",
       pc: 30,
-      pf: { adult: { title: "Test Day", sub: "Jump test · deadlifts · core", mins: 25, note: "+3 min warm-up: calf raises 2×15, ankle rocks, 10 pogo hops, 2 easy approach jumps. Retest today: see the cm you gained." } },
+      pf: { adult: { title: "Record Max Jump", sub: "Jump test · deadlifts · core", mins: 25, note: "+3 min warm-up: calf raises 2×15, ankle rocks, 10 pogo hops, 2 easy approach jumps. Retest today: see the cm you gained." } },
       ex: [
         { o: "2A", g: "B", ss: false, mv: "pogo", vr: "two", sp: { sheet: 2, col: 0, row: 0 }, s: 2, t: "10", u: "reps", r: 45, c: 10, l: "BW", tp: "Reactive", q: "Stiff knees, quick bounce off your toes.", md: "Instead of high bounces, keep the hops low and quiet.", cat: "plyo", ql: "bounce", mp: [5], lc: "MOD", pre: "pogo_primer", pf: { adult: { t: "8", c: 8, pre: null } } },
         { o: "AJ", g: "B", ss: false, mv: "approach", vr: "std", sp: { sheet: 3, col: 2, row: 0 }, s: 2, t: "3", u: "reps", r: 75, c: 3, l: "BW", tp: "~85% effort", q: "Plant ahead, sink, then drive up through both legs.", cat: "jump", ql: "bounce", mp: [1, 3, 5, 8], lc: "MOD", spd: true, foot: "2", pre: "aj_primer", pf: { adult: { mv: "test", vr: "std", sp: { sheet: 3, col: 2, row: 2 }, s: 1, t: "3+3", u: "reps", r: 90, c: 6, l: "BW", tp: "Best of 3", q: "A check, not a contest. Best of 3, rest fully.", cat: "jump", ql: "bounce", mp: [1, 2, 3, 4, 5, 6, 7, 8], lc: "FULL", spd: true, test: true, pre: null } } },
@@ -295,7 +295,7 @@ const DATA = {
       week: 4,
       day: "Fri",
       mins: 22,
-      title: "Test Day",
+      title: "Record Max Jump",
       sub: "Jump test · squats and deadlifts",
       theme: "First Retest",
       stageCap: { youth: 3, adult: 3 },
@@ -564,7 +564,7 @@ const DATA = {
       stageCap: { youth: 5, adult: 5 },
       note: "Peak: few reps, full intent. Retest this week.",
       pc: 18,
-      pf: { adult: { title: "Test Day", sub: "Jump test · one-foot jumps · squats", mins: 25, note: "+3 min warm-up: calf raises 2×15, ankle rocks, 10 pogo hops, 2 easy approach jumps. Achilles stiff (≥3/10) this morning? Sub-max today." } },
+      pf: { adult: { title: "Record Max Jump", sub: "Jump test · one-foot jumps · squats", mins: 25, note: "+3 min warm-up: calf raises 2×15, ankle rocks, 10 pogo hops, 2 easy approach jumps. Achilles stiff (≥3/10) this morning? Sub-max today." } },
       ex: [
         { o: "1F", g: "B", ss: false, mv: "onefoot", vr: "std", sp: { sheet: 4, col: 1, row: 0 }, s: 2, t: "3", u: "reps", per: "leg", r: 60, c: 6, sl: 6, l: "BW", tp: "~85% effort", q: "Last step quick, drive knee up, reach high.", cat: "jump", ql: "bounce", mp: [1, 3, 6, 8], lc: "MOD", spd: true, foot: "1", pre: "onefoot_primer", pf: { adult: { tp: "~85% effort" } } },
         { o: "AJ", g: "B", ss: false, mv: "approach", vr: "std", sp: { sheet: 3, col: 2, row: 0 }, s: 2, t: "3", u: "reps", r: 75, c: 3, l: "BW", tp: "~85% effort", q: "Plant ahead, sink, then drive up through both legs.", cat: "jump", ql: "bounce", mp: [1, 5, 8], lc: "MOD", spd: true, foot: "2", pre: "aj_primer", max: true, touch: true, mx: { vr: "max", s: 1, t: "3", r: 120, tp: "100% intent", q: "Full run, plant ahead, sink, explode. Reach!", lc: "FULL", md: "Instead of ~85%, full run-up. Touch the highest target you can." }, pf: { adult: { mv: "test", vr: "std", sp: { sheet: 3, col: 2, row: 2 }, s: 1, t: "3+3", u: "reps", r: 90, c: 6, l: "BW", tp: "Best of 3", q: "A check, not a contest. Best of 3, rest fully.", cat: "jump", ql: "bounce", mp: [1, 2, 3, 4, 5, 6, 7, 8], lc: "FULL", spd: true, test: true, foot: "2", pre: null, iso: null, max: false, touch: false, ball: false } } },
@@ -581,7 +581,7 @@ const DATA = {
       week: 8,
       day: "Fri",
       mins: 22,
-      title: "Test Day",
+      title: "Record Max Jump",
       sub: "Jump test · one-foot jumps · deadlifts",
       theme: "Final Retest",
       stageCap: { youth: 5, adult: 5 },
@@ -698,7 +698,7 @@ const DATA_BASIC = {
       stageCap: { youth: 1, adult: 2 },
       note: "Carry only the speed you can stop. Learn the positions, RPE 6.5 max.",
       pc: 32,
-      pf: { adult: { title: "Test Day", sub: "Jump test · deadlifts · core", mins: 25, note: "+3 min warm-up: calf raises 2×15, ankle rocks, 10 pogo hops, 2 easy approach jumps. Baseline test today, away from games." } },
+      pf: { adult: { title: "Record Max Jump", sub: "Jump test · deadlifts · core", mins: 25, note: "+3 min warm-up: calf raises 2×15, ankle rocks, 10 pogo hops, 2 easy approach jumps. Baseline test today, away from games." } },
       ex: [
         { o: "2A", g: "B", ss: false, mv: "pogo", vr: "two", sp: { sheet: 2, col: 0, row: 0 }, s: 2, t: "10", u: "reps", r: 45, c: 10, l: "BW", tp: "Reactive", q: "Stiff knees, quick bounce off your toes.", md: "Instead of high bounces, keep the hops low and quiet.", cat: "plyo", ql: "bounce", mp: [5], lc: "MOD", pre: "pogo_primer", pf: { adult: { t: "8", c: 8, pre: null } } },
         { o: "AJ", g: "B", ss: false, mv: "approach", vr: "std", sp: { sheet: 3, col: 2, row: 0 }, s: 2, t: "3", u: "reps", r: 75, c: 3, l: "BW", tp: "~70% effort", q: "Plant ahead, sink, then drive up through both legs.", cat: "jump", ql: "bounce", mp: [1, 3, 5, 8], lc: "MOD", spd: true, foot: "2", pre: "aj_primer", pf: { adult: { mv: "test", vr: "std", sp: { sheet: 3, col: 2, row: 2 }, s: 1, t: "3+3", u: "reps", r: 90, c: 6, l: "BW", tp: "Best of 3", q: "A check, not a contest. Best of 3, rest fully.", cat: "jump", ql: "bounce", mp: [1, 2, 3, 4, 5, 6, 7, 8], lc: "FULL", spd: true, test: true, pre: null } } },
@@ -716,7 +716,7 @@ const DATA_BASIC = {
       week: 1,
       day: "Fri",
       mins: 22,
-      title: "Test Day",
+      title: "Record Max Jump",
       sub: "Jump test · squats and deadlifts",
       theme: "Walk-In Jumps",
       stageCap: { youth: 1, adult: 2 },
@@ -915,7 +915,7 @@ const DATA_BASIC = {
       stageCap: { youth: 3, adult: 3 },
       note: "Crisp, controlled approaches. No max efforts. Hold loads, crisp reps.",
       pc: 30,
-      pf: { adult: { title: "Test Day", sub: "Jump test · deadlifts · core", mins: 25, note: "+3 min warm-up: calf raises 2×15, ankle rocks, 10 pogo hops, 2 easy approach jumps. Retest today: see the cm you gained." } },
+      pf: { adult: { title: "Record Max Jump", sub: "Jump test · deadlifts · core", mins: 25, note: "+3 min warm-up: calf raises 2×15, ankle rocks, 10 pogo hops, 2 easy approach jumps. Retest today: see the cm you gained." } },
       ex: [
         { o: "2A", g: "B", ss: false, mv: "pogo", vr: "two", sp: { sheet: 2, col: 0, row: 0 }, s: 2, t: "10", u: "reps", r: 45, c: 10, l: "BW", tp: "Reactive", q: "Stiff knees, quick bounce off your toes.", md: "Instead of high bounces, keep the hops low and quiet.", cat: "plyo", ql: "bounce", mp: [5], lc: "MOD", pre: "pogo_primer", pf: { adult: { t: "8", c: 8, pre: null } } },
         { o: "AJ", g: "B", ss: false, mv: "approach", vr: "std", sp: { sheet: 3, col: 2, row: 0 }, s: 2, t: "3", u: "reps", r: 75, c: 3, l: "BW", tp: "~85% effort", q: "Plant ahead, sink, then drive up through both legs.", cat: "jump", ql: "bounce", mp: [1, 3, 5, 8], lc: "MOD", spd: true, foot: "2", pre: "aj_primer", pf: { adult: { mv: "test", vr: "std", sp: { sheet: 3, col: 2, row: 2 }, s: 1, t: "3+3", u: "reps", r: 90, c: 6, l: "BW", tp: "Best of 3", q: "A check, not a contest. Best of 3, rest fully.", cat: "jump", ql: "bounce", mp: [1, 2, 3, 4, 5, 6, 7, 8], lc: "FULL", spd: true, test: true, pre: null } } },
@@ -933,7 +933,7 @@ const DATA_BASIC = {
       week: 4,
       day: "Fri",
       mins: 22,
-      title: "Test Day",
+      title: "Record Max Jump",
       sub: "Jump test · squats and deadlifts",
       theme: "First Retest",
       stageCap: { youth: 3, adult: 3 },
@@ -1202,7 +1202,7 @@ const DATA_BASIC = {
       stageCap: { youth: 5, adult: 5 },
       note: "Peak: few reps, full intent. Retest this week.",
       pc: 18,
-      pf: { adult: { title: "Test Day", sub: "Jump test · one-foot jumps · squats", mins: 25, note: "+3 min warm-up: calf raises 2×15, ankle rocks, 10 pogo hops, 2 easy approach jumps. Achilles stiff (≥3/10) this morning? Sub-max today." } },
+      pf: { adult: { title: "Record Max Jump", sub: "Jump test · one-foot jumps · squats", mins: 25, note: "+3 min warm-up: calf raises 2×15, ankle rocks, 10 pogo hops, 2 easy approach jumps. Achilles stiff (≥3/10) this morning? Sub-max today." } },
       ex: [
         { o: "1F", g: "B", ss: false, mv: "onefoot", vr: "std", sp: { sheet: 4, col: 1, row: 0 }, s: 2, t: "3", u: "reps", per: "leg", r: 60, c: 6, sl: 6, l: "BW", tp: "~85% effort", q: "Last step quick, drive knee up, reach high.", cat: "jump", ql: "bounce", mp: [1, 3, 6, 8], lc: "MOD", spd: true, foot: "1", pre: "onefoot_primer", pf: { adult: { tp: "~85% effort" } } },
         { o: "AJ", g: "B", ss: false, mv: "approach", vr: "std", sp: { sheet: 3, col: 2, row: 0 }, s: 2, t: "3", u: "reps", r: 75, c: 3, l: "BW", tp: "~85% effort", q: "Plant ahead, sink, then drive up through both legs.", cat: "jump", ql: "bounce", mp: [1, 5, 8], lc: "MOD", spd: true, foot: "2", pre: "aj_primer", max: true, touch: true, mx: { vr: "max", s: 1, t: "3", r: 120, tp: "100% intent", q: "Full run, plant ahead, sink, explode. Reach!", lc: "FULL", md: "Instead of ~85%, full run-up. Touch the highest target you can." }, pf: { adult: { mv: "test", vr: "std", sp: { sheet: 3, col: 2, row: 2 }, s: 1, t: "3+3", u: "reps", r: 90, c: 6, l: "BW", tp: "Best of 3", q: "A check, not a contest. Best of 3, rest fully.", cat: "jump", ql: "bounce", mp: [1, 2, 3, 4, 5, 6, 7, 8], lc: "FULL", spd: true, test: true, foot: "2", pre: null, iso: null, max: false, touch: false, ball: false } } },
@@ -1219,7 +1219,7 @@ const DATA_BASIC = {
       week: 8,
       day: "Fri",
       mins: 22,
-      title: "Test Day",
+      title: "Record Max Jump",
       sub: "Jump test · one-foot jumps · deadlifts",
       theme: "Final Retest",
       stageCap: { youth: 5, adult: 5 },
@@ -1307,7 +1307,7 @@ const WARMUP = [
   { t: "Small pogo hops", d: "10" },
   { t: "Easy approach jumps", d: "2" },
 ];
-/* Heights on the Road to the dunk (spec 17 §2.4): cm above the floor. */
+/* Heights on the Ultimate milestones card (spec 19 §1): cm above the floor. */
 const MARKS = [
   { cm: 290, t: "Touch the backboard" },
   { cm: 305, t: "Touch the rim" },
@@ -1357,7 +1357,7 @@ const PRE_MAP = {
    title. A session whose exercises (after the profile override) include a test, or a gated max
    version (Wk 7+), aims for FULL.
    Titles not listed aim for MOD. */
-const IDEAL = { "Landing Day": "FULL", "Run-Up Day": "MOD", "Full Jump Day": "MOD", "Test Day": "MOD", "Quick Jump Day": "FULL", "Layup Day": "MOD", "Ball Day": "MOD", "Full Workout": "FULL", "Pre-Practice": "PRIMER", Holds: "ISO" };
+const IDEAL = { "Landing Day": "FULL", "Run-Up Day": "MOD", "Full Jump Day": "MOD", "Record Max Jump": "MOD", "Quick Jump Day": "FULL", "Layup Day": "MOD", "Ball Day": "MOD", "Full Workout": "FULL", "Pre-Practice": "PRIMER", Holds: "ISO" };
 
 /* Phase 2 in-season (spec 04 §6.2): defaults seeded on entering Phase 2 when the athlete set none,
    rest-day preference, and the 8-min Holds routine (runtime id P2-W<n>-Holds, not a program session:

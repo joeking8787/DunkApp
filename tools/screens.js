@@ -510,7 +510,7 @@ async function checklistChecks(browser, vp) {
   check(tag + "Plan: finished weeks are 100%", (await page.locator(".qm-h").allInnerTexts()).every((x) => /100%/.test(x)), await page.locator(".qm-h").allInnerTexts());
   check(tag + "Plan: no sideways scroll", !(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)));
   await page.locator('.rd-list button:has-text("Week 8 retest")').click();
-  check(tag + "Road: a test opens its workout", /TEST DAY/i.test(await text(page, ".td-title")));
+  check(tag + "Road: a test opens its workout", /RECORD MAX JUMP/i.test(await text(page, ".td-title")));
   await ctx.close();
 }
 
