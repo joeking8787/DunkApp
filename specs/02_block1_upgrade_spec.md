@@ -1,10 +1,12 @@
 # 02 · Block 1 Upgrade Spec: Pre-Take-off Mechanics
 
-> **Amended by spec 17 (23 Dec 2026, implemented): workout checklists.** The warm-up is written out (spec 17 §2.2) and is the first step of each workout; for adults, Test Day is the Wednesday in Weeks 1 and 4.
+> **Amended by spec 19 (23 Dec 2026): milestones and Record Max Jump.** The test day is now called Record Max Jump. See `19_milestones_and_record_max_jump.md`.
+
+> **Amended by spec 17 (23 Dec 2026, implemented): workout checklists.** The warm-up is written out (spec 17 §2.2) and is the first step of each workout; for adults, Record Max Jump is the Wednesday in Weeks 1 and 4.
 **Program:** Dunk Plan · Phase 1 · Block 1 (Weeks 1–4)
 **Builds on:** `research/01_liu_scientific_synthesis.md` (Liu & Zaferiou, 2025)
 **Status:** Proposal, decisions applied 17 Dec 2026 (see §7). No app code changed.
-**Amended by:** spec 14 (22 Dec 2026): session titles are now Landing Day, Run-Up Day, Test Day / Full Jump Day; quality names Landing · Takeoff · Strength · Core.
+**Amended by:** spec 14 (22 Dec 2026): session titles are now Landing Day, Run-Up Day, Record Max Jump / Full Jump Day; quality names Landing · Takeoff · Strength · Core.
 **Date:** 17 Dec 2026
 
 > **Amended by spec 15 (22 Dec 2026, implemented): open workouts.** Every session runs in full on any day and nothing is locked. The engine (§6.10) only suggests dates; the pain check, load cut-backs, test conditions and lighter day versions are gone. See `15_open_workouts.md`.

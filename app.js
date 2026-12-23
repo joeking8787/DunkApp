@@ -1870,6 +1870,7 @@
     vid: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.2v5.6l4.8-2.8z"/>',
     search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
     filter: '<path d="M4 6h16M7 12h10M10 18h4"/>',
+    rim: '<path d="M3 7h18M6 7l3 10h6l3-10"/>',
     today: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
     me: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
@@ -2531,7 +2532,7 @@
     const m = programModel(),
       p2 = m.phase === "Phase 2",
       pct = m.total ? Math.round((100 * m.done) / m.total) : 0;
-    let h = banHTML("hero_plan", "ban-pl", `<h1 class="pl-h1">Plan</h1>`) + roadHTML() + liftsCard();
+    let h = banHTML("hero_plan", "ban-pl", `<h1 class="pl-h1">Plan</h1>`) + roadHTML() + milestonesHTML() + liftsCard();
     h += `<section class="pl-active"><div class="pl-a-top"><span class="pl-eb">Your program · active</span></div><div class="pl-a-t">${p2 ? "Phase 2" : "Phase 1"}</div><div class="pl-a-s">${p2 ? "In-season" : "Pre-season"}</div><p class="pl-a-d">${p2 ? "Every week of the season, around your games and practices. Max rim touch every 2nd week." : "8 weeks · 3 workouts a week · about 22 min. Build the brake, then the approach, then your first max rim touches."}</p><div class="pl-prog"><span>Workouts done</span><b class="tnum">${m.done} / ${m.total}</b></div><div class="meter"><i style="width:${pct}%"></i></div>${p2 ? "" : `<div class="pl-prog"><span>Finishes</span><b class="tnum">${esc(m.finish)}</b></div>`}${p2 ? `<p class="pl-a-d">${streak()} in a row</p>` : ""}</section>`;
     if (p2) {
       const t = today(),
@@ -2739,15 +2740,16 @@
         r = roll.find((x) => x.sid === sid);
       add(86, { k: "month", t: "Monthly jump check", d: r ? r.eff : "", w: "Season week " + w, sid });
     }
-    MARKS.forEach((m, j) => {
+    // Long-term heights, highest first: their own card, never `next`, never a predicted date (spec 19 §1).
+    const marks = MARKS.map((m) => {
       const hit = S.tests.map((x) => [x.d, x.appTouch]).concat(S.touches.map((x) => [x.d, x.cm])).filter((x) => x[1] >= m.cm).map((x) => x[0]).sort()[0];
-      add(90 + j, { k: "cm" + m.cm, t: m.t, done: !!hit, d: hit || "", w: m.cm + " cm" });
-    });
+      return { k: "cm" + m.cm, t: m.t, cm: m.cm, done: !!hit, d: hit || "" };
+    }).sort((a, b) => b.cm - a.cm);
     out.sort((a, b) => a.n - b.n);
     const nx = out.find((x) => !x.done);
     if (nx) nx.next = true;
     out.forEach((x) => { if (/^st/.test(x.k) && !x.next && x.w === "1 clean workout") x.w = "after that"; });
-    return { goal: DUNK_CM, now: best, start: ts[0] ? ts[0].appTouch : null, since: ts[0] ? ts[0].d : "", gained: ts[0] ? r1(best - ts[0].appTouch) : 0, gap: js ? js.gap : null, items: out };
+    return { goal: DUNK_CM, now: best, start: ts[0] ? ts[0].appTouch : null, since: ts[0] ? ts[0].d : "", gained: ts[0] ? r1(best - ts[0].appTouch) : 0, gap: js ? js.gap : null, items: out, marks };
   }
   function roadHTML() {
     const m = roadModel(),
@@ -2765,6 +2767,14 @@
         })
         .join("");
     return `<section class="rd"><div class="pl-a-top"><span class="pl-eb">Road to the dunk</span><span class="pl-badge">${S.phase === "Phase 2" ? "Season week " + S.week : "Week " + S.week + " of 8"}</span></div><div class="rd-h"><span class="rd-now tnum">${m.now == null ? "No test yet" : "Touch " + m.now + " cm"}</span><span class="rd-goal tnum">Goal ${m.goal} cm</span></div><div class="meter" role="img" aria-label="${Math.round(p)}% of the way from your first test to ${m.goal} cm"><i style="width:${m.now == null ? 0 : Math.max(3, p).toFixed(1)}%"></i></div><p class="rd-l">${line}</p><ul class="rd-list">${rows}</ul></section>`;
+  }
+  /* ---------- Ultimate milestones (spec 19 §1): a ladder of heights, dunk on top. Nothing on it is tappable. ---------- */
+  function milestonesHTML() {
+    const { marks, now } = roadModel(),
+      rows = marks
+        .map((x, i) => `<li class="ms-i${i ? "" : " ms-top-i"}${x.done ? " ms-on" : ""}"><span class="ms-m">${x.done ? ic("check", 14) : i ? "" : ic("rim", 14)}</span><span class="ms-t">${esc(x.t)}</span>${x.done ? `<span class="ms-d tnum">${dm(x.d)}</span>` : ""}<span class="ms-cm tnum"><b>${x.cm}</b> cm</span></li>`)
+        .join("");
+    return `<section class="ms" aria-label="Ultimate milestones"><div class="ms-top"><span class="pl-eb">Ultimate milestones</span><span class="ms-tag">By height · no date</span></div><p class="ms-l">Touch heights to climb towards. They come when your jump gets there, not on a set week.</p><ul class="ms-list">${rows}<li class="ms-i ms-you"><span class="ms-m"></span><span class="ms-t">Your best touch</span><span class="ms-d tnum">${now == null ? "after your first test" : now + " cm"}</span></li></ul></section>`;
   }
   // Every test, newest first, with the change since Weeks 1 and 4 (inside "All tests and moves").
   function testHist() {

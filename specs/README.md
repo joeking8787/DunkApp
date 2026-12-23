@@ -23,6 +23,7 @@ Numbered, in reading order. These are the source of truth for program content an
 | 16 | `16_first_open_welcome.md` | Implemented 23 Dec 2026, owner reviews in PR: first-open Welcome → Set up your plan → Today, with a look at workout 1 when Week 1 starts later; amends 02, 05, 10, 14 §5.9 |
 | 17 | `17_workout_checklists.md` | Approved and implemented 23 Dec 2026: workout checklists (warm-up, sets × reps, named switches, saved weights, test-day steps, Road to the dunk on Plan); amends 02, 03, 10, 12–14 (evidence: `../docs/ux-tests/`) |
 | 18 | `18_hero_banners.md` | Implemented 23 Dec 2026, owner reviews in PR: the owner's artwork as hero banners on every main screen, with its own picture on rest days; amends 05, 08, 10, 16 |
+| 19 | `19_milestones_and_record_max_jump.md` | Implemented 23 Dec 2026, owner reviews in PR: the three heights move from the Road to the dunk to their own Ultimate Milestones card, and the test day is called Record Max Jump; amends 02, 03, 14, 16, 17 |
 
 Rules
 - One topic per spec; new specs take the next number.

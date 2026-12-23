@@ -1,8 +1,10 @@
 # 17 · Workout Checklists: Start, Do, Track
 
+> **Amended by spec 19 (23 Dec 2026): milestones and Record Max Jump.** The heights leave the Road to the dunk (§2.4) for their own Ultimate Milestones card, and the test day is now called Record Max Jump. See `19_milestones_and_record_max_jump.md`.
+
 **Status:** Approved by the owner 23 Dec 2026 ("approve spec 17 as written and start building"); D1–D4 as recommended · built 23 Dec 2026 (§8).
 **Source:** owner's request, 23 Dec 2026 (§1) and the UX test `docs/ux-tests/2026-12-23-start-do-track.md` (findings F1–F17).
-**Amends:** 02 (warm-up), 10 §6–§7 (Today, Plan), 12 §2 (workout), 13 (exercise names on screen), 14 §3, §5.3, §5.6 (adult Test Day, lift history, dunk gap).
+**Amends:** 02 (warm-up), 10 §6–§7 (Today, Plan), 12 §2 (workout), 13 (exercise names on screen), 14 §3, §5.3, §5.6 (adult Record Max Jump, lift history, dunk gap).
 
 ## 1. Why (owner, 23 Dec 2026)
 
@@ -12,7 +14,7 @@ What the UX test found:
 
 | Need | Today | Gap |
 |---|---|---|
-| Start a workout | 3 taps from first open, then 1 | The warm-up is promised but not in the app (F1). The adult Test Day has no test (F2) |
+| Start a workout | 3 taps from first open, then 1 | The warm-up is promised but not in the app (F1). The adult Record Max Jump has no test (F2) |
 | Know what to do and when | One exercise at a time is clear | The switches between exercises are not (F7), names change between screens (F12), the finish screen does not say what is next (F9) |
 | Track the long-term goal | The data is saved | The 320 cm goal is never shown, and "am I closer?" takes a tap, two scrolls and arithmetic (F3, F5) |
 
@@ -94,13 +96,10 @@ Started at 241 · 5 cm closer since 25 Dec · 74 cm to go
 [ ] 3-step at game pace        NEXT · Week 5
 [ ] First max touches                  about 5 Feb
 [ ] Week 8 retest                      about 12 Feb
-[ ] Touch the backboard                    290 cm
-[ ] Touch the rim                          305 cm
-[ ] Dunk                                   320 cm
 ```
 
 - Speed stages tick when earned (`S.stage.plant`); tests and touches from `S.tests` and `S.touches`; dates from `rollPlan()`.
-- A height that has not been reached has no date. The app does not predict when a 13-year-old will dunk.
+- The three heights (290, 305, 320 cm) are on the Ultimate Milestones card under this one (spec 19 §1). One that has not been reached has no date. The app does not predict when a 13-year-old will dunk.
 - Under the list, one line per lift: `Squat 16 → 32 kg since 21 Dec`. Tap for its history.
 - It is a map, not a gate: nothing on it locks a workout (spec 15).
 
@@ -116,7 +115,7 @@ Started at 241 · 5 cm closer since 25 Dec · 74 cm to go
 
 | Screen | Change | Fixes |
 |---|---|---|
-| Today | `Warm-up · 6 min` as row 1. Adults get the title Test Day on the day that has the test (Weeks 1 and 4) | F1, F2 |
+| Today | `Warm-up · 6 min` as row 1. Adults get the title Record Max Jump on the day that has the test (Weeks 1 and 4) | F1, F2 |
 | Workout | Warm-up as the first step, `Next` skips it. `⋯` list shows sets × reps and ticks. At a switch: `Next: Calf Hold`; on pairs: `Pair: swap after each set` | F1, F7 |
 | Workout | The heading uses the same name as Today (Deadlift, not Hinge). Logs keep their keys | F12 |
 | Workout | Last time's weight is filled in for real and saved with the set. First time: empty box, `kg` | F6 |
@@ -131,7 +130,7 @@ Not in this spec: F13–F17 (plan order, cue length, wording, Review, small targ
 
 ## 5. Order of work
 
-1. **Start:** warm-up, Test Day title (F1, F2).
+1. **Start:** warm-up, Record Max Jump title (F1, F2).
 2. **Do:** names, switches, weight, reload, finish, test card (F6–F10, F12).
 3. **Track:** Road to the dunk, lift lines, meters (F3–F5, F11).
 4. Run the `ux-tester` agent again on T1–T9.
@@ -140,7 +139,7 @@ Not in this spec: F13–F17 (plan order, cue length, wording, Review, small targ
 
 - T7 and T8 ("am I closer", "what is next") are answered one tap from Today with no scrolling, at 390×844 and 344×882.
 - Every workout, for both ages and tracks, shows its warm-up and all its exercises with sets and reps (unit test over `DATA` and `DATA_BASIC`).
-- Every day titled Test Day contains a Jump Test for that athlete, and every test is on a day titled so (unit test).
+- Every day titled Record Max Jump contains a Jump Test for that athlete, and every test is on a day titled so (unit test).
 - Completing a set with a filled-in weight saves that weight.
 - Today still fits one screen with one gold button.
 
@@ -155,7 +154,7 @@ Not in this spec: F13–F17 (plan order, cue length, wording, Review, small targ
 
 ## 8. Build notes (23 Dec 2026)
 
-- **Week 8 too.** The adult retest was on Layup Day and Test Day had none, as in Weeks 1 and 4. §6 asks for every Test Day, so all three weeks are fixed. The adult Friday becomes Full Jump Day (Weeks 1 and 4) and Layup Day (Week 8).
+- **Week 8 too.** The adult retest was on Layup Day and Record Max Jump had none, as in Weeks 1 and 4. §6 asks for every Record Max Jump, so all three weeks are fixed. The adult Friday becomes Full Jump Day (Weeks 1 and 4) and Layup Day (Week 8).
 - **Today:** each exercise shows its sets × reps. To keep one screen, the heading "What you'll do" went (the numbered list says it) and a planned day reads `22 min · start any time` on one line.
 - **Speed stage 5** (Full approach) is on the road as well; the sketch in §2.4 left it out.
 - **Dates on the road** come from the plan and move with it. A speed stage has no date: it takes one clean workout from the week that allows it.

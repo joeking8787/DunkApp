@@ -1,10 +1,12 @@
 # 03 · Block 2 Upgrade Spec: Launch (Weeks 5–8)
 
-> **Amended by spec 17 (23 Dec 2026, implemented): workout checklists.** For adults, Test Day is the Wednesday in Week 8.
+> **Amended by spec 19 (23 Dec 2026): milestones and Record Max Jump.** The test day in Week 8 is now called Record Max Jump. See `19_milestones_and_record_max_jump.md`.
+
+> **Amended by spec 17 (23 Dec 2026, implemented): workout checklists.** For adults, Record Max Jump is the Wednesday in Week 8.
 **Program:** Dunk Plan · Phase 1 · Block 2 (Weeks 5–8)
 **Builds on:** `01_liu_scientific_synthesis.md` (mechanics) · `02_block1_upgrade_spec.md` (Block 1, profiles, Dynamic Scheduling Engine)
 **Status:** Approved 17 Dec 2026 (see §7). Built 17 Dec 2026 (§6.8 steps 1–6; sprites pending).
-**Amended by:** spec 14 (22 Dec 2026): session titles are now Quick Jump Day, Layup Day, Ball Day (Test Day in week 8).
+**Amended by:** spec 14 (22 Dec 2026): session titles are now Quick Jump Day, Layup Day, Ball Day (Record Max Jump in week 8).
 **Date:** 17 Dec 2026
 
 > **Amended by spec 15 (22 Dec 2026, implemented): open workouts.** Every session runs in full on any day. Max Touch is simply the Wk 7–8 version of Approach Jump, once a week; the pain, growth, stage and day conditions, the single-leg cap and the pain location check are gone. See `15_open_workouts.md`.

@@ -509,8 +509,14 @@ async function checklistChecks(browser, vp) {
   check(tag + "Plan: lift line", /Squat/i.test(await text(page, ".lf")) && /6 → 17 kg since 16 Nov/.test(await text(page, ".lf")), await text(page, ".lf"));
   check(tag + "Plan: finished weeks are 100%", (await page.locator(".qm-h").allInnerTexts()).every((x) => /100%/.test(x)), await page.locator(".qm-h").allInnerTexts());
   check(tag + "Plan: no sideways scroll", !(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)));
+  // spec 19: the heights have their own card; the longest day name fits
+  check(tag + "Milestones: right after the Road, dunk first", await page.evaluate(() => { const m = document.querySelector(".rd").nextElementSibling; return m.classList.contains("ms") && [...m.querySelectorAll(".ms-cm b")].map((x) => x.textContent).join() === "320,305,290" && /Dunk/.test(m.querySelector("li").innerText); }));
+  check(tag + "Milestones: best touch, nothing clipped", /246 cm/.test(await text(page, ".ms-you")) && (await page.evaluate(() => [...document.querySelectorAll(".ms, .ms *")].every((e) => e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).display === "inline"))));
+  const chips = await page.evaluate(() => [...document.querySelectorAll(".pl-blk-d")].forEach((d) => (d.open = true)) || [...document.querySelectorAll(".pl-day")].filter((e) => /Record Max Jump/.test(e.innerText)).map((e) => { const R = e.parentElement.getBoundingClientRect().right; return e.scrollWidth <= e.clientWidth && [...e.parentElement.children].every((c) => c.getBoundingClientRect().right <= R + 1); }));
+  check(tag + "Plan: Record Max Jump chips fit", chips.length === 3 && chips.every(Boolean), chips);
   await page.locator('.rd-list button:has-text("Week 8 retest")').click();
-  check(tag + "Road: a test opens its workout", /TEST DAY/i.test(await text(page, ".td-title")));
+  check(tag + "Today: Record Max Jump fits", await page.evaluate(() => { const e = document.querySelector(".td-title"), r = document.createRange(); r.selectNodeContents(e); return document.documentElement.scrollWidth <= innerWidth && r.getClientRects().length === 1 && r.getBoundingClientRect().right <= e.getBoundingClientRect().right; }));
+  check(tag + "Road: a test opens its workout", /RECORD MAX JUMP/i.test(await text(page, ".td-title")));
   await ctx.close();
 }
 
