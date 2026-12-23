@@ -979,6 +979,14 @@
     D.switchToSeason();
     r = D.roadModel();
     t("spec17 road: season started early drops the Phase 1 retests", !r.items.some((x) => x.k === "w4" || x.k === "w8") && r.items.some((x) => x.next), r.items.map((x) => x.k));
+    // Meters: an adult who did every set reads 100%, and a quality with nothing due is not shown
+    ["youth", "adult"].forEach((p) => {
+      fresh({ started: true, settings: { profile: p } });
+      const S = D.getState();
+      ["P1-W1-Mon", W].forEach((k) => { S.sets[k] = {}; D.runDef(k).ex.forEach((e) => { const i = D.exInfo(k, e); S.sets[k][e.o] = Array(i.n).fill(1); }); S.done[k] = "2026-12-04"; });
+      const q = (D.views.viewProgram().match(/tnum">(\d+)%/g) || []);
+      t("spec17 " + p + ": all sets done = 100% on every meter", q.length >= 3 && q.every((x) => /100%/.test(x)), q);
+    });
     // Lifts
     fresh({ started: true, kg: { [M]: { [sq.o]: ["10", "12"] }, "P1-W2-Mon": { [sq.o]: ["16"] } }, sets: { [M]: { [sq.o]: [1, 1] }, "P1-W2-Mon": { [sq.o]: [1] } }, done: { [M]: "2026-12-07" }, logMeta: {} });
     const lf = D.liftLines();

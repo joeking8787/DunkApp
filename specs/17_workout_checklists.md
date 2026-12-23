@@ -163,3 +163,4 @@ Not in this spec: F13–F17 (plan order, cue length, wording, Review, small targ
 - **Holds** has no warm-up; Today used to announce one.
 - **Season started early:** the Phase 1 retests leave the road and the monthly jump check takes their place.
 - **A cleared weight box stays empty**, and that set is saved without a weight.
+- **After the retest** (`docs/ux-tests/2026-12-23-retest.md`): a saved jump test can be corrected from its result card, keeping its checkpoint and date; on phones up to 380 px wide every exercise group is stacked; a meter with nothing due yet is hidden.

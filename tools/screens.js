@@ -462,9 +462,18 @@ async function checklistChecks(browser, vp) {
   const res = await text(page, ".tst-r");
   check(tag + "test result stays, with the goal", /TOUCH 241 CM/i.test(res) && /Goal 320 cm · 79 cm to go/.test(res) && (await text(page, ".bar-p")).trim().toUpperCase() === "NEXT EXERCISE", res);
   await shot("result");
+  await page.click('[data-act="tedit"]');
+  check(tag + "a saved test opens again with its numbers", (await page.inputValue("#tApp")) === "241" && (await page.inputValue("#tStand")) === "233");
+  await page.fill("#tApp", "");
+  await primary();
+  check(tag + "an empty height says what is missing", /Fill in all three heights/.test(await page.locator("#toast").innerText()));
+  await page.fill("#tApp", "243");
+  await primary();
+  const ts = (await st()).tests;
+  check(tag + "corrected test: one record, new number, error gone", ts.length === 1 && ts[0].appTouch === 243 && /TOUCH 243/i.test(await text(page, ".tst-r")) && !(await page.locator("#toast").innerText()), ts);
   await page.evaluate(() => { const D = window.__dunk, S = D.getState(), id = "P1-W1-Fri"; S.sets[id] = S.sets[id] || {}; D.runDef(id).ex.forEach((e) => { const i = D.exInfo(id, e); S.sets[id][e.o] = Array(i.n).fill(i.cps || 1); }); const l = D.runDef(id).ex.length - 1, e = D.runDef(id).ex[l]; S.sets[id][e.o][0] = 0; D.stopTimer(); D.begin(id, l); D.completeSet(); });
   const fin = await page.locator("#main").innerText();
-  check(tag + "finish: next workout + day, and the test", /NEXT WORKOUT/i.test(fin) && /DAY · \w+DAY/i.test(fin) && /TOUCH 241 CM/i.test(fin), fin.slice(0, 200));
+  check(tag + "finish: next workout + day, and the test", /NEXT WORKOUT/i.test(fin) && /DAY · \w+DAY/i.test(fin) && /TOUCH 243 CM/i.test(fin) && !(await page.locator("#toast").innerText()), fin.slice(0, 200));
   await shot("finish", true);
   // four weeks in, a retest
   await page.evaluate(() => {
@@ -495,19 +504,21 @@ async function checklistChecks(browser, vp) {
 
 // spec 17 §6: every workout, both ages and gear tracks, fits one screen from Today or Plan.
 async function fitChecks(browser) {
-  for (const [p, t] of [["youth", "basic"], ["youth", "advanced"], ["adult", "basic"], ["adult", "advanced"]]) {
-    const { ctx, page } = await athlete(browser, p, t);
+  for (const vp of [{ width: 390, height: 844 }, { width: 344, height: 882 }]) for (const [p, t] of [["youth", "basic"], ["youth", "advanced"], ["adult", "basic"], ["adult", "advanced"]]) {
+    const { ctx, page } = await athlete(browser, p, t, MON, vp);
     const bad = await page.evaluate(() => {
       const D = window.__dunk, out = [];
       DATA.sessions.map((s) => s.key.replace("P2-", "P2-W1-")).concat("P2-W1-Holds").forEach((k) => {
         D.openDay(k);
         D.render();
         const h = document.scrollingElement.scrollHeight;
-        if (h > 844 || document.documentElement.scrollWidth > innerWidth) out.push(k + " " + h);
+        const card = document.querySelector(".td-groups"), R = card.getBoundingClientRect().right;
+        const wide = [...card.querySelectorAll(".td-gm, .td-ex")].some((e) => e.getBoundingClientRect().right > R); // clipped, not scrolled
+        if (h > innerHeight || wide) out.push(k + " " + h + (wide ? " wide" : ""));
       });
       return out;
     });
-    check(p + "·" + t + ": every workout page fits 390×844", !bad.length, bad);
+    check(p + "·" + t + ": every workout page fits " + vp.width + "×" + vp.height, !bad.length, bad);
     await ctx.close();
   }
 }

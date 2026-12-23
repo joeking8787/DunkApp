@@ -1251,13 +1251,16 @@
       reach = n(v.reach),
       st = n(v.standTouch),
       ap = n(v.appTouch);
+    if ([reach, st, ap].some((x) => isNaN(x))) return "Fill in all three heights, in cm";
     if (!(reach >= 100 && reach <= 300)) return "Standing reach: 100–300 cm";
     if (!(st >= reach && st <= 400)) return "Standing touch must be above your reach";
     if (!(ap >= reach && ap <= 400)) return "Approach touch must be above your reach";
-    const src = ex.o === "TX" ? (owedTest() || {}).sid : sid;
+    // A test corrected in the same workout keeps its checkpoint and its date (spec 17 §8).
+    const old = S.tests.find((x) => x.at === sid),
+      src = old ? old.sid : ex.o === "TX" ? (owedTest() || {}).sid : sid;
     if (!src) return "No test due";
     S.tests = S.tests.filter((x) => x.sid !== src);
-    const rec = { d: today(), reach, standTouch: st, appTouch: ap, wk: seasonWk(src) || defOf(src).week, sid: src, at: sid };
+    const rec = { d: old ? old.d : today(), reach, standTouch: st, appTouch: ap, wk: seasonWk(src) || defOf(src).week, sid: src, at: sid };
     if (ex.monthly) rec.kind = "monthly";
     S.tests.push(rec);
     S.sets[sid] = S.sets[sid] || {};
@@ -1507,7 +1510,7 @@
         out.push(lab);
       });
     });
-    if (runRows(sid, def).some((i) => i.e.test)) out.unshift("Tape measure"); // spec 17 §2.3
+    if (runRows(sid, def).some((i) => i.e.test)) out.unshift("Tape measure, chalk"); // spec 17 §2.3
     return capGear(out);
   }
   // Spec 10 §6.1: at most 4 gear chips. Past 4, drop the kg ranges and let the last items share one chip.
@@ -1806,6 +1809,12 @@
   });
 
   /* ---------- small UI helpers ---------- */
+  function hideToast() {
+    const t = $("#toast");
+    t.classList.add("opacity-0");
+    t.classList.remove("toast-undo");
+    t.textContent = "";
+  }
   function toast(m, undo) {
     const t = $("#toast");
     t.textContent = m;
@@ -2168,7 +2177,7 @@
       L = warmList(),
       k = L.findIndex((_, j) => !w.on[j]),
       rows = L.map((x, j) => `<button data-act="wutog" data-k="${j}" class="srow ${w.on[j] ? "srow-on" : j === k ? "srow-cur" : "srow-up"}" aria-pressed="${!!w.on[j]}"><span class="srow-m">${w.on[j] ? ic("check", 18) : "<span></span>"}</span><span class="srow-t"><b>${esc(x.t)}</b></span><span class="wu-d tnum">${esc(x.d)}</span></button>`).join("");
-    return `<div class="pl pl3"><div id="plTop"><div class="pl-top"><button data-act="plback" class="pl-back" aria-label="Exit workout">${ic("close", 22)}</button><h1 class="pl-name">Warm-up</h1><button data-act="plpause" class="pl-clock tnum" aria-label="Pause workout">${ic("pause", 14)}<span id="plClock">${fmtDur(clockMs(sid))}</span></button></div><div class="pl-pos"><span class="pl-of">${wuMins(sid)} min · then ${def.ex.length} exercises</span><div class="pl-prog"></div><button data-act="plmore" class="pl-more" aria-label="All exercises">${ic("more", 18)}</button></div></div><div id="plBody" class="pl-body3"><div class="pl-scroll"><p class="wu-p">Easy pace. You should feel warm, not tired.</p><div class="srows">${rows}</div></div></div></div><div id="plBar" class="pl-bar pl-bar1 dock-b"><button data-act="wugo" class="bar-p">${k < 0 ? "Start exercise 1" : `Done · ${k + 1} of ${L.length}`}</button><button data-act="plfwd" class="bar-n" aria-label="Skip to exercise 1">Next ${ic("next", 16)}</button></div><div id="plPause">${pauseHTML(sid)}</div>`;
+    return `<div class="pl pl3"><div id="plTop"><div class="pl-top"><button data-act="plback" class="pl-back" aria-label="Exit workout">${ic("close", 22)}</button><h1 class="pl-name">Warm-up</h1><button data-act="plpause" class="pl-clock tnum" aria-label="Pause workout">${ic("pause", 14)}<span id="plClock">${fmtDur(clockMs(sid))}</span></button></div><div class="pl-pos"><span class="pl-of">${wuMins(sid)} min · then ${def.ex.length} exercises</span><div class="pl-prog"></div><button data-act="plmore" class="pl-more" aria-label="All exercises">${ic("more", 18)}</button></div></div><div id="plBody" class="pl-body3"><div class="pl-scroll"><p class="wu-p">Easy pace. You should feel warm, not tired.</p><div class="srows">${rows}</div></div></div></div><div id="plBar" class="pl-bar pl-bar1 dock-b"><button data-act="wugo" class="bar-p">${k < 0 ? "Start exercise 1" : `Complete ${k + 1} of ${L.length}`}</button><button data-act="plfwd" class="bar-n" aria-label="Skip to exercise 1">Next ${ic("next", 16)}</button></div><div id="plPause">${pauseHTML(sid)}</div>`;
   }
   const pauseHTML = (sid) =>
     ui.pl.paused
@@ -2269,25 +2278,28 @@
     return null;
   }
   // Result card of one jump test (spec 17 §2.3): the touch, the goal, the change since the first test.
+  const testEdit = (ex) => !!(ui.pl && ui.pl.tedit && ex.test && ui.pl.tedit === ex.o);
   function testResult(r) {
     const first = S.tests.slice().sort((a, b) => (a.d < b.d ? -1 : 1))[0],
       d = r1(r.appTouch - first.appTouch),
       best = bestTouch(),
       chg = r === first ? "This is your starting point." : d > 0 ? d + " cm closer than your first test" : best > r.appTouch ? "Your best is still " + best + " cm" : "Same as your first test";
-    return `<div class="tst tst-r"><span class="eyebrow">Test saved</span><span class="tst-big tnum">Touch ${r.appTouch} cm</span><span class="tst-g">Goal ${DUNK_CM} cm · ${r.appTouch >= DUNK_CM ? "reached!" : r1(DUNK_CM - r.appTouch) + " cm to go"}</span><b class="text-gold-hi">${esc(chg)}</b><span class="text-xs text-ash">Standing jump ${r1(r.standTouch - r.reach)} cm · approach jump ${r1(r.appTouch - r.reach)} cm</span></div>`;
+    return `<div class="tst tst-r"><span class="eyebrow">Test saved</span><span class="tst-big tnum">Touch ${r.appTouch} cm</span><span class="tst-g">Goal ${DUNK_CM} cm · ${r.appTouch >= DUNK_CM ? "reached!" : r1(DUNK_CM - r.appTouch) + " cm to go"}</span><b class="text-gold-hi">${esc(chg)}</b><span class="text-xs text-ash">Standing jump ${r1(r.standTouch - r.reach)} cm · approach jump ${r1(r.appTouch - r.reach)} cm</span><button data-act="tedit" class="pbtn pbtn-sm tst-e">Wrong number? Fix it</button></div>`;
   }
   // Test form (§6.5.5): reach, standing touch, approach touch; best of 3 each.
   function testForm(sid, ex) {
     const rec = testOf(ex.o === "TX" ? (owedTest() || {}).sid : sid),
       prev = S.tests.length ? S.tests[S.tests.length - 1] : null,
       done = firstOpenSet(setsOf(sid, ex), ex.s || 1) < 0;
+    let now = null; // the saved test being corrected
     if (done) {
       const r = S.tests.slice().reverse().find((x) => x.at === sid) || rec;
-      if (r) return testResult(r);
+      if (r && !testEdit(ex)) return testResult(r);
+      if (r) now = r;
     }
     const f = (id, l, v, sub) =>
       `<label class="tst-f"><span>${l}<i>${sub}</i></span><input id="${id}" type="number" inputmode="decimal" step="0.5" min="100" max="400" placeholder="cm" value="${v == null ? "" : esc(v)}" class="kgin"></label>`;
-    return `<div class="tst"><b>${prof() === "youth" ? "This is a check, not a contest." : "Same shoes and wall as last time."}</b><p class="tst-p">Mark each touch with tape or chalk, then measure from the floor.${prof() === "youth" ? " Same shoes and wall as last time." : ""}</p>${f("tReach", "1. Standing reach", prev ? prev.reach : null, "flat feet, arm up")}${f("tStand", "2. Standing touch", null, "3 tries, rest 60–90 s, keep the best")}${f("tApp", "3. Approach touch", null, "3 tries, rest 60–90 s, keep the best")}${ex.monthly && heightDue() ? `<label class="tst-f"><span>Height<i>optional · shoes off</i></span><input id="tHeight" type="number" inputmode="decimal" step="0.1" min="100" max="230" placeholder="cm" class="kgin"></label>` : ""}</div>`;
+    return `<div class="tst"><b>${prof() === "youth" ? "This is a check, not a contest." : "Same shoes and wall as last time."}</b><p class="tst-p">Mark each touch with tape or chalk, then measure from the floor.${prof() === "youth" ? " Same shoes and wall as last time." : ""}</p>${f("tReach", "1. Standing reach", now ? now.reach : prev ? prev.reach : null, "flat feet, arm up")}${f("tStand", "2. Standing touch", now && now.standTouch, "3 tries, rest 60–90 s, keep the best")}${f("tApp", "3. Approach touch", now && now.appTouch, "3 tries, rest 60–90 s, keep the best")}${ex.monthly && heightDue() ? `<label class="tst-f"><span>Height<i>optional · shoes off</i></span><input id="tHeight" type="number" inputmode="decimal" step="0.1" min="100" max="230" placeholder="cm" class="kgin"></label>` : ""}</div>`;
   }
   // The one primary action of the Player (spec 05 §3.6.1, labels spec 12 §3). run = timerRun(): "hold" | "switch" | "rest" | null.
   // Rest never changes the button (spec 15 §5): the next set can start at any moment.
@@ -2299,7 +2311,7 @@
       left = i.n - rec.slice(0, i.n).filter(Boolean).length,
       others = def.ex.some((_, j) => j !== idx && isOpen(sid, def, j));
     if (run === "hold" || run === "switch") return { act: "plstop", t: "Stop" };
-    if (ex.test && left > 0) return { act: "plset", t: "Save test" };
+    if (ex.test && (left > 0 || testEdit(ex))) return { act: "plset", t: "Save test" };
     if (left <= 0) {
       return others ? { act: "plnext", t: "Next exercise" } : { act: "plend", t: "Finish workout" };
     }
@@ -2444,13 +2456,15 @@
     const due = (it) => it.phase !== S.phase || it.week < S.week || S.done[it.sid] || Object.values(S.sets[it.sid] || {}).some((a) => (a || []).some(Boolean));
     ordered().filter(due).forEach((it) =>
       it.def.ex.forEach((ex) => {
-        const q = ex.ql;
-        if (!QUAL[q]) return;
-        tot[q] = (tot[q] || 0) + (ex.s || 1);
-        dn[q] = (dn[q] || 0) + Math.min(ex.s || 1, ((S.sets[it.sid] || {})[ex.o] || []).filter(Boolean).length);
+        const i = exInfo(it.sid, ex), // this athlete's own sets
+          q = ex.ql;
+        if (!QUAL[q] || i.skip) return;
+        tot[q] = (tot[q] || 0) + i.n;
+        dn[q] = (dn[q] || 0) + Math.min(i.n, ((S.sets[it.sid] || {})[ex.o] || []).filter(Boolean).length);
       }),
     );
     return Object.keys(QUAL)
+      .filter((q) => tot[q]) // nothing due yet is not 0%
       .map((q) => {
         const p = tot[q] ? Math.round((100 * (dn[q] || 0)) / tot[q]) : 0;
         return `<button data-act="libq" data-v="${q}" class="qm qm-b" aria-label="${esc(QUAL[q].n)} ${p}%: open its videos"><span class="qm-h">${ic(q, 18)}<b>${esc(QUAL[q].n)}</b><span class="tnum">${p}%</span></span><span class="meter"><i style="width:${p}%"></i></span><p>${esc(QUAL[q].court)}</p></button>`;
@@ -2726,6 +2740,7 @@
     out.sort((a, b) => a.n - b.n);
     const nx = out.find((x) => !x.done);
     if (nx) nx.next = true;
+    out.forEach((x) => { if (/^st/.test(x.k) && !x.next && x.w === "1 clean workout") x.w = "after that"; });
     return { goal: DUNK_CM, now: best, start: ts[0] ? ts[0].appTouch : null, since: ts[0] ? ts[0].d : "", gained: ts[0] ? r1(best - ts[0].appTouch) : 0, gap: js ? js.gap : null, items: out };
   }
   function roadHTML() {
@@ -2734,11 +2749,11 @@
       line =
         m.now == null
           ? "Your first jump test sets your start."
-          : [m.start == null ? "" : "Started at " + m.start, m.gained > 0 ? `<b>${m.gained} cm closer</b> since ${dm(m.since)}` : "", m.gap > 0 ? r1(m.gap) + " cm to go" : "<b>Goal reached!</b>"].filter(Boolean).join(" · "),
+          : [m.start == null ? "" : "Started at " + m.start, m.gained > 0 ? `<b>${m.gained} cm closer</b> since ${dm(m.since)}` : "", m.gap > 0 ? r1(m.gap) + " cm to go" : "<b>Goal reached!</b>"].filter(Boolean).map((x) => `<span>${x}</span>`).join(" · "),
       rows = m.items
         .map((x) => {
           const when = x.done ? [x.x, x.d ? dm(x.d) : ""].filter(Boolean).join(" · ") : x.d ? (diffDays(today(), x.d) <= 0 ? "today" : (diffDays(today(), x.d) > 7 ? "about " : "") + (diffDays(today(), x.d) > 7 ? dm(x.d) : fmt(x.d))) : x.w,
-            b = `<span class="rd-m">${x.done ? ic("check", 14) : ""}</span><span class="rd-t">${esc(x.t)}</span><span class="rd-w tnum">${x.next ? `<b>Next</b> · ` : ""}${esc(when)}</span>`,
+            b = `<span class="rd-m">${x.done ? ic("check", 14) : ""}</span><span class="rd-t">${esc(x.t)}</span><span class="rd-w tnum">${x.next ? `<b>Next</b> · ` : ""}${esc(when)}</span>${x.sid ? ic("next", 12) : ""}`,
             c = `rd-i${x.done ? " rd-on" : x.next ? " rd-nx" : ""}`;
           return `<li>${x.sid ? `<button data-act="open" data-sid="${x.sid}" class="${c}">${b}</button>` : `<div class="${c}">${b}</div>`}</li>`;
         })
@@ -2837,7 +2852,7 @@
       const ln = lf.find((l) => l.mv === x.mv),
         h = historyOf(x.mv).slice(0, 8),
         bt = best(x.mv, x.b);
-      return `<details class="mh"><summary class="mh-s"><b>${esc(ln ? ln.n : MOVES[x.mv].n)}</b><span class="${ln ? "mh-kg tnum" : "text-xs text-ash"}">${ln ? liftTxt(ln) : x.b.rows + " logged · last " + fmt(x.b.last)}</span>${ic("down", 16)}</summary>${bt ? `<p class="text-xs text-bone2 mt-1">${esc(bt)}</p>` : ""}<div class="mh-list">${h
+      return `<details class="mh"><summary class="mh-s"><b>${esc(ln ? ln.n : x.b.vr.length === 1 ? (MOVES[x.mv].vr[x.b.vr[0].vr] || {}).s || MOVES[x.mv].n : MOVES[x.mv].n)}</b><span class="${ln ? "mh-kg tnum" : "text-xs text-ash"}">${ln ? liftTxt(ln) : x.b.rows + " logged · last " + fmt(x.b.last)}</span>${ic("down", 16)}</summary>${bt ? `<p class="text-xs text-bone2 mt-1">${esc(bt)}</p>` : ""}<div class="mh-list">${h
         .map((r) => `<button data-act="open" data-sid="${r.sid}" class="mh-b text-xs text-ash">${fmt(r.d)} · ${esc(sessLab(r.sid))} · ${esc(vlab(x.mv, r.vr))}${r.kg.length ? " · " + Math.max(...r.kg) + " kg" : ""}${r.contacts ? " · " + r.contacts + " jumps" : ""}</button>`)
         .join("")}</div></details>`;
     };
@@ -3332,11 +3347,7 @@
   });
   function leavePlayer(view) {
     document.body.classList.remove("pv-open");
-    const tt = $("#toast");
-    if (tt && tt.querySelector('[data-act="plundo"]')) {
-      tt.classList.add("opacity-0");
-      tt.textContent = "";
-    }
+    hideToast();
     // A rest keeps counting (spec 14 §5.5); holds stop.
     if (T.end && T.mode === "rest" && ui.pl) T.sid = ui.pl.sid;
     else stopTimer();
@@ -3353,6 +3364,9 @@
       v = (id) => ($(id) || {}).value || "";
     const err = recordTest(sid, ex, { reach: v("#tReach"), standTouch: v("#tStand"), appTouch: v("#tApp") });
     if (err) return toast(err);
+    hideToast();
+    const fixed = testEdit(ex);
+    pl.tedit = null;
     const hcm = parseFloat(v("#tHeight"));
     if (ex.monthly && hcm >= 100 && hcm <= 230) {
       S.heights = S.heights.filter((x) => x.d !== today());
@@ -3363,7 +3377,7 @@
     save();
     if (S.done[sid]) return toFinish();
     // The result stays on screen until Next (spec 17 §2.3).
-    if (ex.r) startTimer(ex.r, "rest");
+    if (ex.r && !fixed) startTimer(ex.r, "rest");
     render();
   }
   // End of the workout: stop the clock and timers, show the finish screen.
@@ -3374,6 +3388,7 @@
     pl.paused = false;
     pl.wu = false;
     S.pos = null;
+    hideToast();
     stopTimer();
     clockStop();
     wakeOff();
@@ -3400,7 +3415,7 @@
       def = runDef(sid),
       i = exInfo(sid, def.ex[pl.idx]),
       ex = i.e;
-    if (ex.test && firstOpenSet(setsOf(sid, ex), i.n) >= 0) return saveTest();
+    if (ex.test && (testEdit(ex) || firstOpenSet(setsOf(sid, ex), i.n) >= 0)) return saveTest();
     S.sets[sid] = S.sets[sid] || {};
     const arr = (S.sets[sid][ex.o] = S.sets[sid][ex.o] || []),
       k = firstOpenSet(arr, i.n);
@@ -3633,6 +3648,15 @@
         if (k >= 0) warmTick(k);
         if (k < 0 || warmList().every((_, j) => S.warm.on[j])) warmEnd();
         else render(true);
+        break;
+      }
+      case "tedit": {
+        const pl = ui.pl,
+          ex = pl && runDef(pl.sid).ex,
+          j = pl ? ex.findIndex((x) => exInfo(pl.sid, x).e.test) : -1;
+        if (j < 0) break;
+        Object.assign(pl, { fin: false, wu: false, idx: j, tedit: ex[j].o });
+        render();
         break;
       }
       case "plwu":
