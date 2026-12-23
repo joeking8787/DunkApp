@@ -56,6 +56,14 @@ const patch = (page, st, ui) =>
     [st, ui],
   );
 const noScroll = (page) => page.evaluate(() => document.scrollingElement.scrollHeight <= 844);
+// spec 18: the banner's picture is loaded, starts at the top of the screen and is as wide as the column, with the title on it.
+const banner = (page, img) =>
+  page.evaluate(async (img) => {
+    const b = document.querySelector(".ban"), im = b && b.querySelector(".ban-art"), h = b && b.querySelector("h1");
+    if (!h || !im.src.endsWith("/" + img + ".jpg") || !(await im.decode().then(() => im.naturalWidth > 0, () => false))) return false;
+    const r = b.getBoundingClientRect(), t = h.getBoundingClientRect(), m = document.querySelector("#main").getBoundingClientRect();
+    return r.top + scrollY === 0 && Math.abs(r.width - m.width) < 1 && t.top >= r.top && t.bottom <= r.bottom;
+  }, img);
 const ctaCount = (page) => page.locator(".cta").count();
 const text = (page, sel) => page.locator(sel).first().innerText();
 
@@ -68,6 +76,7 @@ async function todayChecks(browser, profile, track) {
     return { sid: it.sid, gear: D.gearList(it.sid), groups: D.todayGroups(it.sid).length, title: def.title };
   });
   check(tag + " workout: no scroll", await noScroll(page));
+  check(tag + " workout: hero banner (spec 18)", await banner(page, "hero_today"));
   check(tag + " workout: one .cta", (await ctaCount(page)) === 1, await ctaCount(page));
   const chips = await page.locator(".td-gear .chip").allInnerTexts();
   check(tag + " workout: gear chips = gearList", JSON.stringify(chips.map((x) => x.trim().toLowerCase())) === JSON.stringify(want.gear.map((x) => x.toLowerCase())), [chips, want.gear]);
@@ -99,6 +108,7 @@ async function todayChecks(browser, profile, track) {
   await patch(page, { done: { [want.sid]: MON } });
   const rest = await page.locator("#main").innerText();
   check(tag + " rest: REST DAY + NEXT WORKOUT", /REST DAY/.test(rest) && /NEXT WORKOUT/.test(rest), rest.slice(0, 200));
+  check(tag + " rest: hero banner (spec 18)", await banner(page, "hero_today"));
   check(tag + " rest: no scroll, one .cta", (await noScroll(page)) && (await ctaCount(page)) === 1);
   // game day
   await patch(page, { done: {}, settings: Object.assign(await page.evaluate(() => window.__dunk.getState().settings), { gameDates: [MON] }) });
@@ -178,6 +188,7 @@ async function openChecks(browser) {
 async function planChecks(browser) {
   const { ctx, page } = await athlete(browser, "youth", "basic");
   await patch(page, {}, { view: "program" });
+  check("Plan: hero banner (spec 18)", await banner(page, "hero_plan"));
   const act = await text(page, ".pl-active");
   check("Plan: active Phase 1 card", /PHASE 1/.test(act) && /PRE-SEASON/.test(act), act.slice(0, 120));
   check("Plan: 8 week rows", (await page.locator(".pl-wk").count()) === 8, await page.locator(".pl-wk").count());
@@ -557,7 +568,9 @@ async function offlineChecks(browser) {
   await page.reload();
   check("offline: page served by the service worker", await page.evaluate(() => !!navigator.serviceWorker.controller));
   check("offline: Today renders with one button", (await page.locator("#main .cta:not(.cta-2)").count()) === 1);
+  check("offline: Today banner (spec 18)", await banner(page, "hero_today"));
   await page.click('#dock [data-v="program"]');
+  check("offline: Plan banner (spec 18)", await banner(page, "hero_plan"));
   check("offline: Plan opens", (await page.locator(".pl-active").count()) === 1);
   await page.click('#dock [data-v="settings"]');
   check("offline: Me opens", /^\s*ME\b/.test(await page.locator("#main").innerText()));

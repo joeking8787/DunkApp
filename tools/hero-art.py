@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Builds the first-open hero images (spec 16 §7) from the figures in img/sheet_4.jpeg.
+"""Builds the setup screen's hero image (spec 16 §7) from the figures in img/sheet_4.jpeg.
+The Welcome, Today and Plan banners are the owner's artwork (spec 18 §4), not built here.
 Usage: python3 tools/hero-art.py   (needs Pillow and numpy; run again only when the art changes)"""
 import math
 import os
@@ -96,13 +97,6 @@ def save(im, name):
     im.convert("RGB").save(os.path.join(IMG, name), quality=82, optimize=True, progressive=True)
 
 
-def welcome():
-    im = scene((640, 330), 235, 560, 4)
-    f = figure((760, 352, 994, 668), 1.85, [(921, 435), (905, 430), (935, 430), (921, 412), (955, 395)], (800, 418, 850, 474), (893, 352, 994, 460))
-    im.alpha_composite(f, (400, 8))
-    save(im, "hero_welcome.jpg")
-
-
 def setup():
     im = scene((850, 380), 120, 520, 9)
     f = figure((66, 726, 284, 990), 1.75)
@@ -110,5 +104,4 @@ def setup():
     save(im, "hero_setup.jpg")
 
 
-welcome()
 setup()

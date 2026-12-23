@@ -1963,9 +1963,14 @@
       g = gearWords(it.sid, def);
     return `<button data-act="open" data-sid="${it.sid}" class="td-next" aria-label="Open this workout"><span class="td-h">${esc(line)}</span><b class="td-next-t">${esc(def.title || sessTitle(it))}</b><span class="td-next-s">${esc([def.mins + " min", g].filter(Boolean).join(" · "))}</span></button>`;
   }
+  // Hero banner (spec 18): the picture behind a screen's top rows and title. Decorative, so alt is empty.
+  const banHTML = (img, cls, inner) => `<header class="ban ${cls}"><img class="ban-art" src="img/${img}.jpg" alt="" decoding="sync">${inner}</header>`;
+  // Every Today page: date row and title on the banner, then the ribbon, then the rest.
+  const todayPage = (top, hero, rib, body) => banHTML("hero_today", "ban-td", top + `<div class="td-hero">${hero}</div>`) + rib + body;
   // The workout card: title, minutes, gear chips, movement groups, one button (spec 10 §6.1).
   // mode (spec 11 §5): "today" (default) · "done" (past stop) · "plan" (future or out-of-order stop).
-  function workoutHTML(sid, def, note, links, back, mode) {
+  // top, rib: the date row and the ribbon, placed around the title (spec 18 §3.2).
+  function workoutHTML(sid, def, note, links, back, mode, top, rib) {
     mode = mode || "today";
     const groups = todayGroups(sid, def),
       gear = gearList(sid, def),
@@ -1998,7 +2003,9 @@
     const any = note === "start any time", // short enough to sit beside the minutes
       sub = mode === "plan" && !any ? `<span class="td-plan-s">${esc(note || "")}</span>` : "",
       ft = `${mode === "plan" ? "" : note || ""}<button data-act="begin" data-sid="${sid}" class="cta">${btn}</button>${nx}${links ? `<div class="links">${links}</div>` : ""}`;
-    return `<div class="td-hero"><div class="td-hero-h"><span class="td-eb">${eb}</span>${back || ""}</div><h1 class="td-title">${esc(def.title || "Workout")}</h1><span class="td-mins"><b>${def.mins} min</b>${mode === "today" && !done ? " · then you're done" : any ? " · " + note : ""}</span>${sub}</div><div class="td-sec"><span class="td-h">You'll need</span><div class="td-gear">${(gear.length ? gear : ["No gear"]).map((x) => `<span class="chip">${esc(x)}</span>`).join("")}</div></div><div class="td-sec"><ul aria-label="What you'll do" class="td-groups${groups.length > 3 ? " td-groups-4" : ""}">${rows}</ul></div><div class="td-foot">${ft}</div>`;
+    const hero = `<div class="td-hero-h"><span class="td-eb">${eb}</span>${back || ""}</div><h1 class="td-title">${esc(def.title || "Workout")}</h1><span class="td-mins"><b>${def.mins} min</b>${mode === "today" && !done ? " · then you're done" : any ? " · " + note : ""}</span>${sub}`,
+      body = `<div class="td-sec"><span class="td-h">You'll need</span><div class="td-gear">${(gear.length ? gear : ["No gear"]).map((x) => `<span class="chip">${esc(x)}</span>`).join("")}</div></div><div class="td-sec"><ul aria-label="What you'll do" class="td-groups${groups.length > 3 ? " td-groups-4" : ""}">${rows}</ul></div><div class="td-foot">${ft}</div>`;
+    return todayPage(top || "", hero, rib || "", body);
   }
   /* ---------- Day stepper (spec 11) ---------- */
   // The program item of any session id (Phase 1 key, Phase 2 runtime id, Holds).
@@ -2081,9 +2088,9 @@
       s = ds.stops[k];
     if (s.kind !== "today") {
       const it = itemOf(s.sid),
-        wrapD = (h) => `<div class="td td-off">${stepTop(ds, k)}${it && !it.holds ? ribbonHTML(it) : ""}${h}</div>`;
+        page = (d, note, mode) => `<div class="td td-off">${workoutHTML(s.sid, d, note, "", "", mode, stepTop(ds, k), it && !it.holds ? ribbonHTML(it) : "")}</div>`;
       let def = runDef(s.sid);
-      if (s.kind === "done") return wrapD(workoutHTML(s.sid, def, "", "", "", "done"));
+      if (s.kind === "done") return page(def, "", "done");
       // An owed jump test rides on the first planned workout only (spec 11 §5.3).
       if (def.sc && def.sc.moved) {
         const first = ds.stops.slice(ds.at, k).some((x) => x.sid && !S.done[x.sid] && (runDef(x.sid).sc || {}).moved);
@@ -2092,42 +2099,41 @@
           def.sc = Object.assign({}, def.sc, { moved: null });
         }
       }
-      return wrapD(workoutHTML(s.sid, def, "start any time", "", "", "plan"));
+      return page(def, "start any time", "plan");
     }
     const it = homeSession(),
       st = todayState(it),
       t = today(),
       top = stepTop(ds, k),
       rib = ribbonHTML(it || curItems()[0]),
-      wrap = (h) => `<div class="td">${top}${rib}${h}</div>`;
+      wrap = (h) => `<div class="td">${h}</div>`,
+      work = (sid, def, note, links, back, mode) => wrap(workoutHTML(sid, def, note, links, back, mode, top, rib)),
+      msg = (eb, h, p, body) => wrap(todayPage(top, `<span class="td-eb">${eb}</span><h1 class="td-title">${h}</h1><p class="td-msg">${p}</p>`, rib, body));
     if (st === "weekdone") {
       const btn = S.phase === "Phase 1" && S.week >= 8 ? "START PHASE 2 · IN-SEASON" : "START WEEK " + (S.week + 1);
-      return wrap(`<div class="td-rest"><span class="td-ic">${ic("star", 56)}</span><span class="td-eb">This week</span><h1 class="td-title">Week done</h1><p>Every workout this week is finished.</p></div><div class="td-foot"><button data-act="nextweek" class="cta">${btn}</button></div>`);
+      return msg("This week", "Week done", "Every workout this week is finished.", `<div class="td-foot"><button data-act="nextweek" class="cta">${btn}</button></div>`);
     }
     if (st === "holds") {
       const hs = holdsSid(it.week),
         note = `<div class="td-line">Games and practices fill this week · holds only</div>`;
-      return wrap(workoutHTML(hs, runDef(hs), note, `<button data-act="begin" data-sid="${it.sid}" class="lnk">Do the ${esc(it.def.title)} instead</button>`));
+      return work(hs, runDef(hs), note, `<button data-act="begin" data-sid="${it.sid}" class="lnk">Do the ${esc(it.def.title)} instead</button>`);
     }
     if (st === "first") {
       const n = diffDays(t, it.eff);
-      return wrap(workoutHTML(it.sid, runDef(it.sid), `First workout ${n === 1 ? "tomorrow" : "in " + n + " days"}. Here's a look while you wait.`, "", "", "plan"));
+      return work(it.sid, runDef(it.sid), `First workout ${n === 1 ? "tomorrow" : "in " + n + " days"}. Here's a look while you wait.`, "", "", "plan");
     }
     if (st === "game" || st === "rest") {
       const game = st === "game",
         pinned = game && it.eff <= t,
         line = game && it.base === t && !pinned ? "Moved to " + wkDay(it.eff) : "Next workout · " + wkDay(it.eff);
-      const head = game
-        ? `<span class="td-ic">${ic("ball", 56)}</span><span class="td-eb">Today</span><h1 class="td-title">Game day</h1><p>Play well! Every workout is still open.</p>`
-        : `<span class="td-ic">${ic("moon", 56)}</span><span class="td-eb">Today</span><h1 class="td-title">Rest day</h1><p>Nothing planned. Want to train anyway? Go for it.</p>`;
       const btn = `<button data-act="begin" data-sid="${it.sid}" class="cta">START IT TODAY</button><div class="links"><button data-act="tab" data-v="program" class="lnk">See my plan</button></div>`;
-      return wrap(`<div class="td-rest">${head}</div>${nextCard(it, line)}<div class="td-foot">${btn}</div>`);
+      return msg("Today", game ? "Game day" : "Rest day", game ? "Play well! Every workout is still open." : "Nothing planned. Want to train anyway? Go for it.", `${nextCard(it, line)}<div class="td-foot">${btn}</div>`);
     }
     const sid = it.sid,
       def = runDef(sid),
       note = todayLineHTML(sid, def) || (isPractice(t) && !S.done[sid] ? `<div class="td-line">Practice today</div>` : ""),
       back = ui.focus && ui.focus === sid && (!nextItem() || nextItem().sid !== sid) ? `<button data-act="unfocus" class="lnk">${ic("back", 14)} Next up</button>` : "";
-    return wrap(workoutHTML(sid, def, note, "", back));
+    return work(sid, def, note, "", back);
   }
 
   const heightDue = () => {
@@ -2525,7 +2531,7 @@
     const m = programModel(),
       p2 = m.phase === "Phase 2",
       pct = m.total ? Math.round((100 * m.done) / m.total) : 0;
-    let h = `<h1 class="pl-h1">Plan</h1>` + roadHTML() + liftsCard();
+    let h = banHTML("hero_plan", "ban-pl", `<h1 class="pl-h1">Plan</h1>`) + roadHTML() + liftsCard();
     h += `<section class="pl-active"><div class="pl-a-top"><span class="pl-eb">Your program · active</span></div><div class="pl-a-t">${p2 ? "Phase 2" : "Phase 1"}</div><div class="pl-a-s">${p2 ? "In-season" : "Pre-season"}</div><p class="pl-a-d">${p2 ? "Every week of the season, around your games and practices. Max rim touch every 2nd week." : "8 weeks · 3 workouts a week · about 22 min. Build the brake, then the approach, then your first max rim touches."}</p><div class="pl-prog"><span>Workouts done</span><b class="tnum">${m.done} / ${m.total}</b></div><div class="meter"><i style="width:${pct}%"></i></div>${p2 ? "" : `<div class="pl-prog"><span>Finishes</span><b class="tnum">${esc(m.finish)}</b></div>`}${p2 ? `<p class="pl-a-d">${streak()} in a row</p>` : ""}</section>`;
     if (p2) {
       const t = today(),
@@ -3139,8 +3145,8 @@
     ui.view = "welcome";
     render();
   }
-  const welHero = (img, back, eb, h, sub) =>
-    `<header class="wel-hero"><img class="wel-art" src="img/${img}.jpg" width="1200" height="860" alt="">${back ? `<button data-act="welback" class="wel-back" aria-label="Back">${ic("back", 22)}</button>` : ""}<div class="wel-ttl">${eb ? `<span class="td-eb">${eb}</span>` : ""}<h1 class="wel-h1">${h}</h1>${sub ? `<p>${sub}</p>` : ""}</div></header>`;
+  const welHero = (img, ht, back, eb, h, sub) =>
+    `<header class="wel-hero"><img class="wel-art" src="img/${img}.jpg" width="1200" height="${ht}" alt="">${back ? `<button data-act="welback" class="wel-back" aria-label="Back">${ic("back", 22)}</button>` : ""}<div class="wel-ttl">${eb ? `<span class="td-eb">${eb}</span>` : ""}<h1 class="wel-h1">${h}</h1>${sub ? `<p>${sub}</p>` : ""}</div></header>`;
   function viewWelcome() {
     return ui.wel.step === 2 ? viewSetup() : viewIntro();
   }
@@ -3150,7 +3156,7 @@
       wk = weekSessions("Phase 1", 1).map((x, n) => row(n === 1 ? "wel-w wel-dotted" : "wel-w", x.def.title, "Workout " + (n + 1), x.def.sub));
     wk.splice(2, 0, row("wel-play wel-dotted", "You play", "", "Games and practices. Your workouts are planned around them."));
     return (
-      `<div class="wel">${welHero("hero_welcome", false, "", "Welcome to Dunk Plan", "Three workouts a week, about 20 minutes each. The goal: a 10 ft rim.")}` +
+      `<div class="wel">${welHero("hero_welcome", 1200, false, "", "Welcome to Dunk Plan", "Three workouts a week, about 20 minutes each. The goal: a 10 ft rim.")}` +
       `<div class="wel-b"><p class="wel-lead">You don't need to dunk yet. Start at your level.</p>` +
       `<h2 class="wel-h2">Your first week</h2><ol class="wel-tl">${wk.join("")}</ol>` +
       `<section class="wel-card"><h2 class="wel-h2">In every workout</h2><p class="wel-big">Watch · Do it · Next</p><p>Each exercise has a short video. Do a set, then tap the gold button. The rest timer starts by itself.</p></section>` +
@@ -3174,7 +3180,7 @@
           return `<button data-act="welday" data-k="${k}" data-d="${d}" class="wel-day ${on ? "opt-on" : ""}" aria-pressed="${on}">${d}</button>`;
         }).join("")}</div>`;
     return (
-      `<div class="wel">${welHero("hero_setup", true, "About you · 1 min", "Set up your plan", "")}<div class="wel-b">` +
+      `<div class="wel">${welHero("hero_setup", 860, true, "About you · 1 min", "Set up your plan", "")}<div class="wel-b">` +
       `<div class="wel-f"><label for="welName" class="wel-l">First name</label><input id="welName" class="wel-in" type="text" maxlength="20" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-describedby="welErr" value="${esc(w.name)}"><p id="welErr" class="wel-err" role="alert">${w.err ? "Enter your first name" : ""}</p></div>` +
       grp("welQ1", "Who's training?", `<div class="wel-2">${opt('data-act="welprof" data-p="youth"', pr === "youth", "Youth", "≈13, still growing")}${opt('data-act="welprof" data-p="adult"', pr === "adult", "Adult / Masters", "Plays weekly games")}</div>`) +
       grp("welQ2", "Your gear", `<div class="wel-2">${["basic", "advanced"].map((t) => opt(`data-act="weltrack" data-t="${t}"`, tr === t, TRACKS[t], TRACKSUB[t])).join("")}</div>`) +
