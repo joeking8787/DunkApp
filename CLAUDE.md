@@ -32,6 +32,7 @@ change the spec first (and get approval), then the code.** The repo is the only 
 | `specs/14_declutter_and_plain_names.md` | **Declutter and plain names**: one gold action per screen; video page, filters, Me, Plan, Week, How to do it and rest trimmed; days named by jump type (Landing Day, Run-Up Day, Layup Day…); amends 00, 02–05, 08, 10, 12 | Approved · implemented |
 | `specs/15_open_workouts.md` | **Open workouts**: every workout opens in full, any day, any order, never locked; tap any exercise to start there; every workout name or icon opens that day's workout; `Next` never waits for rest; amends 00, 02–05, 07–14 | Approved · implemented |
 | `specs/16_first_open_welcome.md` | **First open**: full-screen Welcome (first week, how a workout runs) → Set up your plan (chips, defaults, Skip) → Today, with a look at workout 1 when Week 1 starts later; amends 14 §5.9, 10 §6 | Implemented · owner reviews in PR |
+| `specs/17_workout_checklists.md` | **Workout checklists**: warm-up + every exercise ticked off, test-day list, Road to the dunk (start, now, goal, next milestone) on Plan; from the UX test in `docs/ux-tests/` | Proposed · not approved, don't build |
 
 ## Commands
 
