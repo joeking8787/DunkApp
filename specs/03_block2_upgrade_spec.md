@@ -1,4 +1,6 @@
 # 03 · Block 2 Upgrade Spec: Launch (Weeks 5–8)
+
+> **Amended by spec 17 (23 Dec 2026, implemented): workout checklists.** For adults, Test Day is the Wednesday in Week 8.
 **Program:** Dunk Plan · Phase 1 · Block 2 (Weeks 5–8)
 **Builds on:** `01_liu_scientific_synthesis.md` (mechanics) · `02_block1_upgrade_spec.md` (Block 1, profiles, Dynamic Scheduling Engine)
 **Status:** Approved 17 Dec 2026 (see §7). Built 17 Dec 2026 (§6.8 steps 1–6; sprites pending).

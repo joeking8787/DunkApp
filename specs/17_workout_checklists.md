@@ -1,8 +1,8 @@
 # 17 · Workout Checklists: Start, Do, Track
 
-**Status:** Proposed 23 Dec 2026. Waiting for the owner. No app code written.
+**Status:** Approved by the owner 23 Dec 2026 ("approve spec 17 as written and start building"); D1–D4 as recommended · built 23 Dec 2026 (§8).
 **Source:** owner's request, 23 Dec 2026 (§1) and the UX test `docs/ux-tests/2026-12-23-start-do-track.md` (findings F1–F17).
-**Would amend:** 02 (warm-up), 10 §6–§7 (Today, Plan), 12 §2 (workout), 13 (exercise names on screen), 14 §3, §5.3, §5.6 (adult Test Day, lift history, dunk gap).
+**Amends:** 02 (warm-up), 10 §6–§7 (Today, Plan), 12 §2 (workout), 13 (exercise names on screen), 14 §3, §5.3, §5.6 (adult Test Day, lift history, dunk gap).
 
 ## 1. Why (owner, 23 Dec 2026)
 
@@ -148,7 +148,18 @@ Not in this spec: F13–F17 (plan order, cue length, wording, Review, small targ
 
 | # | Question | Recommendation | Status |
 |---|---|---|---|
-| D1 | A, B or C (§3) | A | Open |
-| D2 | Warm-up content (§2.2), above all the youth lines | As written | Open: training content for a 13-year-old, so the owner decides |
-| D3 | Lift history moves from Me › Advanced to Plan (reverses spec 14 §5.3 item 4) | Yes | Open |
-| D4 | Rows of heights: backboard 290, rim 305, dunk 320 cm | Yes | Open |
+| D1 | A, B or C (§3) | A | **Made** (owner, 23 Dec 2026) |
+| D2 | Warm-up content (§2.2), above all the youth lines | As written | **Made** (owner, 23 Dec 2026) |
+| D3 | Lift history moves from Me › Advanced to Plan (reverses spec 14 §5.3 item 4) | Yes | **Made** (owner, 23 Dec 2026) |
+| D4 | Rows of heights: backboard 290, rim 305, dunk 320 cm | Yes | **Made** (owner, 23 Dec 2026) |
+
+## 8. Build notes (23 Dec 2026)
+
+- **Week 8 too.** The adult retest was on Layup Day and Test Day had none, as in Weeks 1 and 4. §6 asks for every Test Day, so all three weeks are fixed. The adult Friday becomes Full Jump Day (Weeks 1 and 4) and Layup Day (Week 8).
+- **Today:** each exercise shows its sets × reps. To keep one screen, the heading "What you'll do" went (the numbered list says it) and a planned day reads `22 min · start any time` on one line.
+- **Speed stage 5** (Full approach) is on the road as well; the sketch in §2.4 left it out.
+- **Dates on the road** come from the plan and move with it. A speed stage has no date: it takes one clean workout from the week that allows it.
+- **Warm-up ticks** last for the day: a workout reopened another day, with no sets logged, warms up again. A tapped exercise starts there, without the warm-up (spec 15).
+- **Holds** has no warm-up; Today used to announce one.
+- **Season started early:** the Phase 1 retests leave the road and the monthly jump check takes their place.
+- **A cleared weight box stays empty**, and that set is saved without a weight.

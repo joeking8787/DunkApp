@@ -1,5 +1,7 @@
 # 13 · Core Movements: 11 + 1, Variants Under One Record
 
+> **Amended by spec 17 (23 Dec 2026, implemented): workout checklists.** The workout heading shows the variant's Today name (Deadlift); records stay per movement. History moved from Me to Plan.
+
 **Status:** Approved by owner 21 Dec 2026 ("Approve and update specs") · **implemented 21 Dec 2026** (build record §10).
 **Source:** `docs/program-review.md` (evidence review, 21 Dec 2026): inventory, determinant mapping, evidence table, verdicts and volume tables. This spec keeps only what the build needs; the review holds the reasoning and citations.
 **Amends:** 02, 03, 04 (session tables: Swing and Dead Bug removed, strength sets raised), 05 (art and demo rows for retired names), 06 (§2 rows; Reed citation), 07 (§3 catalogue), 08 (Library entries).

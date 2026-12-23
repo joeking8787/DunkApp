@@ -32,13 +32,14 @@ change the spec first (and get approval), then the code.** The repo is the only 
 | `specs/14_declutter_and_plain_names.md` | **Declutter and plain names**: one gold action per screen; video page, filters, Me, Plan, Week, How to do it and rest trimmed; days named by jump type (Landing Day, Run-Up Day, Layup Day…); amends 00, 02–05, 08, 10, 12 | Approved · implemented |
 | `specs/15_open_workouts.md` | **Open workouts**: every workout opens in full, any day, any order, never locked; tap any exercise to start there; every workout name or icon opens that day's workout; `Next` never waits for rest; amends 00, 02–05, 07–14 | Approved · implemented |
 | `specs/16_first_open_welcome.md` | **First open**: full-screen Welcome (first week, how a workout runs) → Set up your plan (chips, defaults, Skip) → Today, with a look at workout 1 when Week 1 starts later; amends 14 §5.9, 10 §6 | Implemented · owner reviews in PR |
-| `specs/17_workout_checklists.md` | **Workout checklists**: warm-up + every exercise ticked off, test-day list, Road to the dunk (start, now, goal, next milestone) on Plan; from the UX test in `docs/ux-tests/` | Proposed · not approved, don't build |
+| `specs/17_workout_checklists.md` | **Workout checklists**: warm-up step, sets × reps on Today, named switches and pairs, saved weights, resume, test card, **Road to the dunk** (start, now, goal, next milestone) and lift history on Plan; from the UX tests in `docs/ux-tests/`; amends 02, 03, 10, 12–14 | Approved · implemented |
 
 ## Commands
 
 - **Test:** `node tools/run-tests.js` (CSS class check + `tests/engine.test.html` + `tests/data.test.html`, headless; exits 1 on failure).
   Runs on every pull request in GitHub Actions (`.github/workflows/test.yml`).
-- **Screens:** `node tools/screens.js` (Playwright screen checks, incl. offline).
+- **Screens:** `node tools/screens.js` (Playwright screen checks, incl. offline). `ONLY=<regex> PORT=<n>` runs some groups, so several can run side by side.
+- **UX test:** the `ux-tester` agent (`.claude/agents/ux-tester.md`) walks the app as an athlete and reports to `docs/ux-tests/`.
 - **Run:** `python -m http.server 8000` → `http://localhost:8000` at phone width; also test with the network off.
 
 ## Layout

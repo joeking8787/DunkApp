@@ -1,5 +1,7 @@
 # 14 · Declutter and Plain Names
 
+> **Amended by spec 17 (23 Dec 2026, implemented): workout checklists.** Test Day follows the profile (§3), history leaves Me › Advanced (§5.3), and the dunk goal shows once, on the Road to the dunk (§5.6).
+
 **Status:** Approved by the owner 22 Dec 2026 ("Recommend a solution to all open decisions that follow best practice UX. And then approve and build the changes in the order the spec lists."). Decisions D1–D5 taken as recommended in §8. · built 22 Dec 2026 (§9).
 **Source:** clutter review of the live site (`main` at `2e2a35b`), 22 Dec 2026, walked as a youth athlete on Basic at phone width (500×900) and desktop (1280×800). Full review with screenshots: "DunkApp clutter review" (Claude Doc).
 **Amended by:** spec 15 (22 Dec 2026): Skip rest returns to the timer strip (§5.5 item 2), the pain check sheet (§5.10) is gone, `⋯` lists every exercise.

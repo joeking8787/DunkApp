@@ -1,5 +1,7 @@
 # 10 · Today vs Plan: Separate "Do It" From "Where You're Going"
 
+> **Amended by spec 17 (23 Dec 2026, implemented): workout checklists.** Today starts with the warm-up and shows sets × reps; Plan opens on the Road to the dunk, which replaces the Dunk gap tile and card.
+
 **Status:** Approved by the owner 19 Dec 2026 ("Approve spec 10"). Mockups approved the same day. · built 19 Dec 2026
 **Amended by:** spec 11 (header row → day stepper; past and planned day stops); spec 14 (Plan opens the current block only, Week detail rows show the real date, Me keeps rare tools under Advanced, Day-by-day link retired).
 **Amends:** spec 05 §3.1 (Home), §3.3 (Program Map), §3.4 (Week detail sheet) and the dock in §3.1 item 6; CLAUDE.md §7 (Home, Program Map, nav).

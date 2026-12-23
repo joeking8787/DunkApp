@@ -1,5 +1,7 @@
 # Spec 06: Exercise Evidence Table
 
+> **Amended by spec 17 (23 Dec 2026, implemented): workout checklists.** Adds the warm-up (§2.0).
+
 > **Amended by spec 13 (21 Dec 2026, implemented): core movements.** Exercises are grouped as 11 movements + the Jump Test with variants under one record; §2 rows collapse into the 10 + 1 movements of spec 13 §3; Swing and Dead Bug are cut; the Reed citation is corrected below. See `13_core_movements.md`.
 
 > **Amended by spec 09 (18 Dec 2026): no form-only drills.** Plant-Position Iso, Drop to Stick and In-Place Snap-Down to Stick are retired; every skill rep is the whole jump (see `09_no_form_only_drills.md`).
@@ -27,6 +29,13 @@ Source keys refer to §4.
 ---
 
 ## 2. Exercise table
+
+### 2.0 Warm-up (spec 17 §2.2; not logged, no movement record)
+
+| Exercise (all variants) | Purpose | P | Basis | Sources |
+|---|---|---|---|---|
+| Easy jog or dribble, squats, walking lunges, small pogo hops, two easy approach jumps | Raise temperature, take hips, knees and ankles through the range the workout uses, then build up to whole jumps | 5 | J | – |
+| Calf raises 2 × 15, ankle rocks (adult) | Extra calf and Achilles preparation (spec 02) | 5 | J | – |
 
 ### 2.1 Approach and take-off skill (Bounce)
 
