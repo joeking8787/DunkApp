@@ -859,6 +859,24 @@
     fresh(); D.render();
   }
 
+  /* ---- spec 16: the first workout, before Week 1 starts ---- */
+  {
+    const TD = D.today(), MON0 = D.addDays(TD, -((new Date(TD + "T12:00").getDay() + 6) % 7)), NXT = D.addDays(MON0, 7), m = document.getElementById("main");
+    const home = () => { D.ui.view = "home"; D.ui.day = null; D.ui.focus = null; D.render(); };
+    fresh({ started: true, weekStart: NXT }); home();
+    t("spec16 §6: a fresh plan that starts next week is a first look, not a rest day", D.todayState(D.nextItem()) === "first" && !/Rest day/.test(m.textContent), D.todayState(D.nextItem()));
+    t("spec16 §6: the first look counts down and can be started", /First workout (in \d days|tomorrow)\. Here/.test(m.textContent) && m.querySelector('.cta[data-act="begin"]').dataset.sid === SID, m.textContent.slice(0, 160));
+    const ds = D.dayStops();
+    t("spec16 §6: the first workout is listed once", ds.stops.filter((x) => x.sid === SID).length === 1 && ds.stops[1].sid === "P1-W1-Wed", ds.stops.slice(0, 3));
+    fresh({ started: true, weekStart: MON0 });
+    t("spec16 §6: a plan that starts now is a normal workout day", D.todayState(D.nextItem()) === "workout");
+    fresh({ started: true, weekStart: NXT, settings: { gameDates: [TD] } });
+    t("spec16 §6: a game today still shows Game day", D.todayState(D.nextItem()) === "game");
+    fresh({ started: true, weekStart: NXT, sets: { "P1-W1-Wed": { AB: [1] } } });
+    t("spec16 §6: once anything is logged, a free day is a rest day again", D.todayState(D.nextItem()) !== "first");
+    fresh({ started: true }); home();
+  }
+
   /* ---- spec 13 §8: core movements, logMeta, history, lastKg ---- */
   {
     const W1M = "P1-W1-Mon", A2 = "P2-W2-Micro_A";

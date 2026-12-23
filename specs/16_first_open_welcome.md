@@ -59,7 +59,7 @@ Hero image (`img/hero_setup.jpg`, an athlete dribbling toward a hoop), a back bu
 
 - Under the chips: "Workouts are planned around these. Change them any time in Me."
 - Selected = outline (spec 14 §2). Chips are at least 44 px tall and carry `aria-pressed`.
-- `START` is the one gold button. With no name: toast "Enter your first name" and the field gets focus.
+- `START` is the one gold button. With no name, "Enter your first name" shows under the field, which gets focus.
 - `Skip. Use the defaults.` ignores whatever was tapped and starts with the table's defaults under the name "Athlete" (rename in Me).
 - **Name already saved on this device:** `Start` opens that plan. Profile, games and practices change only if they were tapped here. If gear wasn't tapped, a plan saved on just one gear track opens on that track.
 

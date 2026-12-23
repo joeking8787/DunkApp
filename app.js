@@ -185,6 +185,11 @@
     } catch (e) {}
     return null;
   }
+  // Gear not tapped at first open (spec 16 §5): the track this name already has a plan on, else Basic.
+  function savedTrack(nm) {
+    if (readState(stateKey(nm, "basic"))) return "basic";
+    return readState(stateKey(nm, "advanced")) || (slugOf(nm) === "haydyn" && readState(LEGACY_KEY)) ? "advanced" : "basic";
+  }
   function load() {
     if (!P.name) return defState();
     let s = readState(curKey());
@@ -536,7 +541,7 @@
     });
     return Object.values(m).sort((x, y) => (x.d < y.d ? -1 : 1));
   }
-  function applyProfile(nm, tr, wk, pr) {
+  function applyProfile(nm, tr, wk, pr, ev) {
     P.name = nm;
     P.track = tr;
     lsSet("dunk_athlete_name", nm);
@@ -547,7 +552,12 @@
       S.weekStart = wk;
     }
     if (pr === "adult" || pr === "youth") S.settings.profile = pr;
+    // Weekly games and practices picked at first open (spec 16 §5); null = not tapped.
+    ["games", "practices"].forEach((k) => {
+      if (ev && ev[k]) S.settings[k] = DAYS.filter((d) => ev[k].includes(d));
+    });
     save();
+    ui.view = "home";
     ui.focus = null;
     ui.day = null;
     ui.wel = null;
@@ -1883,6 +1893,8 @@
   const longDate = (d) => parse(d).toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "short" });
   const wkDay = (d) => parse(d).toLocaleDateString("en-AU", { weekday: "long" });
   // Which card Today shows (spec 10 §6.2).
+  // Nothing logged yet and the first workout is on a later day (spec 16 §6).
+  const firstLook = (it) => it.eff > today() && !Object.keys(S.done).length && !Object.values(S.sets).some((x) => Object.values(x || {}).some((a) => (a || []).some(Boolean)));
   function todayState(it) {
     if (!it) return "weekdone";
     if (ui.focus && ui.focus === it.sid && S.done[it.sid]) return "workout";
@@ -1890,7 +1902,7 @@
     if (!ui.focus && (it.week !== S.week || it.phase !== S.phase) && curItems().every((x) => S.done[x.sid])) return "weekdone";
     const t = today();
     if (isGame(t) && !S.done[it.sid] && !(S.ran[it.sid] && S.ran[it.sid].d === t) && ui.focus !== it.sid) return "game";
-    if (!S.done[it.sid] && it.eff > t && !(ui.focus && ui.focus === it.sid)) return "rest";
+    if (!S.done[it.sid] && it.eff > t && !(ui.focus && ui.focus === it.sid)) return firstLook(it) ? "first" : "rest";
     return "workout";
   }
   // The one context line on Today (spec 10 §6.5): a test day. Nothing on Today holds a workout back (spec 15).
@@ -1957,7 +1969,7 @@
   function todayShown() {
     const it = homeSession(),
       st = todayState(it);
-    return st === "workout" ? it.sid : st === "holds" ? holdsSid(it.week) : null;
+    return st === "workout" || st === "first" ? it.sid : st === "holds" ? holdsSid(it.week) : null;
   }
   // Stops (spec 11 §4): finished workouts by date, today, then planned workouts (rollPlan order).
   function dayStops() {
@@ -2050,6 +2062,10 @@
       const hs = holdsSid(it.week),
         note = `<div class="td-line">Games and practices fill this week · holds only</div>`;
       return wrap(workoutHTML(hs, runDef(hs), note, `<button data-act="begin" data-sid="${it.sid}" class="lnk">Do the ${esc(it.def.title)} instead</button>`));
+    }
+    if (st === "first") {
+      const n = diffDays(t, it.eff);
+      return wrap(workoutHTML(it.sid, runDef(it.sid), `First workout ${n === 1 ? "tomorrow" : "in " + n + " days"}. Here's a look while you wait.`, "", "", "plan"));
     }
     if (st === "game" || st === "rest") {
       const game = st === "game",
@@ -2917,29 +2933,57 @@
     ui.sheet = { type: "move" };
     openSheet(moveSheet(), true);
   }
+  /* ---------- first open (spec 16): Welcome → Set up your plan → Today ---------- */
+  // Answers live in ui.wel until Start. null = not tapped, so a returning athlete's saved choice stays.
   function showWelcome() {
-    ui.wel = { name: P.name, track: P.name ? P.track : null, profile: prof() };
-    drawWelcome();
+    ui.wel = { step: 1, name: P.name, track: P.name ? P.track : null, profile: null, start: "", games: null, practices: null };
+    ui.view = "welcome";
+    render();
   }
-  function drawWelcome() {
+  const welHero = (img, back, eb, h, sub) =>
+    `<header class="wel-hero"><img class="wel-art" src="img/${img}.jpg" width="1200" height="860" alt="">${back ? `<button data-act="welback" class="wel-back" aria-label="Back">${ic("back", 22)}</button>` : ""}<div class="wel-ttl">${eb ? `<span class="td-eb">${eb}</span>` : ""}<h1 class="wel-h1">${h}</h1>${sub ? `<p>${sub}</p>` : ""}</div></header>`;
+  function viewWelcome() {
+    return ui.wel.step === 2 ? viewSetup() : viewIntro();
+  }
+  function viewIntro() {
+    const row = (k, t, by, line) =>
+        `<li class="${k}"><span class="wel-mk">${k.includes("wel-play") ? ic("ball", 24) : ""}</span><div><b>${esc(t)}</b>${by ? `<em>${by}</em>` : ""}<span>${esc(line)}</span></div></li>`,
+      wk = weekSessions("Phase 1", 1).map((x, n) => row(n === 1 ? "wel-w wel-dotted" : "wel-w", x.def.title, "Workout " + (n + 1), x.def.sub));
+    wk.splice(2, 0, row("wel-play wel-dotted", "You play", "", "Games and practices. Your workouts are planned around them."));
+    return (
+      `<div class="wel">${welHero("hero_welcome", false, "", "Welcome to Dunk Plan", "Three workouts a week, about 20 minutes each. The goal: a 10 ft rim.")}` +
+      `<div class="wel-b"><p class="wel-lead">You don't need to dunk yet. Start at your level.</p>` +
+      `<h2 class="wel-h2">Your first week</h2><ol class="wel-tl">${wk.join("")}</ol>` +
+      `<section class="wel-card"><h2 class="wel-h2">In every workout</h2><p class="wel-big">Watch · Do it · Next</p><p>Each exercise has a short video. Do a set, then tap the gold button. The rest timer starts by itself.</p></section>` +
+      `<p class="wel-lock">${ic("lock", 22)}<span>No account. Your name, workouts and jump results stay on this phone.</span></p></div>` +
+      `<div class="wel-bar"><button data-act="welnext" class="cta">Get started</button></div></div>`
+    );
+  }
+  function viewSetup() {
     const w = ui.wel,
-      nm = cleanName(w.name),
       mon = mondayOf(today()),
-      nxt = addDays(mon, 7);
-    if (!w.start || (w.start !== mon && w.start !== nxt)) w.start = mon;
-    const sb = (v, t, sub) =>
-      `<button data-act="welstart" data-w="${v}" class="w-full rounded-xl border px-3 py-2 ${w.start === v ? "opt-on" : "bg-ink border-trim"}" style="text-align:left;min-height:56px" aria-pressed="${w.start === v}"><div class="font-bold">${t}${w.start === v ? " " + ic("check", 14) : ""}</div><div class="text-xs ${w.start === v ? "text-bone2" : "text-ash"}">${sub}</div></button>`;
-    const tb = (t, d) =>
-      `<button data-act="weltrack" data-t="${t}" class="w-full rounded-xl border px-3 py-2 mb-2 ${w.track === t ? "opt-on" : "bg-ink border-trim"}" style="text-align:left;min-height:56px"><div class="font-bold">${esc(TRACKS[t])}${w.track === t ? " " + ic("check", 14) : ""}</div><div class="text-xs ${w.track === t ? "text-bone2" : "text-ash"}">${d}</div></button>`;
-    openSheet(
-      `<div class="text-center"><div class="big-ic">${ic("ball", 48)}</div><h2 id="welHey" class="text-2xl font-extrabold">Hey ${esc(nm || "there")}!</h2><p class="text-bone2 mt-1 mb-4">Let’s set up your dunk plan.</p></div>` +
-        `<div class="text-sm font-semibold text-bone2 mb-2">Enter your first name</div><input id="welName" type="text" maxlength="20" autocomplete="off" autocapitalize="words" placeholder="First name" value="${esc(w.name)}" class="w-full rounded-xl bg-ink border border-trim px-3 font-semibold" style="height:48px">` +
-        `<div class="text-sm font-semibold text-bone2 mt-4 mb-2">Choose your gear track</div>${tb("basic", TRACKSUB.basic)}${tb("advanced", TRACKSUB.advanced)}` +
-        `<div class="text-sm font-semibold text-bone2 mt-4 mb-2">Who's training?</div><div class="grid grid-cols-2 gap-2">${profBtn("welprof", "youth", w.profile !== "adult", "≈13, still growing")}${profBtn("welprof", "adult", w.profile === "adult", "Plays weekly games")}</div>` +
-        `<div class="text-sm font-semibold text-bone2 mt-4 mb-2">When does Week 1 start?</div><div class="grid grid-cols-2 gap-2">${sb(mon, "This week", "From " + fmt(mon))}${sb(nxt, "Next week", "From " + fmt(nxt))}</div>` +
-        // spec 14 §5.9: the one gold button on the sheet.
-        `<button data-act="start" class="cta mt-4">Start</button>`,
-      false,
+      nxt = addDays(mon, 7),
+      pr = w.profile || "youth",
+      tr = w.track || "basic";
+    if (w.start !== mon && w.start !== nxt) w.start = mon;
+    const opt = (attrs, on, t, sub) =>
+        `<button ${attrs} class="wel-opt ${on ? "opt-on" : ""}" aria-pressed="${on}"><b>${t}${on ? " " + ic("check", 14) : ""}</b><span>${sub}</span></button>`,
+      grp = (id, l, body) => `<div class="wel-f" role="group" aria-labelledby="${id}"><h2 id="${id}" class="wel-l">${l}</h2>${body}</div>`,
+      days = (k) =>
+        `<div class="wel-days">${DAYS.map((d) => {
+          const on = (w[k] || []).includes(d);
+          return `<button data-act="welday" data-k="${k}" data-d="${d}" class="wel-day ${on ? "opt-on" : ""}" aria-pressed="${on}">${d}</button>`;
+        }).join("")}</div>`;
+    return (
+      `<div class="wel">${welHero("hero_setup", true, "About you · 1 min", "Set up your plan", "")}<div class="wel-b">` +
+      `<div class="wel-f"><label for="welName" class="wel-l">First name</label><input id="welName" class="wel-in" type="text" maxlength="20" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-describedby="welErr" value="${esc(w.name)}"><p id="welErr" class="wel-err" role="alert">${w.err ? "Enter your first name" : ""}</p></div>` +
+      grp("welQ1", "Who's training?", `<div class="wel-2">${opt('data-act="welprof" data-p="youth"', pr === "youth", "Youth", "≈13, still growing")}${opt('data-act="welprof" data-p="adult"', pr === "adult", "Adult / Masters", "Plays weekly games")}</div>`) +
+      grp("welQ2", "Your gear", `<div class="wel-2">${["basic", "advanced"].map((t) => opt(`data-act="weltrack" data-t="${t}"`, tr === t, TRACKS[t], TRACKSUB[t])).join("")}</div>`) +
+      grp("welQ3", "When does Week 1 start?", `<div class="wel-2">${opt(`data-act="welstart" data-w="${mon}"`, w.start === mon, "This week", "From " + fmt(mon))}${opt(`data-act="welstart" data-w="${nxt}"`, w.start === nxt, "Next week", "From " + fmt(nxt))}</div>`) +
+      grp("welQ4", "Practice days <i>optional</i>", days("practices")) +
+      grp("welQ5", "Game days <i>optional</i>", days("games")) +
+      `<p class="wel-note">Workouts are planned around these. Change them any time in Me.</p>` +
+      `<div class="wel-go"><button data-act="start" class="cta">Start</button><button data-act="welskip" class="cta cta-2">Skip. Use the defaults.</button></div></div></div>`
     );
   }
 
@@ -3043,10 +3087,13 @@
     updateMeta();
     const v = ui.view;
     document.body.classList.toggle("is-player", v === "player");
+    document.body.classList.toggle("is-wel", v === "welcome");
     document.body.classList.toggle("pl-rest", v === "player" && timerRun() === "rest");
     const html =
       v === "player"
         ? viewPlayer()
+        : v === "welcome"
+          ? viewWelcome()
         : v === "plan"
           ? viewPlan()
           : v === "planweek"
@@ -3712,30 +3759,42 @@
         toast(d.p === "adult" ? "Adult / Masters plan" : "Youth plan");
         render(true);
         break;
+      case "welnext":
+      case "welback":
+        ui.wel.step = d.act === "welnext" ? 2 : 1;
+        render();
+        break;
       case "welprof":
         ui.wel.profile = d.p === "adult" ? "adult" : "youth";
-        drawWelcome();
+        render(true);
         break;
       case "weltrack":
         ui.wel.track = d.t;
-        drawWelcome();
+        render(true);
         break;
       case "welstart":
         ui.wel.start = d.w;
-        drawWelcome();
+        render(true);
+        break;
+      case "welday": {
+        const a = ui.wel[d.k] || [];
+        ui.wel[d.k] = a.includes(d.d) ? a.filter((x) => x !== d.d) : a.concat(d.d);
+        render(true);
+        break;
+      }
+      case "welskip":
+        applyProfile("Athlete", "basic", mondayOf(today()), "youth");
         break;
       case "start": {
-        const w = ui.wel || {},
+        const w = ui.wel,
           nm = cleanName(w.name);
         if (!nm) {
-          toast("Enter your first name");
+          w.err = true;
+          render();
+          $("#welName").focus();
           break;
         }
-        if (!w.track) {
-          toast("Choose your gear track");
-          break;
-        }
-        applyProfile(nm, w.track, d.w || w.start || mondayOf(today()), w.profile);
+        applyProfile(nm, w.track || savedTrack(nm), w.start, w.profile, w);
         break;
       }
       case "rename":
@@ -3821,8 +3880,6 @@
           S = defState();
           ui.focus = null;
           ui.day = null;
-          ui.view = "home";
-          render();
           showWelcome();
         }
         break;
@@ -3859,8 +3916,8 @@
     const el = e.target;
     if (el.id === "welName" && ui.wel) {
       ui.wel.name = el.value;
-      const hy = $("#welHey");
-      if (hy) hy.textContent = "Hey " + (cleanName(el.value) || "there") + "!";
+      ui.wel.err = false;
+      $("#welErr").textContent = "";
     }
   });
   document.addEventListener(
@@ -3900,8 +3957,8 @@
 
   /* ---------- init ---------- */
   syncWeek();
-  render();
-  if (!S.started) showWelcome();
+  if (S.started) render();
+  else showWelcome();
   // Offline + install (spec 05 §8). Not on file:// or test pages. "App updated" once when a new version takes over.
   if ("serviceWorker" in navigator && location.protocol !== "file:" && !/[?&]test\b/.test(location.search)) {
     const had = !!navigator.serviceWorker.controller;

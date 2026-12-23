@@ -3864,3 +3864,74 @@ button.pw-goal-b { width: 100%; min-height: 44px; text-align: left; }
 .bar-n { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 92px; min-height: 64px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--trim); background: var(--glass-2); font-family: var(--font-head); font-size: 18px; font-weight: 700; text-transform: uppercase; color: var(--bone); }
 .sh-mi-on { border-color: var(--gold); }
 .sh-n { width: 18px; text-align: center; color: var(--ash); }
+
+/* spec16 · First open: Welcome, Set up your plan */
+body.is-wel #main { padding: 0; }
+body.is-wel #dock,
+body.is-wel .court { display: none; }
+.wel { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+.wel-hero { position: relative; }
+.wel-art { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 860; background: var(--ink); }
+/* The picture fades into the page so the title sits on ink. */
+.wel-hero::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(to bottom, transparent 48%, rgb(var(--ink-rgb) / 0.82) 74%, var(--ink) 98%);
+}
+.wel-ttl { position: absolute; z-index: 1; left: 20px; right: 20px; bottom: 0; }
+.wel-ttl p { margin: 6px 0 0; font-size: 16px; line-height: 1.4; color: var(--bone); }
+.wel-h1 { margin: 0; font-family: var(--font-head); font-weight: 800; font-size: min(9.4vw, 42px); line-height: 1; letter-spacing: 0.01em; text-transform: uppercase; }
+.wel-back {
+  position: absolute; z-index: 2; left: 12px; top: 12px; width: 44px; height: 44px;
+  display: flex; align-items: center; justify-content: center; border-radius: 22px;
+  background: rgb(var(--ink-rgb) / 0.6); border: 1px solid var(--trim); color: var(--bone);
+}
+.wel-b { flex: 1; padding: 24px 20px 28px; display: flex; flex-direction: column; gap: 20px; }
+.wel-lead { margin: 0; text-wrap: balance; font-size: 18px; font-weight: 600; line-height: 1.4; }
+.wel-h2 { margin: 0; font-size: 18px; font-weight: 600; }
+.wel-tl { margin: 0; padding: 0; list-style: none; }
+.wel-tl li { position: relative; display: flex; gap: 16px; padding-bottom: 22px; }
+.wel-tl li:last-child { padding-bottom: 0; }
+/* The line to the next stop: solid between workouts, dotted around the days you play. */
+.wel-tl li:not(:last-child)::before {
+  content: ""; position: absolute; left: 11px; top: 28px; bottom: -2px; border-left: 2px solid var(--gold);
+}
+.wel-tl li.wel-dotted::before { border-left-style: dotted; }
+.wel-mk { flex: none; width: 24px; height: 24px; margin-top: 2px; display: flex; align-items: center; justify-content: center; color: var(--gold-hi); }
+.wel-w .wel-mk::before { content: ""; width: 14px; height: 14px; border-radius: 7px; background: var(--gold); }
+.wel-tl div { display: flex; flex-direction: column; min-width: 0; }
+.wel-tl b { font-family: var(--font-head); font-size: 25px; font-weight: 700; line-height: 1.1; letter-spacing: 0.01em; }
+.wel-tl em { font-style: normal; font-size: 14px; font-weight: 600; margin-top: 2px; }
+.wel-tl div > span { font-size: 15px; line-height: 1.4; color: var(--ash); margin-top: 2px; }
+.wel-card { padding: 18px; border-radius: 18px; background: var(--glass); border: 1px solid var(--trim); }
+.wel-card p { margin: 8px 0 0; font-size: 15px; line-height: 1.5; color: var(--ash); }
+.wel-card .wel-big { font-family: var(--font-head); font-size: 27px; font-weight: 700; line-height: 1.1; color: var(--bone); }
+.wel-lock { margin: 0; display: flex; gap: 14px; font-size: 14px; line-height: 1.45; color: var(--ash); }
+.wel-lock .ic { flex: none; }
+.wel-bar {
+  position: sticky; bottom: 0; z-index: 2; padding: 12px 20px calc(16px + env(safe-area-inset-bottom));
+  background: var(--ink); border-top: 1px solid var(--trim-soft);
+}
+.wel .cta { min-height: 56px; }
+.wel-f { display: flex; flex-direction: column; gap: 8px; }
+.wel-l { margin: 0; font-size: 15px; font-weight: 600; }
+.wel-l i { font-style: normal; font-weight: 400; color: var(--ash); margin-left: 4px; }
+.wel-in {
+  width: 100%; height: 52px; padding: 0 14px; border-radius: 14px; font-size: 17px; font-weight: 600;
+  background: var(--glass); border: 1px solid var(--trim); color: var(--bone);
+}
+.wel-err { margin: 0; font-size: 14px; font-weight: 600; color: var(--gold-hi); }
+.wel-err:empty { display: none; }
+.wel-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.wel-opt {
+  display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 60px; padding: 10px 12px; text-align: left;
+  border-radius: 14px; background: var(--glass); border: 1px solid var(--trim);
+}
+.wel-opt b { font-size: 16px; font-weight: 600; }
+.wel-opt b .ic { display: inline; vertical-align: -2px; }
+.wel-opt span { font-size: 13px; line-height: 1.35; color: var(--ash); }
+.wel-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.wel-day { min-height: 44px; padding: 0; border-radius: 999px; font-size: 14px; font-weight: 600; background: var(--glass); border: 1px solid var(--trim); }
+.wel-opt.opt-on, .wel-day.opt-on { background: rgb(var(--gold-rgb) / 0.12); border-color: var(--gold); }
+.wel-day.opt-on { color: var(--gold-hi); }
+.wel-note { margin: -8px 0 0; font-size: 14px; line-height: 1.45; color: var(--ash); }
+.wel-go { display: flex; flex-direction: column; gap: 12px; margin-top: 4px; }
