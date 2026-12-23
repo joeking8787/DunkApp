@@ -3986,6 +3986,26 @@ body.is-wel .court { display: none; }
 }
 .rd-l span { white-space: nowrap; }
 .rd-i > .ic { color: var(--ash); flex-shrink: 0; margin-left: -4px; }
+/* spec19 §1 · Ultimate milestones: neutral, so it reads apart from the gold Road card. The line joins the markers. */
+.ms { padding: 14px 16px; margin-bottom: 14px; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 18px; background: rgba(255, 255, 255, 0.035); }
+.ms-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ms-tag { padding: 3px 10px; border: 1px solid rgba(255, 255, 255, 0.24); border-radius: 999px; font-family: "Barlow Condensed", system-ui, sans-serif; font-weight: 700; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; color: var(--ash); }
+.ms-l { margin: 8px 0 6px; font-size: 14px; line-height: 1.4; color: #c9c4b8; }
+.ms-list { margin: 0; padding: 0; list-style: none; }
+.ms-i { position: relative; display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; color: var(--bone); }
+.ms-i:not(:last-child)::after { content: ""; position: absolute; left: 10.5px; top: calc(50% + 11px); height: calc(100% - 22px); width: 1px; background: #5a5548; }
+.ms-m { width: 22px; height: 22px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid #5a5548; border-radius: 50%; }
+.ms-t { flex: 1; min-width: 0; }
+.ms-d { font-size: 13px; color: var(--ash); white-space: nowrap; }
+.ms-cm { font-family: "Barlow Condensed", system-ui, sans-serif; font-weight: 700; font-size: 14px; text-transform: uppercase; white-space: nowrap; color: var(--ash); }
+.ms-cm b { font-weight: 800; font-size: 22px; color: var(--bone); }
+.ms-top-i .ms-t { font-weight: 700; }
+.ms-top-i .ms-t, .ms-top-i .ms-cm, .ms-top-i .ms-cm b { color: var(--gold-hi); }
+.ms-top-i .ms-m { border-color: var(--gold-hi); color: var(--gold-hi); }
+.ms-on .ms-m { background: var(--gold); border-color: var(--gold); color: var(--ink); }
+.ms-you .ms-t { color: var(--ash); }
+.ms-you .ms-m { border: 0; }
+.ms-you .ms-m::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--ash); }
 .tst-e { align-self: flex-start; min-height: 40px; margin-top: 4px; }
 .td-off .td-hero-h:has(.td-eb:empty) { display: none; }
 .td-groups li { padding: 5px 14px; }

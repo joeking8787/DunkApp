@@ -966,19 +966,31 @@
     fresh({ started: true, week: 5, stage: { plant: 3 }, tests: [t1, t4], done: Object.fromEntries(P1.slice(0, 12).map((k) => [k, "2026-12-04"])) });
     r = D.roadModel(); nx = r.items.find((x) => x.next);
     t("spec17 road: start, now, goal, change", r.start === 241 && r.now === 246 && r.goal === 320 && r.gained === 5 && r.gap === 74, r);
+    t("spec19: no height on the road; it ends at the Week 8 retest", !r.items.some((x) => /^cm/.test(x.k)) && r.items[r.items.length - 1].k === "w8", r.items.map((x) => x.k));
+    t("spec19: marks run from the dunk down", r.marks.map((x) => x.cm).join() === "320,305,290", r.marks);
     t("spec17 road: next = the next speed stage", nx.k === "st4", nx);
     t("spec17 road: Week 4 retest ticked, Week 8 dated", r.items.find((x) => x.k === "w4").done && !!r.items.find((x) => x.k === "w8").d);
-    t("spec17 road: heights have no predicted date", r.items.filter((x) => /^cm/.test(x.k)).every((x) => !x.done && !x.d));
+    t("spec17 road: heights have no predicted date", r.marks.length === 3 && r.marks.every((x) => !x.done && !x.d));
     fresh({ started: true, week: 5, tests: [t4], done: Object.fromEntries(P1.slice(0, 12).map((k) => [k, "2026-12-04"])) });
     r = D.roadModel();
     t("spec17 road: first test taken in Week 4 is the start, not a retest", r.items.find((x) => x.k === "first").done && !r.items.some((x) => x.k === "w4"));
     fresh({ started: true, tests: [T("2026-12-04", 1, 306, "P1-W1-Fri")] });
     r = D.roadModel();
-    t("spec17 road: reached heights tick", r.items.find((x) => x.k === "cm305").done && !r.items.find((x) => x.k === "cm320").done);
+    t("spec17 road: reached heights tick", r.marks.find((x) => x.k === "cm305").done && r.marks.find((x) => x.k === "cm305").d === "2026-12-04" && !r.marks.find((x) => x.k === "cm320").done);
+    let ms = (D.views.viewProgram().match(/<section class="ms".*?<\/section>/) || [""])[0];
+    t("spec19: best touch and reached heights on the card", /306 cm/.test(ms) && (ms.match(/ms-on/g) || []).length === 2 && !/after your first test/.test(ms), ms);
+    t("spec19: nothing on the card is tappable", !!ms && !/<button|<a |<input|data-act/.test(ms));
+    fresh({ started: true });
+    ms = (D.views.viewProgram().match(/<section class="ms".*?<\/section>/) || [""])[0];
+    t("spec19: before any test", /Ultimate milestones/.test(ms) && /after your first test/.test(ms) && !/ms-on/.test(ms), ms);
+    fresh({ started: true, tests: [T("2026-12-04", 1, 330, "P1-W1-Fri")] });
+    r = D.roadModel();
+    t("spec19: a height is never next", r.marks.every((x) => x.done && !x.next) && r.items.some((x) => x.next));
     fresh({ started: true });
     D.switchToSeason();
     r = D.roadModel();
     t("spec17 road: season started early drops the Phase 1 retests", !r.items.some((x) => x.k === "w4" || x.k === "w8") && r.items.some((x) => x.next), r.items.map((x) => x.k));
+    t("spec19: in season the heights stay on their own card", !r.items.some((x) => /^cm/.test(x.k)) && r.marks.length === 3 && /class="ms"/.test(D.views.viewProgram()));
     // Meters: an adult who did every set reads 100%, and a quality with nothing due is not shown
     ["youth", "adult"].forEach((p) => {
       fresh({ started: true, settings: { profile: p } });
