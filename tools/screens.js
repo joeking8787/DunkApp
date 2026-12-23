@@ -1,11 +1,12 @@
 // Screen checks for spec 10 (Today · Plan · Week · Me) at 390×844, and spec 12 (workout mode) on the Fold cover screen.
+// ONLY=<regex> runs the groups whose name matches (with its own PORT, several can run side by side).
 // Usage: node tools/screens.js   (serves the repo root on port 8766 itself; exits 1 on any failure)
 const { spawn } = require("child_process");
 const path = require("path");
 const { chromium } = require("playwright");
 
 const ROOT = path.join(__dirname, "..");
-const PORT = 8766;
+const PORT = +process.env.PORT || 8766;
 const BASE = `http://127.0.0.1:${PORT}`;
 const MON = "2026-12-14"; // a Monday; the clock is fixed to it at 09:00
 let fails = 0;
@@ -70,7 +71,7 @@ async function todayChecks(browser, profile, track) {
   check(tag + " workout: one .cta", (await ctaCount(page)) === 1, await ctaCount(page));
   const chips = await page.locator(".td-gear .chip").allInnerTexts();
   check(tag + " workout: gear chips = gearList", JSON.stringify(chips.map((x) => x.trim().toLowerCase())) === JSON.stringify(want.gear.map((x) => x.toLowerCase())), [chips, want.gear]);
-  check(tag + " workout: group rows = todayGroups", (await page.locator(".td-groups li").count()) === want.groups);
+  check(tag + " workout: group rows = warm-up + todayGroups", (await page.locator(".td-groups li").count()) === want.groups + 1);
   check(tag + " workout: title", (await text(page, ".td-title")).trim() === want.title.toUpperCase(), await text(page, ".td-title"));
   check(tag + " workout: LET'S GO", (await text(page, ".cta")).trim() === "LET'S GO", await text(page, ".cta"));
   // one set logged → KEEP GOING
@@ -272,7 +273,7 @@ async function meChecks(browser) {
   check("Me: at most one gold button", (await page.locator("#main .bg-gold, #main .btn-p, #main .cta").count()) <= 1);
   await page.locator(".me-adv > summary").click();
   const adv = await page.locator(".me-adv").innerText();
-  check("Me: Advanced holds position, history, backup and erase", ["Program position", "History", "Backup", "Erase all data"].every((h) => adv.toUpperCase().includes(h.toUpperCase())), adv.slice(0, 120));
+  check("Me: Advanced holds position, backup and erase", ["Program position", "Backup", "Erase all data"].every((h) => adv.toUpperCase().includes(h.toUpperCase())), adv.slice(0, 120));
   check("Me: no games summary", /No games set · No practices set/.test(all));
   await page.evaluate(() => { const D = window.__dunk; D.switchToSeason(); D.ui.view = "settings"; D.render(); });
   check("Me: in-season summary", /Games Sat, Sun · Practice Wed, Fri/.test(await page.locator("#main").innerText()));
@@ -413,6 +414,115 @@ async function welcomeChecks(browser, vp) {
   await ctx.close();
 }
 
+// spec 17: Today → warm-up → first set → pair → weight → leave and reload → test → finish → Road to the dunk.
+async function checklistChecks(browser, vp) {
+  const tag = "checklist " + vp.width + ": ";
+  const { ctx, page } = await athlete(browser, "youth", "basic", MON, vp);
+  const shot = async (n, full) => process.env.SHOT && page.screenshot({ path: `${process.env.SHOT}/chk_${vp.width}_${n}.png`, fullPage: !!full });
+  const st = () => page.evaluate(() => window.__dunk.getState());
+  const pl = () => page.evaluate(() => { const p = window.__dunk.ui.pl; return p && { idx: p.idx, wu: !!p.wu, fin: !!p.fin, sid: p.sid }; });
+  const primary = async () => { await page.clock.setFixedTime(new Date(Date.parse(await page.evaluate(() => new Date().toISOString())) + 1000)); await page.click("#plBar .bar-p"); };
+  await shot("today");
+  check(tag + "Today: warm-up is row 1, with minutes", /WARM-UP/i.test(await text(page, ".td-groups li")) && /6 min/.test(await text(page, ".td-groups li")));
+  check(tag + "Today: sets × reps on every exercise", (await page.locator(".td-ex .td-ex-n").count()) === (await page.locator(".td-ex").count()));
+  await page.click(".cta");
+  check(tag + "LET'S GO opens the warm-up", (await text(page, ".pl-name")).toUpperCase() === "WARM-UP" && (await page.locator(".srow").count()) === 5);
+  await shot("warmup");
+  check(tag + "warm-up: page does not scroll", await page.evaluate((h) => document.scrollingElement.scrollHeight <= h, vp.height));
+  await page.locator(".srow").nth(1).click();
+  await page.locator(".srow").nth(1).click();
+  check(tag + "a warm-up line ticks and unticks", (await st()).warm.on.join("") === "00000", (await st()).warm);
+  for (let k = 0; k < 5; k++) await primary();
+  check(tag + "last line ticked → exercise 1", !(await pl()).wu && (await pl()).idx === 0 && /Next: Approach Jump/.test(await page.locator("#toast").innerText()));
+  // to the squat pair
+  await page.locator(".pl-more").click();
+  await shot("more");
+  check(tag + "⋯ shows warm-up and doses", /Warm-up/.test(await text(page, "#sheet")) && (await page.locator("#sheet .sh-dose").count()) === 7);
+  await page.locator('#sheet [data-act="plgo"]').nth(2).click();
+  check(tag + "no weight yet: empty box", (await page.inputValue(".srow-kg")) === "" && (await page.getAttribute(".srow-kg", "placeholder")) === "kg");
+  check(tag + "pair line", /Pair with Step-Down: swap after each set/.test(await text(page, ".pl-pair")));
+  await shot("pair");
+  await page.fill(".srow-kg", "8");
+  await primary();
+  check(tag + "the switch names the next exercise", /Next: Step-Down/.test(await page.locator("#toast").innerText()) && /STEP-DOWN/i.test(await text(page, ".pl-name")));
+  await shot("switch");
+  await primary();
+  check(tag + "back on the squat, last weight filled in, resting", (await page.inputValue(".srow-kg")) === "8" && (await page.locator("#tmr").count()) === 1);
+  await page.reload();
+  await page.click(".cta");
+  check(tag + "after a reload: same exercise, rest still running", (await pl()).idx === 2 && (await page.locator("#tmr").count()) === 1 && /0:[0-5]\d|1:00/.test(await text(page, "#tmrTxt")), await pl());
+  await primary();
+  check(tag + "completing saves the weight shown", (await st()).kg["P1-W1-Mon"]["3A"].join() === "8,8", (await st()).kg);
+  await page.click(".pl-back");
+  // test day
+  await page.evaluate(() => { const D = window.__dunk; D.stopTimer(); D.begin("P1-W1-Fri", D.runDef("P1-W1-Fri").ex.findIndex((e) => e.test)); });
+  await shot("test");
+  await page.fill("#tReach", "205"); await page.fill("#tStand", "233"); await page.fill("#tApp", "241");
+  await primary();
+  const res = await text(page, ".tst-r");
+  check(tag + "test result stays, with the goal", /TOUCH 241 CM/i.test(res) && /Goal 320 cm · 79 cm to go/.test(res) && (await text(page, ".bar-p")).trim().toUpperCase() === "NEXT EXERCISE", res);
+  await shot("result");
+  await page.click('[data-act="tedit"]');
+  check(tag + "a saved test opens again with its numbers", (await page.inputValue("#tApp")) === "241" && (await page.inputValue("#tStand")) === "233");
+  await page.fill("#tApp", "");
+  await primary();
+  check(tag + "an empty height says what is missing", /Fill in all three heights/.test(await page.locator("#toast").innerText()));
+  await page.fill("#tApp", "243");
+  await primary();
+  const ts = (await st()).tests;
+  check(tag + "corrected test: one record, new number, error gone", ts.length === 1 && ts[0].appTouch === 243 && /TOUCH 243/i.test(await text(page, ".tst-r")) && !(await page.locator("#toast").innerText()), ts);
+  await page.evaluate(() => { const D = window.__dunk, S = D.getState(), id = "P1-W1-Fri"; S.sets[id] = S.sets[id] || {}; D.runDef(id).ex.forEach((e) => { const i = D.exInfo(id, e); S.sets[id][e.o] = Array(i.n).fill(i.cps || 1); }); const l = D.runDef(id).ex.length - 1, e = D.runDef(id).ex[l]; S.sets[id][e.o][0] = 0; D.stopTimer(); D.begin(id, l); D.completeSet(); });
+  const fin = await page.locator("#main").innerText();
+  check(tag + "finish: next workout + day, and the test", /NEXT WORKOUT/i.test(fin) && /DAY · \w+DAY/i.test(fin) && /TOUCH 243 CM/i.test(fin) && !(await page.locator("#toast").innerText()), fin.slice(0, 200));
+  await shot("finish", true);
+  // four weeks in, a retest
+  await page.evaluate(() => {
+    const D = window.__dunk, S = D.getState(), P1 = DATA_BASIC.sessions.filter((x) => x.phase === "Phase 1").slice(0, 12);
+    const T = (d, wk, ap, sid) => ({ d, reach: 205, standTouch: ap - 8, appTouch: ap, wk, sid, at: sid });
+    S.sets = {}; S.kg = {}; S.done = {}; S.logMeta = {}; S.ran = {};
+    P1.forEach((x, n) => { const d = D.addDays("2026-11-16", n * 2 + Math.floor(n / 3)); S.done[x.key] = d; S.sets[x.key] = {}; S.kg[x.key] = {}; x.ex.forEach((e) => { S.sets[x.key][e.o] = Array(e.s).fill(e.c || 1); if (/\d/.test(e.l)) S.kg[x.key][e.o] = Array(e.s).fill(String(6 + n)); }); });
+    S.tests = [T("2026-11-20", 1, 241, "P1-W1-Fri"), T("2026-12-11", 4, 246, "P1-W4-Fri")];
+    S.week = 5; S.stage = { plant: 3 }; S.weekStart = "2026-12-14";
+    D.setState(S); D.ui.day = null; D.ui.focus = null; D.ui.pl = null; D.ui.view = "home"; D.render();
+  });
+  await page.click(".td-ribbon");
+  await shot("road");
+  await shot("plan_full", true);
+  const rd = await text(page, ".rd");
+  check(tag + "Road: now, goal, start, change", /TOUCH 246 CM/i.test(rd) && /GOAL 320 CM/i.test(rd) && /Started at 241/.test(rd) && /5 cm closer since 20 Nov/.test(rd) && /74 cm to go/.test(rd), rd);
+  const dock = await page.evaluate(() => document.querySelector("#dock").getBoundingClientRect().top);
+  const nxB = await page.evaluate(() => document.querySelector(".rd-nx").getBoundingClientRect().bottom);
+  const w8B = await page.evaluate(() => [...document.querySelectorAll(".rd-list li")].find((x) => /Week 8 retest/.test(x.innerText)).getBoundingClientRect().bottom);
+  check(tag + "Road: next step and Week 8 retest on screen without scrolling", nxB < dock && w8B < dock, [nxB, w8B, dock]);
+  check(tag + "Plan: lift line", /Squat/i.test(await text(page, ".lf")) && /6 → 17 kg since 16 Nov/.test(await text(page, ".lf")), await text(page, ".lf"));
+  check(tag + "Plan: finished weeks are 100%", (await page.locator(".qm-h").allInnerTexts()).every((x) => /100%/.test(x)), await page.locator(".qm-h").allInnerTexts());
+  check(tag + "Plan: no sideways scroll", !(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)));
+  await page.locator('.rd-list button:has-text("Week 8 retest")').click();
+  check(tag + "Road: a test opens its workout", /TEST DAY/i.test(await text(page, ".td-title")));
+  await ctx.close();
+}
+
+// spec 17 §6: every workout, both ages and gear tracks, fits one screen from Today or Plan.
+async function fitChecks(browser) {
+  for (const vp of [{ width: 390, height: 844 }, { width: 344, height: 882 }]) for (const [p, t] of [["youth", "basic"], ["youth", "advanced"], ["adult", "basic"], ["adult", "advanced"]]) {
+    const { ctx, page } = await athlete(browser, p, t, MON, vp);
+    const bad = await page.evaluate(() => {
+      const D = window.__dunk, out = [];
+      DATA.sessions.map((s) => s.key.replace("P2-", "P2-W1-")).concat("P2-W1-Holds").forEach((k) => {
+        D.openDay(k);
+        D.render();
+        const h = document.scrollingElement.scrollHeight;
+        const card = document.querySelector(".td-groups"), R = card.getBoundingClientRect().right;
+        const wide = [...card.querySelectorAll(".td-gm, .td-ex")].some((e) => e.getBoundingClientRect().right > R); // clipped, not scrolled
+        if (h > innerHeight || wide) out.push(k + " " + h + (wide ? " wide" : ""));
+      });
+      return out;
+    });
+    check(p + "·" + t + ": every workout page fits " + vp.width + "×" + vp.height, !bad.length, bad);
+    await ctx.close();
+  }
+}
+
 // spec 10 §11: the new screens open with the network off (service worker cache, no ?test).
 async function offlineChecks(browser) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
@@ -459,20 +569,28 @@ async function offlineChecks(browser) {
   try {
     await waitForServer(BASE + "/");
     const browser = await chromium.launch();
-    await welcomeChecks(browser, { width: 390, height: 844 });
-    await welcomeChecks(browser, { width: 344, height: 882 });
-    await todayChecks(browser, "youth", "basic");
-    await todayChecks(browser, "adult", "advanced");
-    await longestToday(browser);
-    await openChecks(browser);
-    await dayChecks(browser);
-    await planChecks(browser);
-    await weekChecks(browser);
-    await meChecks(browser);
-    await libWeekCheck(browser);
-    await playerChecks(browser, { width: 344, height: 882 });
-    await playerChecks(browser, { width: 390, height: 844 });
-    await offlineChecks(browser);
+    const phone = { width: 390, height: 844 }, fold = { width: 344, height: 882 };
+    const groups = {
+      welcome390: () => welcomeChecks(browser, phone),
+      welcome344: () => welcomeChecks(browser, fold),
+      todayYouth: () => todayChecks(browser, "youth", "basic"),
+      todayAdult: () => todayChecks(browser, "adult", "advanced"),
+      longest: () => longestToday(browser),
+      open: () => openChecks(browser),
+      day: () => dayChecks(browser),
+      plan: () => planChecks(browser),
+      week: () => weekChecks(browser),
+      me: () => meChecks(browser),
+      lib: () => libWeekCheck(browser),
+      player344: () => playerChecks(browser, fold),
+      player390: () => playerChecks(browser, phone),
+      checklist390: () => checklistChecks(browser, phone),
+      checklist344: () => checklistChecks(browser, fold),
+      fit: () => fitChecks(browser),
+      offline: () => offlineChecks(browser),
+    };
+    const only = new RegExp(process.env.ONLY || "");
+    for (const k of Object.keys(groups)) if (only.test(k)) await groups[k]();
     await browser.close();
   } catch (e) {
     check("screens ran", false, String(e && e.message ? e.message.split("\n")[0] : e));

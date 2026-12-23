@@ -1,4 +1,6 @@
 # 02 · Block 1 Upgrade Spec: Pre-Take-off Mechanics
+
+> **Amended by spec 17 (23 Dec 2026, implemented): workout checklists.** The warm-up is written out (spec 17 §2.2) and is the first step of each workout; for adults, Test Day is the Wednesday in Weeks 1 and 4.
 **Program:** Dunk Plan · Phase 1 · Block 1 (Weeks 1–4)
 **Builds on:** `research/01_liu_scientific_synthesis.md` (Liu & Zaferiou, 2025)
 **Status:** Proposal, decisions applied 17 Dec 2026 (see §7). No app code changed.

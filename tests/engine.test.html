@@ -835,7 +835,7 @@
     // every exercise on the card is a button; so is every workout on Plan
     fresh({ started: true, weekStart: MON0 }); quit(); D.render();
     const names = D.todayGroups(SID).flatMap((g) => g.names);
-    t("Today: every exercise name is a button", [...m.querySelectorAll(".td-ex")].map((x) => x.textContent).join() === names.join());
+    t("Today: every exercise name is a button", [...m.querySelectorAll(".td-ex")].map((x) => x.firstChild.textContent.trim()).join() === names.join());
     click(m.querySelectorAll(".td-ex")[2]);
     t("tapping an exercise opens the workout on it", last() === SID && D.runDef(SID).ex[D.ui.pl.idx].mv === "squat", D.ui.pl);
     quit(); D.ui.view = "program"; D.render();
@@ -907,12 +907,90 @@
     fresh({ settings: { profile: "youth" } });
     const pi = D.exInfo(W1M, DATA.sessions[0].ex.find((e) => e.o === "1B"));
     t("exInfo carries mv, vr and the variant label", pi.mv === "calf" && pi.vr === "hold" && pi.vl === "Bent-knee hold", [pi.mv, pi.vr, pi.vl]);
-    D.ui.view = "settings";
-    const sv = D.views.viewSettings();
+    const sv = D.views.viewProgram();
     fresh({ settings: { profile: "youth" }, sets: { [W1M]: { AJ: [3, 3] } }, done: { [W1M]: "2026-12-14" } });
-    const sv2 = D.views.viewSettings();
-    t("Me → History by movement lists logged movements", /class="mh"/.test(sv2) && /Approach Jump/.test(sv2) && !/THROW/.test(sv));
+    const sv2 = D.views.viewProgram();
+    t("Plan → history lists (spec 17 D3) logged movements", /class="mh"/.test(sv2) && /Approach Jump/.test(sv2) && !/THROW/.test(sv));
     D.ui.view = "home";
+    fresh();
+  }
+
+
+  /* ---- spec 17: workout checklists ---- */
+  {
+    const P1 = DATA.sessions.filter((x) => x.phase === "Phase 1").map((x) => x.key), M = "P1-W1-Mon", W = "P1-W1-Wed";
+    ["youth", "adult"].forEach((p) => {
+      fresh({ settings: { profile: p } });
+      const bad = P1.filter((k) => { const d = D.runDef(k); return (d.title === "Test Day") !== d.ex.some((e) => D.exInfo(k, e).e.test); });
+      t("spec17 " + p + ": Test Day = the day with the Jump Test, every week", bad.length === 0, bad);
+      t("spec17 " + p + ": warm-up lines", D.warmList().length === (p === "adult" ? 7 : 5));
+      D.ui.view = "home"; D.ui.day = null; D.ui.focus = null;
+      const miss = P1.filter((k) => { const h = D.views.workoutHTML(k, D.runDef(k), "", "", "", "plan"); return !/td-warm/.test(h) || D.todayGroups(k).some((g) => g.names.some((n) => !h.includes(n))) || (h.match(/td-ex-n/g) || []).length < (h.match(/class="td-ex"/g) || []).length; });
+      t("spec17 " + p + ": every workout lists its warm-up and each exercise with sets × reps", miss.length === 0, miss);
+    });
+    fresh();
+    t("spec17: Holds has no warm-up", D.wuMins("P2-W1-Holds") === 0 && D.wuMins(M) === 6);
+    D.begin(M, -1);
+    t("spec17: a fresh workout opens on the warm-up", D.ui.pl.wu === true);
+    D.begin(M, 2);
+    t("spec17: a tapped exercise skips it (spec 15)", !D.ui.pl.wu && D.ui.pl.idx === 2);
+    // Weights: shown = saved
+    const sq = D.runDef(M).ex.find((e) => e.mv === "squat"), sx = D.effEx(M, sq);
+    t("spec17: no weight yet → empty", D.kgFor(M, sx, 0) === "");
+    fresh({ lastKg: { [D.kgKey(sx)]: "14" } });
+    t("spec17: last time's weight is filled in", D.kgFor(M, sx, 0) === "14");
+    D.begin(M, D.runDef(M).ex.indexOf(sq));
+    D.completeSet();
+    t("spec17: completing the set saves the weight shown", D.getState().kg[M][sq.o][0] === "14", D.getState().kg);
+    fresh({ lastKg: { [D.kgKey(sx)]: "14" }, kg: { [M]: { [sq.o]: ["16"] } } });
+    t("spec17: set 2 follows set 1", D.kgFor(M, sx, 1) === "16");
+    fresh({ lastKg: { [D.kgKey(sx)]: "14" }, kg: { [M]: { [sq.o]: [""] } } });
+    t("spec17: a cleared box stays empty", D.kgFor(M, sx, 0) === "");
+    // Resume
+    fresh({ sets: { [M]: { AJ: [3] } }, pos: { sid: M, o: "4S", rest: Date.now() + 40000, tot: 60 } });
+    D.begin(M, -1);
+    t("spec17: carry on at the open exercise with the rest running", D.runDef(M).ex[D.ui.pl.idx].o === "4S" && D.plTimer() === "rest", D.ui.pl);
+    D.stopTimer();
+    fresh({ sets: { [M]: { AJ: [3] } }, pos: { sid: M, o: "4S", rest: Date.now() - 1000, tot: 60 } });
+    D.begin(M, -1);
+    t("spec17: a rest that ran out does not come back", D.plTimer() === null);
+    n = D.normalize({ v: 1, pos: { sid: 3 }, warm: "x" });
+    t("spec17: broken pos and warm → null", n.pos === null && n.warm === null);
+    // Road to the dunk
+    D.ui.pl = null; D.ui.view = "home";
+    fresh({ started: true });
+    let r = D.roadModel(), nx = r.items.find((x) => x.next);
+    t("spec17 road: before any test, next = first jump test with a date", r.now === null && nx.k === "first" && !!nx.d, nx);
+    const T = (d, wk, ap, sid) => ({ d, reach: 205, standTouch: ap - 8, appTouch: ap, wk, sid, at: sid });
+    const t1 = T("2026-12-04", 1, 241, "P1-W1-Fri"), t4 = T("2026-12-25", 4, 246, "P1-W4-Fri");
+    fresh({ started: true, week: 5, stage: { plant: 3 }, tests: [t1, t4], done: Object.fromEntries(P1.slice(0, 12).map((k) => [k, "2026-12-04"])) });
+    r = D.roadModel(); nx = r.items.find((x) => x.next);
+    t("spec17 road: start, now, goal, change", r.start === 241 && r.now === 246 && r.goal === 320 && r.gained === 5 && r.gap === 74, r);
+    t("spec17 road: next = the next speed stage", nx.k === "st4", nx);
+    t("spec17 road: Week 4 retest ticked, Week 8 dated", r.items.find((x) => x.k === "w4").done && !!r.items.find((x) => x.k === "w8").d);
+    t("spec17 road: heights have no predicted date", r.items.filter((x) => /^cm/.test(x.k)).every((x) => !x.done && !x.d));
+    fresh({ started: true, week: 5, tests: [t4], done: Object.fromEntries(P1.slice(0, 12).map((k) => [k, "2026-12-04"])) });
+    r = D.roadModel();
+    t("spec17 road: first test taken in Week 4 is the start, not a retest", r.items.find((x) => x.k === "first").done && !r.items.some((x) => x.k === "w4"));
+    fresh({ started: true, tests: [T("2026-12-04", 1, 306, "P1-W1-Fri")] });
+    r = D.roadModel();
+    t("spec17 road: reached heights tick", r.items.find((x) => x.k === "cm305").done && !r.items.find((x) => x.k === "cm320").done);
+    fresh({ started: true });
+    D.switchToSeason();
+    r = D.roadModel();
+    t("spec17 road: season started early drops the Phase 1 retests", !r.items.some((x) => x.k === "w4" || x.k === "w8") && r.items.some((x) => x.next), r.items.map((x) => x.k));
+    // Meters: an adult who did every set reads 100%, and a quality with nothing due is not shown
+    ["youth", "adult"].forEach((p) => {
+      fresh({ started: true, settings: { profile: p } });
+      const S = D.getState();
+      ["P1-W1-Mon", W].forEach((k) => { S.sets[k] = {}; D.runDef(k).ex.forEach((e) => { const i = D.exInfo(k, e); S.sets[k][e.o] = Array(i.n).fill(1); }); S.done[k] = "2026-12-04"; });
+      const q = (D.views.viewProgram().match(/tnum">(\d+)%/g) || []);
+      t("spec17 " + p + ": all sets done = 100% on every meter", q.length >= 3 && q.every((x) => /100%/.test(x)), q);
+    });
+    // Lifts
+    fresh({ started: true, kg: { [M]: { [sq.o]: ["10", "12"] }, "P1-W2-Mon": { [sq.o]: ["16"] } }, sets: { [M]: { [sq.o]: [1, 1] }, "P1-W2-Mon": { [sq.o]: [1] } }, done: { [M]: "2026-12-07" }, logMeta: {} });
+    const lf = D.liftLines();
+    t("spec17: lift line first → latest", lf.length === 1 && lf[0].from === 12 && lf[0].to === 16 && lf[0].since === "2026-12-07", lf);
     fresh();
   }
 

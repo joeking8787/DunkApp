@@ -1,5 +1,7 @@
 # 12 · Workout Mode: Video First, Sets as Rows, One Thumb Button
 
+> **Amended by spec 17 (23 Dec 2026, implemented): workout checklists.** The heading is the name on Today, a switch names the next exercise, the weight shown is saved, and the test result stays until Next.
+
 **Status:** Approved by the owner 21 Dec 2026 (brief "Part 2: Dedicated workout mode: redesign"; layout **Option A, video first**, chosen in chat). · built 21 Dec 2026
 **Amended by:** spec 14 (22 Dec 2026): How to do it opens as a sheet; Skip exercise sits in a ⋯ menu; while resting the button reads Skip rest and the video shrinks.
 **Amended by:** spec 15 (22 Dec 2026): no locked states; `Next` always sits beside the primary button; Skip rest is back in the timer strip; `⋯` lists every exercise.
